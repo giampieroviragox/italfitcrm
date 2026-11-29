@@ -9,6 +9,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import "./student-area.css";
 import { cn } from "@/lib/utils";
 import type { StudentView } from "./student-home";
@@ -48,11 +49,11 @@ export function StudentShell({
 }) {
   const href = (item: StudentNavItem) => paths[item.view];
   return (
-    <div className="student-area dark min-h-dvh min-w-0 bg-background">
+    <div className="student-area min-h-dvh min-w-0 bg-background">
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:h-[72px] sm:px-8">
           <Link href={paths.home} aria-label="Team Italfit, Home">
-            <Brand className="[&>span:first-child]:ring-white/15" />
+            <Brand className="[&>span:first-child]:ring-foreground/15" />
           </Link>
           <nav
             aria-label="Area studente"
@@ -74,7 +75,10 @@ export function StudentShell({
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center">{actions}</div>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="size-11 rounded-full border border-input bg-card [&_svg]:size-[18px]" />
+            {actions}
+          </div>
         </div>
       </header>
       <main className="mx-auto min-w-0 max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-9 sm:pb-14">

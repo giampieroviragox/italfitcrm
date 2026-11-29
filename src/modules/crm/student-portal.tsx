@@ -474,7 +474,7 @@ function StudentAccountMenu({
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="student-area dark z-50 w-60 rounded-xl border bg-card p-1 text-sm shadow-[0_4px_24px_rgba(0,0,0,0.08)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+          className="student-area z-50 w-60 rounded-xl border bg-card p-1 text-sm shadow-[0_4px_24px_rgba(0,0,0,0.08)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
           <div className="m-1 mb-1.5 rounded-[10px] border px-3 py-2.5">
             <p className="truncate font-medium">

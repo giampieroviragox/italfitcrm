@@ -175,7 +175,7 @@ function WorkoutGuide({
       }}
     >
       <SheetContent
-        className="student-area dark gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        className="student-area gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();
@@ -516,7 +516,7 @@ export function StudentPlan({
               </span>
             </div>
             <div
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15"
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15"
               role="progressbar"
               aria-label="Avanzamento del programma"
               aria-valuenow={percent}

@@ -59,7 +59,7 @@ function PickerShell({
   const contentId = useId();
   const [invalid, setInvalid] = useState(false);
   // The panel is portalled out of the page: inside the student area it
-  // takes that area's dark theme with it.
+  // takes that area's palette with it.
   const [theme, setTheme] = useState("");
   return (
     <div className="relative min-w-0">
@@ -68,9 +68,7 @@ function PickerShell({
         onOpenChange={(next) => {
           if (next)
             setTheme(
-              button.current?.closest(".student-area")
-                ? "student-area dark"
-                : "",
+              button.current?.closest(".student-area") ? "student-area" : "",
             );
           setOpen(next);
         }}

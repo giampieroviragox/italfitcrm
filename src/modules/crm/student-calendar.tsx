@@ -331,7 +331,7 @@ export function StudentCalendar({
         >
           <SheetContent
             side="center"
-            className="student-area dark gap-0 overflow-y-auto rounded-3xl p-0 data-[side=center]:max-w-md"
+            className="student-area gap-0 overflow-y-auto rounded-3xl p-0 data-[side=center]:max-w-md"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               (lessonTrigger.current?.isConnected
@@ -421,7 +421,7 @@ export function StudentCalendar({
         </Sheet>
       )}
       <ConfirmDialog
-        className="student-area dark"
+        className="student-area"
         open={cancelling}
         title="Annullare la prenotazione?"
         description="Il tuo posto sarà di nuovo disponibile. Potrai prenotare ancora se resteranno posti liberi."
