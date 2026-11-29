@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useId, useRef, useState, type AriaAttributes } from "react";
 import { Popover } from "radix-ui";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormChanged } from "./form-change-context";
 
@@ -144,6 +150,8 @@ function splitAria<T extends FieldProps>(props: T) {
 }
 
 const weekdays = ["Lu", "Ma", "Me", "Gi", "Ve", "Sa", "Do"];
+const capitalized = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 const monthNames = Array.from({ length: 12 }, (_, i) =>
   new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, i, 15)),
@@ -160,13 +168,14 @@ export function DatePicker(
   props: FieldProps & {
     min?: string;
     max?: string;
-    /** Month and year menus in the header, for far dates like a birth date. */
+    /** Year and month views from the header, for far dates like a birth date. */
     years?: [from: number, to: number];
   },
 ) {
   const { value, onChange, min, max, years } = props;
   const changed = useFormChanged();
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"days" | "months" | "years">("days");
   const base = value || todayIso();
   const [view, setView] = useState(base.slice(0, 7));
   const [year, month] = view.split("-").map(Number) as [number, number];
@@ -200,108 +209,182 @@ export function DatePicker(
       icon={CalendarDays}
       open={open}
       setOpen={(next) => {
-        if (next) setView((value || todayIso()).slice(0, 7));
+        if (next) {
+          setView((value || todayIso()).slice(0, 7));
+          setMode("days");
+        }
         setOpen(next);
       }}
     >
       <div className="w-[264px]">
-        <div className="mb-1 flex items-center justify-between pl-2">
+        <div className="mb-1 flex min-h-8 items-center justify-between pl-2">
           {years ? (
-            <span className="flex gap-1">
-              <select
-                aria-label="Mese"
-                className="h-8 rounded-md bg-transparent pr-1 text-sm font-medium capitalize outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                value={month}
-                onChange={(e) =>
-                  setView(`${year}-${pad(Number(e.target.value))}`)
-                }
-              >
-                {monthNames.map((name, i) => (
-                  <option key={name} value={i + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Anno"
-                className="h-8 rounded-md bg-transparent pr-1 text-sm font-medium tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                value={year}
-                onChange={(e) => setView(`${e.target.value}-${pad(month)}`)}
-              >
-                {Array.from(
-                  { length: Math.max(1, years[1] - years[0] + 1) },
-                  (_, i) => years[1] - i,
-                ).map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <button
+              type="button"
+              aria-expanded={mode !== "days"}
+              className={cn(cell, "-ml-2 h-8 gap-1 px-2 text-sm font-medium")}
+              onClick={() => setMode(mode === "days" ? "years" : "days")}
+            >
+              {mode === "years"
+                ? "Scegli l’anno"
+                : mode === "months"
+                  ? `Scegli il mese · ${year}`
+                  : `${capitalized(monthNames[month - 1]!)} ${year}`}
+              <ChevronDown
+                className={cn(
+                  "size-4 text-muted-foreground transition-transform",
+                  mode !== "days" && "rotate-180",
+                )}
+              />
+            </button>
           ) : (
             <span className="text-sm font-medium capitalize">
               {monthNames[month - 1]} {year}
             </span>
           )}
-          <span className="flex">
-            <button
-              type="button"
-              aria-label="Mese precedente"
-              className={cn(cell, "size-8")}
-              onClick={() => shift(-1)}
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Mese successivo"
-              className={cn(cell, "size-8")}
-              onClick={() => shift(1)}
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </span>
-        </div>
-        <div className="grid grid-cols-7 gap-0.5">
-          {weekdays.map((d) => (
-            <span
-              key={d}
-              className="flex h-8 items-center justify-center text-xs text-muted-foreground"
-            >
-              {d}
-            </span>
-          ))}
-          {Array.from({ length: offset }, (_, i) => (
-            <span key={`e${i}`} />
-          ))}
-          {Array.from({ length: days }, (_, i) => {
-            const iso = `${view}-${pad(i + 1)}`;
-            const selected = iso === value;
-            return (
+          {mode !== "years" && (
+            <span className="flex">
               <button
-                key={iso}
                 type="button"
-                aria-label={new Intl.DateTimeFormat("it-IT", {
-                  dateStyle: "full",
-                  timeZone: "UTC",
-                }).format(new Date(iso + "T12:00:00Z"))}
-                aria-pressed={selected}
-                disabled={Boolean((min && iso < min) || (max && iso > max))}
+                aria-label={
+                  mode === "months" ? "Anno precedente" : "Mese precedente"
+                }
+                className={cn(cell, "size-8")}
+                onClick={() => shift(mode === "months" ? -12 : -1)}
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label={
+                  mode === "months" ? "Anno successivo" : "Mese successivo"
+                }
+                className={cn(cell, "size-8")}
+                onClick={() => shift(mode === "months" ? 12 : 1)}
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </span>
+          )}
+        </div>
+        {years && mode === "years" && (
+          <div
+            // Opens on the year being shown, without scrolling the page.
+            ref={(node) => {
+              const current = node?.querySelector<HTMLElement>(
+                "[aria-pressed=true]",
+              );
+              if (node && current)
+                node.scrollTop =
+                  current.offsetTop -
+                  node.offsetTop -
+                  (node.clientHeight - current.offsetHeight) / 2;
+            }}
+            role="group"
+            aria-label="Anni"
+            className="grid max-h-[248px] grid-cols-4 gap-1 overflow-y-auto overscroll-contain"
+          >
+            {Array.from(
+              { length: Math.max(1, years[1] - years[0] + 1) },
+              (_, i) => years[1] - i,
+            ).map((y) => (
+              <button
+                key={y}
+                type="button"
+                aria-pressed={y === year}
                 className={cn(
                   cell,
-                  "h-8",
-                  selected
+                  "h-10",
+                  y === year
                     ? selectedCell
-                    : iso === today &&
-                        "font-semibold underline underline-offset-4",
+                    : value.startsWith(`${y}-`) && "font-semibold",
                 )}
-                onClick={() => pick(iso)}
+                onClick={() => {
+                  setView(`${y}-${pad(month)}`);
+                  setMode("months");
+                }}
               >
-                {i + 1}
+                {y}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
+        {mode === "months" && (
+          <div
+            role="group"
+            aria-label="Mesi"
+            className="grid grid-cols-3 gap-1"
+          >
+            {monthNames.map((name, i) => {
+              const key = `${year}-${pad(i + 1)}`;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={`${name} ${year}`}
+                  aria-pressed={i + 1 === month}
+                  disabled={Boolean(
+                    (min && key < min.slice(0, 7)) ||
+                    (max && key > max.slice(0, 7)),
+                  )}
+                  className={cn(
+                    cell,
+                    "h-11 capitalize",
+                    i + 1 === month ? selectedCell : "",
+                  )}
+                  onClick={() => {
+                    setView(key);
+                    setMode("days");
+                  }}
+                >
+                  {name.slice(0, 3)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {mode === "days" && (
+          <div className="grid grid-cols-7 gap-0.5">
+            {weekdays.map((d) => (
+              <span
+                key={d}
+                className="flex h-8 items-center justify-center text-xs text-muted-foreground"
+              >
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: offset }, (_, i) => (
+              <span key={`e${i}`} />
+            ))}
+            {Array.from({ length: days }, (_, i) => {
+              const iso = `${view}-${pad(i + 1)}`;
+              const selected = iso === value;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  aria-label={new Intl.DateTimeFormat("it-IT", {
+                    dateStyle: "full",
+                    timeZone: "UTC",
+                  }).format(new Date(iso + "T12:00:00Z"))}
+                  aria-pressed={selected}
+                  disabled={Boolean((min && iso < min) || (max && iso > max))}
+                  className={cn(
+                    cell,
+                    "h-8",
+                    selected
+                      ? selectedCell
+                      : iso === today &&
+                          "font-semibold underline underline-offset-4",
+                  )}
+                  onClick={() => pick(iso)}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="mt-2 flex justify-between border-t pt-2">
           {years ? (
             <span />
