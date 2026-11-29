@@ -52,9 +52,23 @@ function PickerShell({
   const button = useRef<HTMLButtonElement>(null);
   const contentId = useId();
   const [invalid, setInvalid] = useState(false);
+  // The panel is portalled out of the page: inside the student area it
+  // takes that area's dark theme with it.
+  const [theme, setTheme] = useState("");
   return (
     <div className="relative min-w-0">
-      <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (next)
+            setTheme(
+              button.current?.closest(".student-area")
+                ? "student-area dark"
+                : "",
+            );
+          setOpen(next);
+        }}
+      >
         <Popover.Trigger asChild>
           <button
             ref={button}
@@ -82,7 +96,7 @@ function PickerShell({
             sideOffset={6}
             collisionPadding={12}
             id={contentId}
-            className={panel}
+            className={cn(panel, theme)}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               button.current?.focus();
@@ -142,8 +156,15 @@ function todayIso() {
 }
 
 /** Month grid for "YYYY-MM-DD" values. */
-export function DatePicker(props: FieldProps & { min?: string; max?: string }) {
-  const { value, onChange, min, max } = props;
+export function DatePicker(
+  props: FieldProps & {
+    min?: string;
+    max?: string;
+    /** Month and year menus in the header, for far dates like a birth date. */
+    years?: [from: number, to: number];
+  },
+) {
+  const { value, onChange, min, max, years } = props;
   const changed = useFormChanged();
   const [open, setOpen] = useState(false);
   const base = value || todayIso();
@@ -185,9 +206,43 @@ export function DatePicker(props: FieldProps & { min?: string; max?: string }) {
     >
       <div className="w-[264px]">
         <div className="mb-1 flex items-center justify-between pl-2">
-          <span className="text-sm font-medium capitalize">
-            {monthNames[month - 1]} {year}
-          </span>
+          {years ? (
+            <span className="flex gap-1">
+              <select
+                aria-label="Mese"
+                className="h-8 rounded-md bg-transparent pr-1 text-sm font-medium capitalize outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                value={month}
+                onChange={(e) =>
+                  setView(`${year}-${pad(Number(e.target.value))}`)
+                }
+              >
+                {monthNames.map((name, i) => (
+                  <option key={name} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Anno"
+                className="h-8 rounded-md bg-transparent pr-1 text-sm font-medium tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                value={year}
+                onChange={(e) => setView(`${e.target.value}-${pad(month)}`)}
+              >
+                {Array.from(
+                  { length: Math.max(1, years[1] - years[0] + 1) },
+                  (_, i) => years[1] - i,
+                ).map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </span>
+          ) : (
+            <span className="text-sm font-medium capitalize">
+              {monthNames[month - 1]} {year}
+            </span>
+          )}
           <span className="flex">
             <button
               type="button"
@@ -248,13 +303,17 @@ export function DatePicker(props: FieldProps & { min?: string; max?: string }) {
           })}
         </div>
         <div className="mt-2 flex justify-between border-t pt-2">
-          <button
-            type="button"
-            className={cn(cell, "h-8 px-2.5 text-[13px] font-medium")}
-            onClick={() => pick(today)}
-          >
-            Oggi
-          </button>
+          {years ? (
+            <span />
+          ) : (
+            <button
+              type="button"
+              className={cn(cell, "h-8 px-2.5 text-[13px] font-medium")}
+              onClick={() => pick(today)}
+            >
+              Oggi
+            </button>
+          )}
           {!props.required && value && (
             <button
               type="button"
