@@ -51,7 +51,7 @@ export function PlanEditor({
 }: {
   plan?: WorkoutPlan;
   /** Where a new plan belongs: a client or a guided program. */
-  owner?: Pick<WorkoutPlan, "studentId" | "guidedCategory">;
+  owner?: Pick<WorkoutPlan, "studentId" | "guidedCategory" | "blockNumber">;
   close: () => void;
   saved?: (id: string) => void;
 }) {
@@ -66,7 +66,12 @@ export function PlanEditor({
           sessions: [session()],
           ...(owner?.studentId ? { studentId: owner.studentId } : {}),
           ...(owner?.guidedCategory
-            ? { guidedCategory: owner.guidedCategory }
+            ? {
+                guidedCategory: owner.guidedCategory,
+                ...(owner.blockNumber
+                  ? { blockNumber: owner.blockNumber }
+                  : {}),
+              }
             : {}),
         },
   );
@@ -217,6 +222,9 @@ export function PlanEditor({
             </Field>
           </div>
         </details>
+        {draft.guidedCategory && (
+          <GuidedBlockFields draft={draft} setDraft={setDraft} />
+        )}
         {draft.program && (
           <details className="rounded-xl border bg-card px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold">
@@ -453,6 +461,35 @@ export function PlanEditor({
                   </SelectControl>
                 </Field>
               </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex min-h-10 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={Boolean(active.optional)}
+                    onChange={(e) =>
+                      setSession(active.id, {
+                        optional: e.target.checked || undefined,
+                      })
+                    }
+                  />
+                  Sessione opzionale
+                </label>
+                <div className="w-44">
+                  <Field label="Durata">
+                    <input
+                      className={control}
+                      value={active.duration ?? ""}
+                      placeholder="Es. 60–75 min"
+                      onChange={(e) =>
+                        setSession(active.id, {
+                          duration: e.target.value || undefined,
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              </div>
               <details className="rounded-xl border bg-background px-4 py-3">
                 <summary className="cursor-pointer text-sm font-medium">
                   Indicazioni della sessione
@@ -559,7 +596,13 @@ export function PlanEditor({
                             }
                           />
                         </Field>
-                        <Field label="Rip. / durata">
+                        <Field
+                          label={
+                            draft.guidedCategory
+                              ? "Rip. (senza livelli)"
+                              : "Rip. / durata"
+                          }
+                        >
                           <input
                             className={control}
                             value={ex.reps}
@@ -588,6 +631,12 @@ export function PlanEditor({
                           />
                         </Field>
                       </div>
+                      {draft.guidedCategory && (
+                        <GuidedExerciseFields
+                          exercise={ex}
+                          set={(patch) => setExercise(active.id, ex.id, patch)}
+                        />
+                      )}
                       <details className="group">
                         <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground">
                           <ChevronDown
@@ -739,7 +788,16 @@ export function AssignmentEditor({
                 startsOn,
                 endsOn,
                 ...(from.guidedCategory
-                  ? { guidedCategory: from.guidedCategory }
+                  ? {
+                      guidedCategory: from.guidedCategory,
+                      blockNumber: from.blockNumber ?? 1,
+                      level:
+                        s.students
+                          .find((x) => x.id === student)
+                          ?.guidedPrograms?.find(
+                            (g) => g.category === from.guidedCategory,
+                          )?.level ?? "base",
+                    }
                   : {}),
                 ...(coach ? { coachId: coach } : {}),
                 createdAt: new Date().toISOString(),
@@ -748,6 +806,9 @@ export function AssignmentEditor({
                   description: from.description,
                   sessions: from.sessions,
                   ...(from.program ? { program: from.program } : {}),
+                  ...(from.intro ? { intro: from.intro } : {}),
+                  ...(from.weeks ? { weeks: from.weeks } : {}),
+                  ...(from.loadBasis ? { loadBasis: from.loadBasis } : {}),
                 }),
               };
               return {
@@ -796,7 +857,7 @@ export function AssignmentEditor({
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.guidedCategory
-                  ? `${guidedLabel(p.guidedCategory)} · ${p.title}`
+                  ? `${guidedLabel(p.guidedCategory)}${p.blockNumber ? ` · Blocco ${p.blockNumber}` : ""} · ${p.title}`
                   : p.title}
               </option>
             ))}
@@ -853,5 +914,255 @@ export function AssignmentEditor({
         </div>
       </form>
     </Editor>
+  );
+}
+
+/** Block number, intro, week titles and load basis of a guided block. */
+function GuidedBlockFields({
+  draft,
+  setDraft,
+}: {
+  draft: WorkoutPlan;
+  setDraft: React.Dispatch<React.SetStateAction<WorkoutPlan>>;
+}) {
+  const weekNumbers = [
+    ...new Set(draft.sessions.map((s) => s.week ?? 1)),
+  ].toSorted((a, b) => a - b);
+  const week = (n: number) =>
+    draft.weeks?.find((w) => w.week === n) ?? {
+      week: n,
+      title: "",
+      guidance: "",
+    };
+  const setWeek = (
+    n: number,
+    patch: Partial<{ title: string; guidance: string }>,
+  ) =>
+    setDraft((d) => {
+      const next = { ...week(n), ...patch };
+      const others = (d.weeks ?? []).filter((w) => w.week !== n);
+      const weeks = (next.title || next.guidance ? [...others, next] : others)
+        .toSorted((a, b) => a.week - b.week)
+        .slice(0, 8);
+      return { ...d, weeks: weeks.length ? weeks : undefined };
+    });
+  return (
+    <details open className="rounded-xl border bg-card px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold">
+        Blocco del programma guidato
+      </summary>
+      <div className="mt-3 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_8rem]">
+          <Field label="Numero blocco *">
+            <input
+              className={control}
+              type="number"
+              min={1}
+              max={99}
+              required
+              value={draft.blockNumber ?? ""}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  blockNumber: Number.isNaN(e.target.valueAsNumber)
+                    ? undefined
+                    : e.target.valueAsNumber,
+                }))
+              }
+            />
+          </Field>
+          <Field
+            label="Base dei carichi"
+            hint="Le percentuali si calcolano da questo massimale × fattore."
+          >
+            <SelectControl
+              className={control}
+              value={String(draft.loadBasis?.rm ?? "")}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  loadBasis: e.target.value
+                    ? {
+                        rm: Number(e.target.value) as 1 | 3 | 5,
+                        factor: d.loadBasis?.factor ?? 1,
+                      }
+                    : undefined,
+                }))
+              }
+            >
+              <option value="">Nessuna</option>
+              <option value="1">1RM</option>
+              <option value="3">3RM</option>
+              <option value="5">5RM</option>
+            </SelectControl>
+          </Field>
+          <Field label="Fattore">
+            <input
+              className={control}
+              type="number"
+              step="0.01"
+              min={0.5}
+              max={1.5}
+              disabled={!draft.loadBasis}
+              value={draft.loadBasis?.factor ?? ""}
+              onChange={(e) =>
+                setDraft((d) =>
+                  d.loadBasis
+                    ? {
+                        ...d,
+                        loadBasis: {
+                          ...d.loadBasis,
+                          factor: e.target.valueAsNumber || 1,
+                        },
+                      }
+                    : d,
+                )
+              }
+            />
+          </Field>
+        </div>
+        <Field label="Introduzione del blocco (legenda, zone, regole)">
+          <textarea
+            className={control}
+            rows={6}
+            maxLength={20000}
+            value={draft.intro ?? ""}
+            onChange={(e) =>
+              setDraft((d) => ({ ...d, intro: e.target.value || undefined }))
+            }
+          />
+        </Field>
+        {weekNumbers.slice(0, 8).map((n) => (
+          <div
+            key={n}
+            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+          >
+            <Field label={`Settimana ${n} · titolo`}>
+              <input
+                className={control}
+                maxLength={200}
+                value={week(n).title}
+                placeholder="Es. Test week"
+                onChange={(e) => setWeek(n, { title: e.target.value })}
+              />
+            </Field>
+            <Field label={`Settimana ${n} · obiettivo`}>
+              <input
+                className={control}
+                maxLength={4000}
+                value={week(n).guidance}
+                onChange={(e) => setWeek(n, { guidance: e.target.value })}
+              />
+            </Field>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** BASE and AVANZATO prescriptions, group, lift link and test of a guided exercise. */
+function GuidedExerciseFields({
+  exercise,
+  set,
+}: {
+  exercise: WorkoutExercise;
+  set: (patch: Partial<WorkoutExercise>) => void;
+}) {
+  const levels = exercise.levels ?? { base: "", advanced: "" };
+  return (
+    <div className="space-y-3 rounded-lg bg-subtle p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="BASE *">
+          <input
+            className={control}
+            maxLength={500}
+            value={levels.base}
+            placeholder="Es. 4 × 5 @ 65%"
+            onChange={(e) =>
+              set({ levels: { ...levels, base: e.target.value } })
+            }
+          />
+        </Field>
+        <Field label="AVANZATO *">
+          <input
+            className={control}
+            maxLength={500}
+            value={levels.advanced}
+            placeholder="Es. 4 × 6 @ 75% + AMRAP"
+            onChange={(e) =>
+              set({ levels: { ...levels, advanced: e.target.value } })
+            }
+          />
+        </Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_5rem_6rem]">
+        <Field label="Gruppo (superset, circuito…)">
+          <input
+            className={control}
+            maxLength={160}
+            value={exercise.group ?? ""}
+            placeholder="Es. Superset A · 4 giri"
+            onChange={(e) => set({ group: e.target.value || undefined })}
+          />
+        </Field>
+        <Field label="Percentuali riferite a">
+          <input
+            className={control}
+            maxLength={100}
+            value={exercise.lift?.name ?? ""}
+            placeholder="Es. Back Squat"
+            onChange={(e) =>
+              set({
+                lift: e.target.value
+                  ? { ...exercise.lift, name: e.target.value }
+                  : undefined,
+              })
+            }
+          />
+        </Field>
+        <Field label="× fattore">
+          <input
+            className={control}
+            type="number"
+            step="0.01"
+            min={0.1}
+            max={2}
+            disabled={!exercise.lift}
+            value={exercise.lift?.factor ?? ""}
+            placeholder="1"
+            onChange={(e) =>
+              exercise.lift &&
+              set({
+                lift: {
+                  name: exercise.lift.name,
+                  ...(Number.isNaN(e.target.valueAsNumber)
+                    ? {}
+                    : { factor: e.target.valueAsNumber }),
+                },
+              })
+            }
+          />
+        </Field>
+        <Field label="Test">
+          <SelectControl
+            className={control}
+            value={String(exercise.test?.rm ?? "")}
+            onChange={(e) =>
+              set({
+                test: e.target.value
+                  ? { rm: Number(e.target.value) as 1 | 3 | 5 }
+                  : undefined,
+              })
+            }
+          >
+            <option value="">No</option>
+            <option value="1">1RM</option>
+            <option value="3">3RM</option>
+            <option value="5">5RM</option>
+          </SelectControl>
+        </Field>
+      </div>
+    </div>
   );
 }

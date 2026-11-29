@@ -6,6 +6,14 @@ export interface WorkoutExercise {
   restSeconds: number;
   notes: string;
   videoUrl?: string;
+  /** Guided programs: the prescription for each level (variant, sets, reps, load, notes). */
+  levels?: { base: string; advanced: string };
+  /** Superset, circuit, EMOM or finisher this exercise belongs to, e.g. "Superset A · 4 giri". */
+  group?: string;
+  /** Lift the percentages refer to, with a factor for derived lifts (Front Squat = Back Squat × 0.8). */
+  lift?: { name: string; factor?: number };
+  /** Test exercise: the heaviest set with at least `rm` reps becomes the student's max. */
+  test?: { rm: 1 | 3 | 5 };
 }
 export interface WorkoutProgram {
   goal: string;
@@ -32,6 +40,10 @@ export interface WorkoutSession {
   week?: number;
   day?: string;
   kind?: "strength" | "run";
+  /** Optional sessions do not count toward progress. */
+  optional?: boolean;
+  /** Expected length, e.g. "60–75 min". */
+  duration?: string;
   preparation?: string;
   cooldown?: string;
   guidance?: string;
@@ -50,8 +62,16 @@ export interface WorkoutPlan {
   studentId?: string;
   /** Guided program this plan is a version of. */
   guidedCategory?: import("./plan-cycles.ts").GuidedCategory;
-  /** When the plan was last published: the newest guided version is the current one. */
+  /** When the plan was last published. */
   publishedAt?: string;
+  /** Guided programs: position of the four-week block (1, 2, …). */
+  blockNumber?: number;
+  /** Guided programs: legend, zones, rules and substitutions of the block. */
+  intro?: string;
+  /** Title and notes of each week (phase, objective). */
+  weeks?: { week: number; title: string; guidance: string }[];
+  /** How percentages turn into kg: the max with `rm` reps × factor (e.g. 3RM × 1.07 = 1RM). */
+  loadBasis?: { rm: 1 | 3 | 5; factor: number };
 }
 export interface PlanAssignment {
   id: string;
@@ -62,8 +82,11 @@ export interface PlanAssignment {
   /** Four-week cycle: start day and start + 27 days. Older records have only `month`. */
   startsOn?: string;
   endsOn?: string;
-  /** Set when the plan is a guided program version. */
+  /** Set when the plan is a guided program block. */
   guidedCategory?: import("./plan-cycles.ts").GuidedCategory;
+  /** Guided programs: block number and level the student follows in this cycle. */
+  blockNumber?: number;
+  level?: import("./plan-cycles.ts").GuidedLevel;
   createdAt: string;
   /** Coach who follows this plan; defaults to the subscription coach. */
   coachId?: string;
@@ -72,6 +95,9 @@ export interface PlanAssignment {
     description: string;
     sessions: WorkoutSession[];
     program?: WorkoutProgram;
+    intro?: string;
+    weeks?: WorkoutPlan["weeks"];
+    loadBasis?: WorkoutPlan["loadBasis"];
   };
 }
 export interface Lesson {

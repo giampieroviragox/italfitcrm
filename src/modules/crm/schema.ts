@@ -9,7 +9,11 @@ import {
   type CrmState,
   type PropertyValue,
 } from "./model.ts";
-import { guidedCategories, isGuidedCategory } from "./plan-cycles.ts";
+import {
+  guidedCategories,
+  isGuidedCategory,
+  isGuidedLevel,
+} from "./plan-cycles.ts";
 import { validCoachImage } from "./student-coach.ts";
 import { isWorkoutEntries } from "./workout-entry-schema.ts";
 import { isFitnessData } from "./fitness-logic.ts";
@@ -161,6 +165,7 @@ export function isCrmState(v: unknown): v is CrmState {
               (g: unknown) =>
                 isObject(g) &&
                 isGuidedCategory(g.category) &&
+                (g.level === undefined || isGuidedLevel(g.level)) &&
                 typeof g.startsOn === "string" &&
                 validDate(g.startsOn),
             ))) &&

@@ -44,7 +44,8 @@ export function dueText(due: CycleDue, today: string) {
     return `Ciclo in corso fino al ${formatDay(due.endsOn)}`;
   if (due.state === "planned")
     return `Prossimo ciclo già pronto: inizia il ${formatDay(due.startsOn)}`;
-  return due.dueOn <= today
+  if (due.dueOn === today) return "Da preparare: il prossimo ciclo inizia oggi";
+  return due.dueOn < today
     ? `Da preparare: il ciclo è iniziato il ${formatDay(due.dueOn)}`
     : `Da preparare: il prossimo ciclo inizia il ${formatDay(due.dueOn)}`;
 }

@@ -84,7 +84,7 @@ export function planEndDate(assignment: PlanAssignment) {
 export function plannedSessionsPerWeek(assignment: PlanAssignment) {
   const weeks = new Map<number, number>();
   for (const s of assignment.snapshot.sessions)
-    weeks.set(s.week ?? 1, (weeks.get(s.week ?? 1) ?? 0) + 1);
+    if (!s.optional) weeks.set(s.week ?? 1, (weeks.get(s.week ?? 1) ?? 0) + 1);
   return Math.max(1, Math.min(14, Math.max(0, ...weeks.values())));
 }
 
@@ -112,10 +112,9 @@ export function feedbackIsOpen(
       )
       .map((e) => e.sessionId),
   );
-  return (
-    assignment.snapshot.sessions.length > 0 &&
-    assignment.snapshot.sessions.every((s) => done.has(s.id))
-  );
+  // Optional sessions are not needed to finish the plan.
+  const required = assignment.snapshot.sessions.filter((s) => !s.optional);
+  return required.length > 0 && required.every((s) => done.has(s.id));
 }
 export function feedbackFor(
   student: Pick<CrmStudent, "cycleFeedback">,

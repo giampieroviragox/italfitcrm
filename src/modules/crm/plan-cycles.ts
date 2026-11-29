@@ -16,10 +16,20 @@ export const isGuidedCategory = (value: unknown): value is GuidedCategory =>
   guidedCategories.some((c) => c.id === value);
 export const guidedLabel = (id: string | undefined) =>
   guidedCategories.find((c) => c.id === id)?.label ?? "Programma guidato";
-/** A student following a guided program from a given day. */
+export const guidedLevels = [
+  { id: "base", label: "Base" },
+  { id: "advanced", label: "Avanzato" },
+] as const;
+export type GuidedLevel = (typeof guidedLevels)[number]["id"];
+export const isGuidedLevel = (value: unknown): value is GuidedLevel =>
+  guidedLevels.some((l) => l.id === value);
+export const levelLabel = (id: string | undefined) =>
+  guidedLevels.find((l) => l.id === id)?.label ?? "Base";
+/** A student following a guided program from a given day, at a level (older records: base). */
 export interface GuidedEnrollment {
   category: GuidedCategory;
   startsOn: string;
+  level?: GuidedLevel;
 }
 export type PlanTrack = GuidedCategory | "personal";
 
@@ -142,16 +152,33 @@ export function formatPeriod(p: Period) {
 }
 export const periodLabel = (a: Dated) => formatPeriod(assignmentPeriod(a));
 
-/** The latest published version of a guided program. */
-export function currentGuidedVersion(
+/** The published plan of a guided program block (the newest if republished). */
+export function guidedBlock(
   plans: WorkoutPlan[] | undefined,
   category: GuidedCategory,
+  blockNumber: number,
 ) {
   return (plans ?? [])
-    .filter((p) => p.guidedCategory === category && p.status === "published")
+    .filter(
+      (p) =>
+        p.guidedCategory === category &&
+        p.blockNumber === blockNumber &&
+        p.status === "published",
+    )
     .toSorted((a, b) =>
       (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
     )[0];
+}
+/** Blocks follow one another: the next is the highest assigned + 1 (older guided cycles count as block 1). */
+export function nextBlockNumber(
+  track: Pick<PlanAssignment, "blockNumber" | "guidedCategory">[],
+) {
+  return (
+    Math.max(
+      0,
+      ...track.map((a) => a.blockNumber ?? (a.guidedCategory ? 1 : 0)),
+    ) + 1
+  );
 }
 
 /** Days before a cycle ends when the next one shows up as «da preparare». */
@@ -186,4 +213,42 @@ export function trackDue(
     dueOn: nextCycleStart(trackAssignments, today, enrolledOn),
     ...(running ? { endsOn: running.endsOn } : {}),
   };
+}
+
+/** Where a guided subscriber stands: the cycle state plus the block they need next. */
+export type GuidedState =
+  | (Extract<CycleDue, { state: "running" | "planned" }> & {
+      blockNumber?: number;
+    })
+  | (Extract<CycleDue, { state: "due" }> & {
+      blockNumber: number;
+      /** The published plan for that block; missing means "in attesa". */
+      plan?: WorkoutPlan;
+    });
+export function guidedState(
+  plans: WorkoutPlan[] | undefined,
+  category: GuidedCategory,
+  track: (Dated & Pick<PlanAssignment, "blockNumber">)[],
+  today: string,
+  enrolledOn?: string,
+): GuidedState {
+  const due = trackDue(track, today, enrolledOn);
+  if (due.state !== "due") {
+    const latest = track
+      .toSorted((a, b) =>
+        assignmentPeriod(b).startsOn.localeCompare(
+          assignmentPeriod(a).startsOn,
+        ),
+      )
+      .find(
+        (a) => assignmentPeriod(a).startsOn <= today || due.state === "planned",
+      );
+    return {
+      ...due,
+      ...(latest?.blockNumber ? { blockNumber: latest.blockNumber } : {}),
+    };
+  }
+  const blockNumber = nextBlockNumber(track);
+  const plan = guidedBlock(plans, category, blockNumber);
+  return { ...due, blockNumber, ...(plan ? { plan } : {}) };
 }

@@ -15,6 +15,7 @@ import {
   assignmentTrack,
   cycleEnd,
   isGuidedCategory,
+  isGuidedLevel,
   periodsOverlap,
 } from "./plan-cycles.ts";
 export const todayRome = () =>
@@ -82,9 +83,10 @@ function sessionsValid(value: unknown): boolean {
           (Number.isInteger(s.week) &&
             Number(s.week) >= 1 &&
             Number(s.week) <= 52)) &&
-        ["day", "preparation", "cooldown", "guidance"].every(
+        ["day", "preparation", "cooldown", "guidance", "duration"].every(
           (k) => s[k] === undefined || string(s[k]),
         ) &&
+        (s.optional === undefined || typeof s.optional === "boolean") &&
         (s.kind === undefined || s.kind === "run" || s.kind === "strength") &&
         list(s.exercises) &&
         s.exercises.every(
@@ -93,9 +95,55 @@ function sessionsValid(value: unknown): boolean {
             ["id", "name", "reps", "notes"].every((k) => string(e[k])) &&
             typeof e.sets === "number" &&
             typeof e.restSeconds === "number" &&
-            (e.videoUrl === undefined || string(e.videoUrl)),
+            (e.videoUrl === undefined || string(e.videoUrl)) &&
+            (e.levels === undefined ||
+              (obj(e.levels) &&
+                string(e.levels.base) &&
+                string(e.levels.advanced) &&
+                String(e.levels.base).length <= 500 &&
+                String(e.levels.advanced).length <= 500)) &&
+            (e.group === undefined ||
+              (string(e.group) && String(e.group).length <= 160)) &&
+            (e.lift === undefined ||
+              (obj(e.lift) &&
+                string(e.lift.name) &&
+                String(e.lift.name).trim().length >= 1 &&
+                String(e.lift.name).length <= 100 &&
+                (e.lift.factor === undefined ||
+                  (typeof e.lift.factor === "number" &&
+                    e.lift.factor >= 0.1 &&
+                    e.lift.factor <= 2)))) &&
+            (e.test === undefined ||
+              (obj(e.test) && [1, 3, 5].includes(Number(e.test.rm)))),
         ),
     )
+  );
+}
+/** Guided block extras: intro, week titles and how percentages turn into kg. */
+function blockExtrasValid(v: Record<string, unknown>): boolean {
+  return (
+    (v.intro === undefined ||
+      (string(v.intro) && String(v.intro).length <= 20_000)) &&
+    (v.weeks === undefined ||
+      (list(v.weeks) &&
+        v.weeks.length <= 8 &&
+        v.weeks.every(
+          (w: unknown) =>
+            obj(w) &&
+            Number.isInteger(w.week) &&
+            Number(w.week) >= 1 &&
+            Number(w.week) <= 52 &&
+            string(w.title) &&
+            String(w.title).length <= 200 &&
+            string(w.guidance) &&
+            String(w.guidance).length <= 4000,
+        ))) &&
+    (v.loadBasis === undefined ||
+      (obj(v.loadBasis) &&
+        [1, 3, 5].includes(Number(v.loadBasis.rm)) &&
+        typeof v.loadBasis.factor === "number" &&
+        v.loadBasis.factor >= 0.5 &&
+        v.loadBasis.factor <= 1.5))
   );
 }
 function programValid(value: unknown): boolean {
@@ -127,6 +175,12 @@ export function isFitnessData(v: Record<string, unknown>): boolean {
               isGuidedCategory(p.guidedCategory)) &&
             !(p.studentId !== undefined && p.guidedCategory !== undefined) &&
             (p.publishedAt === undefined || string(p.publishedAt)) &&
+            (p.blockNumber === undefined ||
+              (p.guidedCategory !== undefined &&
+                Number.isInteger(p.blockNumber) &&
+                Number(p.blockNumber) >= 1 &&
+                Number(p.blockNumber) <= 99)) &&
+            blockExtrasValid(p) &&
             sessionsValid(p.sessions) &&
             programValid(p.program),
         ))) &&
@@ -143,7 +197,12 @@ export function isFitnessData(v: Record<string, unknown>): boolean {
               (validDate(String(a.startsOn)) && validDate(String(a.endsOn)))) &&
             (a.guidedCategory === undefined ||
               isGuidedCategory(a.guidedCategory)) &&
+            (a.blockNumber === undefined ||
+              (Number.isInteger(a.blockNumber) &&
+                Number(a.blockNumber) >= 1)) &&
+            (a.level === undefined || isGuidedLevel(a.level)) &&
             obj(a.snapshot) &&
+            blockExtrasValid(a.snapshot) &&
             string(a.snapshot.title) &&
             string(a.snapshot.description) &&
             sessionsValid(a.snapshot.sessions) &&
@@ -214,7 +273,15 @@ export function validateSessions(
         e.restSeconds > 900
       )
         throw new Error("Serie da 1 a 20; recupero da 0 a 900 secondi.");
-      if (plan.status === "published" && !e.reps.trim())
+      if (
+        plan.status === "published" &&
+        e.levels &&
+        (!e.levels.base.trim() || !e.levels.advanced.trim())
+      )
+        throw new Error(
+          `Indica la versione BASE e AVANZATO di «${e.name || "esercizio"}».`,
+        );
+      if (plan.status === "published" && !e.levels && !e.reps.trim())
         throw new Error("Indica ripetizioni o durata per ogni esercizio.");
       if (e.videoUrl) {
         try {
@@ -264,6 +331,22 @@ export function assertFitnessTransition(
     validateSessions(plan);
     if (!programValid(plan.program))
       throw new Error("Periodo o dettagli del programma non validi.");
+    if (plan.guidedCategory && plan.status === "published") {
+      if (!plan.blockNumber)
+        throw new Error("Indica il numero del blocco prima di pubblicarlo.");
+      if (
+        plans.some(
+          (other) =>
+            other.id !== plan.id &&
+            other.status === "published" &&
+            other.guidedCategory === plan.guidedCategory &&
+            other.blockNumber === plan.blockNumber,
+        )
+      )
+        throw new Error(
+          `Il Blocco ${plan.blockNumber} di questo programma è già pubblicato: archivia quello vecchio o cambia numero.`,
+        );
+    }
   }
   const tracks = new Map<string, typeof assignments>();
   for (const a of assignments) {
@@ -317,6 +400,12 @@ export function assertFitnessTransition(
       !student.guidedPrograms?.some((g) => g.category === a.guidedCategory)
     )
       throw new Error("Lo studente non segue questo programma guidato.");
+    if (
+      contentChanged &&
+      a.guidedCategory &&
+      (!isGuidedLevel(a.level) || a.blockNumber !== plan.blockNumber)
+    )
+      throw new Error("Blocco o livello del programma guidato non validi.");
     validateSessions({ sessions: a.snapshot.sessions, status: "published" });
     if (!programValid(a.snapshot.program))
       throw new Error("Programma assegnato non valido.");

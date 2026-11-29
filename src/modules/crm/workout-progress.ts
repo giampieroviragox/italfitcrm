@@ -3,7 +3,60 @@ import type { CrmState } from "./model.ts";
 import { studentAccess } from "./tier-access.ts";
 import { prepareTransition } from "./transition.ts";
 import { todayRome } from "./fitness-logic.ts";
-import { cleanExerciseLogs, workoutDetails } from "./workout-log.ts";
+import {
+  cleanExerciseLogs,
+  maxRecords,
+  workoutDetails,
+  type MaxRecord,
+} from "./workout-log.ts";
+import type { WorkoutSession } from "./fitness-model.ts";
+import { normalize } from "./model.ts";
+
+/**
+ * Maxes from the test exercises of a completed session: the heaviest set done
+ * with at least the tested reps. A new save of the same day replaces them.
+ */
+export function testMaxes(
+  current: MaxRecord[],
+  session: WorkoutSession,
+  logs: WorkoutEntry["exercises"],
+  date: string,
+  now: Date,
+) {
+  let maxes = current;
+  for (const exercise of session.exercises) {
+    if (!exercise.test) continue;
+    const rm = exercise.test.rm;
+    const kg = Math.max(
+      0,
+      ...(logs?.find((l) => l.exerciseId === exercise.id)?.sets ?? [])
+        .filter((set) => (set.reps ?? 0) >= rm && set.kg)
+        .map((set) => set.kg!),
+    );
+    if (!kg) continue;
+    const name = (exercise.lift?.name ?? exercise.name).trim();
+    maxes = [
+      ...maxes.filter(
+        (m) =>
+          !(
+            !m.recordedBy &&
+            m.reps === rm &&
+            m.date === date &&
+            normalize(m.exercise) === normalize(name)
+          ),
+      ),
+      {
+        id: crypto.randomUUID(),
+        exercise: name.slice(0, 100),
+        reps: rm,
+        kg,
+        date,
+        createdAt: now.toISOString(),
+      },
+    ];
+  }
+  return maxRecords.safeParse(maxes).success ? maxes : current;
+}
 
 export type WorkoutInput = Pick<
   WorkoutEntry,
@@ -82,12 +135,28 @@ export function prepareWorkoutEntry(
     throw new Error(
       "Contatta il team per aggiornare il tuo storico allenamenti.",
     );
+  const maxes =
+    entry.completed && entry.performedOn
+      ? testMaxes(
+          student.maxes ?? [],
+          session,
+          entry.exercises,
+          entry.performedOn,
+          new Date(),
+        )
+      : student.maxes;
   return prepareTransition(
     state,
     {
       ...state,
       students: state.students.map((s) =>
-        s.id === studentId ? { ...s, workoutEntries: [...entries, entry] } : s,
+        s.id === studentId
+          ? {
+              ...s,
+              workoutEntries: [...entries, entry],
+              ...(maxes !== student.maxes ? { maxes } : {}),
+            }
+          : s,
       ),
     },
     { id: student.id, name: `${student.firstName} ${student.lastName}` },

@@ -184,7 +184,7 @@ Stessi numeri dell'elenco completo più sotto, in ordine di minuto dentro ogni a
 - **44.** **Ok** · Divisione per giorni con le icone: gli piace. Testi un po' lunghi, ma vanno bene. (A9 01:43)
 - **45.** **Ok** · Progressi (dove stanno i massimali), Le mie gare, Coach, Prenotazioni e la Home come dashboard. (A9 02:44)
 - **46.** **Sviluppo** · Calcolo automatico dei carichi: se lo studente ha inserito 1RM, 3RM o 5RM, il programma mostra i kg delle percentuali. (A9 03:13)
-- **47.** **Decidere** · Con quale formula si passa da 3RM o 5RM al massimale (Epley, Brzycki o una tabella di Giorgio)?
+- **47.** **Risolto il 26/11** · La formula sta nei documenti dei programmi guidati ed è impostata per blocco (`loadBasis`): Hybrid 1RM = 3RM × 1,07; Hyrox e Old School lavorano sul 5RM (Hyrox Block 2 con fattori derivati, es. Front Squat = Back Squat × 0,80).
 
 ### J. Claude e format dei programmi
 

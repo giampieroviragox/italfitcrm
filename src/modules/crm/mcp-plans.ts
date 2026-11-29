@@ -301,20 +301,30 @@ Esercizio: { id?, name, sets, reps, restSeconds, notes?, videoUrl? }
 
 Date nel fuso Europe/Rome, formato "AAAA-MM-GG". Ogni piano dura un ciclo di 4 settimane (28 giorni): l'admin sceglie il giorno di inizio quando lo assegna, di norma il giorno dopo la fine del ciclo precedente.
 
+Programmi guidati (Hyrox, Old School, Hybrid, Home Edition): ogni bozza è un BLOCCO di 4 settimane, numerato (destinatario.blocco: 1, 2, …). Gli iscritti fanno i blocchi in ordine; il Blocco 1 di solito contiene la settimana di test. Campi in più:
+- Piano: intro (testo lungo: legenda, zone, regole, sostituzioni), weeks [{ week, title, guidance }] (fase o obiettivo di ogni settimana), loadBasis { rm: 1|3|5, factor } (es. Hybrid { rm: 3, factor: 1.07 } = 1RM stimato; Hyrox e Old School { rm: 5, factor: 1 }).
+- Sessione: optional (true per le sessioni opzionali), duration (es. "60–75 min"). Le settimane uguali vanno ripetute: una sessione per ogni settimana.
+- Esercizio: levels { base, advanced } con la prescrizione completa di ogni livello (es. "4 × 5 @ 65%", "Body Row 3 × 8 — note"); sets = serie della versione base, reps = riassunto. group per superset/circuiti/EMOM/finisher (es. "Superset A · 4 giri · rec. 90\""), uguale per gli esercizi consecutivi dello stesso gruppo. lift { name, factor? } quando il testo contiene percentuali di un massimale (es. RDL → { name: "Deadlift" }, Front Squat → { name: "Back Squat", factor: 0.8 }). test { rm } per gli esercizi di test con carico (es. Back Squat 3RM → test { rm: 3 }, lift { name: "Back Squat" }).
+Lo studente vede solo il proprio livello e, se ha registrato i massimali, i kg accanto alle percentuali.
+
 Destinatario: ogni nuova bozza appartiene a un cliente del Coaching online { studenteId } (ID da cerca_studenti) oppure a un programma guidato { programmaGuidato: "hyrox" | "old-school" | "hybrid" | "home-edition" }. La bozza compare subito nella pagina del cliente o del programma.
 
 Salvataggio: salva_bozza_piano crea una nuova bozza oppure, con modelloId, sostituisce il contenuto di una bozza esistente. I piani pubblicati non si modificano: si crea una nuova bozza (anche partendo da leggi_modello_piano). La pubblicazione e l’assegnazione del ciclo le fa l’admin nel CRM dal link restituito.`;
 
 /** Where a new draft belongs. */
 export type McpRecipient =
-  | { studenteId: string; programmaGuidato?: undefined }
-  | { programmaGuidato: string; studenteId?: undefined };
+  | { studenteId: string; programmaGuidato?: undefined; blocco?: undefined }
+  | { programmaGuidato: string; blocco?: number; studenteId?: undefined };
 export interface McpDraftInput {
   modelloId?: string;
   destinatario?: McpRecipient;
   title: string;
   description: string;
   program?: WorkoutPlan["program"];
+  /** Guided blocks: legend and rules, week titles, load basis. */
+  intro?: string;
+  weeks?: WorkoutPlan["weeks"];
+  loadBasis?: WorkoutPlan["loadBasis"];
   sessions: (Omit<WorkoutSession, "id" | "exercises"> & {
     id?: string;
     exercises: (Omit<WorkoutExercise, "id" | "notes"> & {
@@ -371,6 +381,14 @@ export function applyDraftPlan(
     sessions,
     ...(input.program ? { program: input.program } : {}),
     ...owner,
+    // Block extras only make sense for a guided program.
+    ...(owner.guidedCategory
+      ? {
+          ...(input.intro?.trim() ? { intro: input.intro.trim() } : {}),
+          ...(input.weeks?.length ? { weeks: input.weeks } : {}),
+          ...(input.loadBasis ? { loadBasis: input.loadBasis } : {}),
+        }
+      : {}),
   };
   const plans = existing
     ? (state.plans ?? []).map((item) => (item.id === plan.id ? plan : item))
@@ -383,13 +401,14 @@ function draftOwner(
   state: CrmState,
   recipient: McpRecipient | undefined,
   existing: WorkoutPlan | undefined,
-): Pick<WorkoutPlan, "studentId" | "guidedCategory"> {
+): Pick<WorkoutPlan, "studentId" | "guidedCategory" | "blockNumber"> {
   const kept = existing
     ? {
         ...(existing.studentId ? { studentId: existing.studentId } : {}),
         ...(existing.guidedCategory
           ? { guidedCategory: existing.guidedCategory }
           : {}),
+        ...(existing.blockNumber ? { blockNumber: existing.blockNumber } : {}),
       }
     : {};
   if (!recipient) {
@@ -398,7 +417,7 @@ function draftOwner(
       "Indica il destinatario: { studenteId } per un cliente oppure { programmaGuidato } per un programma guidato.",
     );
   }
-  let owner: Pick<WorkoutPlan, "studentId" | "guidedCategory">;
+  let owner: Pick<WorkoutPlan, "studentId" | "guidedCategory" | "blockNumber">;
   if (recipient.studenteId) {
     const student = state.students.find(
       (s) => s.id === recipient.studenteId && !s.archived,
@@ -409,7 +428,16 @@ function draftOwner(
       throw new Error("Il tier dello studente non include i piani.");
     owner = { studentId: student.id };
   } else if (isGuidedCategory(recipient.programmaGuidato)) {
-    owner = { guidedCategory: recipient.programmaGuidato };
+    const block = recipient.blocco ?? existing?.blockNumber;
+    if (
+      block !== undefined &&
+      (!Number.isInteger(block) || block < 1 || block > 99)
+    )
+      throw new Error("Il numero del blocco va da 1 a 99.");
+    owner = {
+      guidedCategory: recipient.programmaGuidato,
+      ...(block ? { blockNumber: block } : {}),
+    };
   } else
     throw new Error(
       'Programma guidato non valido: usa "hyrox", "old-school", "hybrid" o "home-edition".',

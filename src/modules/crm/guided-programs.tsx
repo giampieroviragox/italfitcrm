@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Folder, Plus } from "lucide-react";
+import { FileUp, Folder, Plus } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
@@ -10,18 +10,21 @@ import { SelectControl } from "@/components/ui/select-control";
 import { ConfirmDialog } from "./confirm-dialog";
 import { todayRome } from "./fitness-logic";
 import type { PlanAssignment, WorkoutPlan } from "./fitness-model";
+import { applyDraftPlan, type McpDraftInput } from "./mcp-plans";
 import type { CrmState, CrmStudent } from "./model";
 import {
-  currentGuidedVersion,
   cycleEnd,
   formatDay,
   guidedCategories,
   guidedLabel,
-  trackDue,
-  type CycleDue,
+  guidedLevels,
+  guidedState,
+  levelLabel,
+  runningAssignments,
   type GuidedCategory,
+  type GuidedLevel,
+  type GuidedState,
 } from "./plan-cycles";
-import { dueText } from "./coaching-client";
 import { PlanEditor } from "./plan-editor";
 import { StatusChip } from "./plans-workspace";
 import { updateCrm, useCan, useCrm, useHydrated } from "./store";
@@ -35,7 +38,7 @@ import {
   control,
 } from "./ui";
 
-/** Subscribers of a guided program with where their four-week cycle stands. */
+/** Subscribers of a guided program, with their level and the block they need. */
 export function guidedSubscribers(
   state: CrmState,
   category: GuidedCategory,
@@ -51,11 +54,20 @@ export function guidedSubscribers(
       const track = (state.assignments ?? []).filter(
         (a) => a.studentId === student.id && a.guidedCategory === category,
       );
+      const running = runningAssignments(track, today)[0];
       return [
         {
           student,
           enrollment,
-          due: trackDue(track, today, enrollment.startsOn),
+          level: enrollment.level ?? ("base" as GuidedLevel),
+          running,
+          state: guidedState(
+            state.plans,
+            category,
+            track,
+            today,
+            enrollment.startsOn,
+          ),
         },
       ];
     })
@@ -66,8 +78,40 @@ export function guidedSubscribers(
       ),
     );
 }
-const isDue = (due: CycleDue): due is Extract<CycleDue, { state: "due" }> =>
-  due.state === "due";
+type Subscriber = ReturnType<typeof guidedSubscribers>[number];
+type Ready = Subscriber & {
+  state: Extract<GuidedState, { state: "due" }> & { plan: WorkoutPlan };
+};
+const isReady = (s: Subscriber): s is Ready =>
+  s.state.state === "due" && Boolean(s.state.plan);
+const isWaiting = (s: Subscriber) => s.state.state === "due" && !s.state.plan;
+
+/** One line on where a subscriber stands. */
+export function guidedStateText(state: GuidedState, today: string) {
+  const block = state.blockNumber ? `Blocco ${state.blockNumber}` : "Ciclo";
+  if (state.state === "running")
+    return `${block} in corso fino al ${formatDay(state.endsOn)}`;
+  if (state.state === "planned")
+    return `${block} già pronto: inizia il ${formatDay(state.startsOn)}`;
+  if (!state.plan)
+    return `In attesa del Blocco ${state.blockNumber}: non è ancora pubblicato`;
+  if (state.dueOn === today)
+    return `Da assegnare: Blocco ${state.blockNumber} da oggi`;
+  return state.dueOn < today
+    ? `Da assegnare: Blocco ${state.blockNumber} (il ciclo è iniziato il ${formatDay(state.dueOn)})`
+    : `Da assegnare: Blocco ${state.blockNumber} dal ${formatDay(state.dueOn)}`;
+}
+
+/** Blocks of a program, in order; archived ones last. */
+const programBlocks = (plans: WorkoutPlan[] | undefined, c: GuidedCategory) =>
+  (plans ?? [])
+    .filter((p) => p.guidedCategory === c)
+    .toSorted(
+      (a, b) =>
+        Number(a.status === "archived") - Number(b.status === "archived") ||
+        (a.blockNumber ?? 999) - (b.blockNumber ?? 999) ||
+        a.title.localeCompare(b.title, "it"),
+    );
 
 /** The four guided programs, as folders. */
 export function GuidedPrograms() {
@@ -84,14 +128,17 @@ export function GuidedPrograms() {
     <>
       <PageHeading
         title="Programmi guidati"
-        description="Hyrox, Old School, Hybrid e Home Edition: ogni abbonato riceve la versione corrente del programma a cicli di quattro settimane, dalla sua data di iscrizione."
+        description="Hyrox, Old School, Hybrid e Home Edition: blocchi da quattro settimane in sequenza. Ogni iscritto parte dal Blocco 1 e passa al successivo alla fine del suo ciclo, al livello che ha scelto."
       />
       <LocalNotice />
       <ul className="grid gap-4 sm:grid-cols-2">
         {guidedCategories.map((c) => {
-          const version = currentGuidedVersion(state.plans, c.id);
+          const published = programBlocks(state.plans, c.id).filter(
+            (p) => p.status === "published",
+          ).length;
           const subscribers = guidedSubscribers(state, c.id, today);
-          const due = subscribers.filter((s) => isDue(s.due)).length;
+          const ready = subscribers.filter(isReady).length;
+          const waiting = subscribers.filter(isWaiting).length;
           return (
             <li key={c.id}>
               <Link
@@ -105,15 +152,16 @@ export function GuidedPrograms() {
                   <span className="block text-base font-semibold">
                     {c.label}
                   </span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {version
-                      ? `Versione corrente: ${version.title}`
-                      : "Nessuna versione pubblicata"}
+                  <span className="block text-sm text-muted-foreground">
+                    {published
+                      ? `${published} ${published === 1 ? "blocco pubblicato" : "blocchi pubblicati"}`
+                      : "Nessun blocco pubblicato"}
                   </span>
                   <span className="block text-xs text-muted-foreground tabular-nums">
                     {subscribers.length}{" "}
-                    {subscribers.length === 1 ? "abbonato" : "abbonati"}
-                    {due ? ` · ${due} da rinnovare` : ""}
+                    {subscribers.length === 1 ? "iscritto" : "iscritti"}
+                    {ready ? ` · ${ready} da assegnare` : ""}
+                    {waiting ? ` · ${waiting} in attesa` : ""}
                   </span>
                 </span>
               </Link>
@@ -125,13 +173,14 @@ export function GuidedPrograms() {
   );
 }
 
-/** One guided program: its versions and its subscribers. */
+/** One guided program: its blocks and its subscribers. */
 export function GuidedProgram({ category }: { category: GuidedCategory }) {
   const state = useCrm();
   const hydrated = useHydrated();
   const can = useCan();
   const today = todayRome();
   const [editing, setEditing] = useState<WorkoutPlan | "new" | null>(null),
+    [importing, setImporting] = useState(false),
     [assigning, setAssigning] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -145,47 +194,48 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
     );
   const label = guidedLabel(category);
   const canPlans = can("plans");
-  const version = currentGuidedVersion(state.plans, category);
-  const others = (state.plans ?? [])
-    .filter((p) => p.guidedCategory === category && p.id !== version?.id)
-    .toSorted(
-      (a, b) =>
-        Number(a.status !== "draft") - Number(b.status !== "draft") ||
-        (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
-    );
+  const blocks = programBlocks(state.plans, category);
+  const nextBlock = Math.max(0, ...blocks.map((b) => b.blockNumber ?? 0)) + 1;
   const subscribers = guidedSubscribers(state, category, today);
-  const due = subscribers.filter(
-    (
-      s,
-    ): s is (typeof subscribers)[number] & {
-      due: Extract<CycleDue, { state: "due" }>;
-    } => isDue(s.due) && studentAccess(state, s.student).plans,
+  const ready = subscribers.filter(
+    (s): s is Ready => isReady(s) && studentAccess(state, s.student).plans,
   );
-  const assignVersion = async () => {
-    if (!version) return;
+  const waiting = subscribers.filter(isWaiting);
+  const runningOn = (plan: WorkoutPlan) =>
+    subscribers.filter((s) => s.running?.planId === plan.id).length;
+  const assignNext = async () => {
     setBusy(true);
     setError("");
     try {
       await updateCrm((s) => {
-        const from = s.plans?.find((p) => p.id === version.id);
-        if (!from || from.status !== "published")
-          throw new Error("La versione corrente è cambiata. Riprova.");
-        const items: PlanAssignment[] = due.map(({ student, due }) => ({
-          id: crypto.randomUUID(),
-          studentId: student.id,
-          planId: from.id,
-          month: due.dueOn.slice(0, 7),
-          startsOn: due.dueOn,
-          endsOn: cycleEnd(due.dueOn),
-          guidedCategory: category,
-          createdAt: new Date().toISOString(),
-          snapshot: structuredClone({
-            title: from.title,
-            description: from.description,
-            sessions: from.sessions,
-            ...(from.program ? { program: from.program } : {}),
-          }),
-        }));
+        const items: PlanAssignment[] = ready.map(
+          ({ student, level, state: due }) => {
+            const from = s.plans?.find((p) => p.id === due.plan.id);
+            if (!from || from.status !== "published")
+              throw new Error("Un blocco è cambiato nel frattempo. Riprova.");
+            return {
+              id: crypto.randomUUID(),
+              studentId: student.id,
+              planId: from.id,
+              month: due.dueOn.slice(0, 7),
+              startsOn: due.dueOn,
+              endsOn: cycleEnd(due.dueOn),
+              guidedCategory: category,
+              blockNumber: from.blockNumber!,
+              level,
+              createdAt: new Date().toISOString(),
+              snapshot: structuredClone({
+                title: from.title,
+                description: from.description,
+                sessions: from.sessions,
+                ...(from.program ? { program: from.program } : {}),
+                ...(from.intro ? { intro: from.intro } : {}),
+                ...(from.weeks ? { weeks: from.weeks } : {}),
+                ...(from.loadBasis ? { loadBasis: from.loadBasis } : {}),
+              }),
+            };
+          },
+        );
         return { ...s, assignments: [...(s.assignments ?? []), ...items] };
       });
       setAssigning(false);
@@ -195,6 +245,20 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
       setBusy(false);
     }
   };
+  const setEnrollment = (
+    studentId: string,
+    change: (
+      list: NonNullable<CrmStudent["guidedPrograms"]>,
+    ) => CrmStudent["guidedPrograms"],
+  ) =>
+    updateCrm((s) => ({
+      ...s,
+      students: s.students.map((x) =>
+        x.id === studentId
+          ? { ...x, guidedPrograms: change(x.guidedPrograms ?? []) }
+          : x,
+      ),
+    }));
   return (
     <>
       <PageHeading
@@ -209,81 +273,55 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
         }
         action={
           canPlans && (
-            <Button onClick={() => setEditing("new")}>
-              <Plus className="size-4" aria-hidden />
-              Nuova versione
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                <FileUp className="size-4" aria-hidden />
+                Importa blocco
+              </Button>
+              <Button onClick={() => setEditing("new")}>
+                <Plus className="size-4" aria-hidden />
+                Nuovo blocco
+              </Button>
+            </>
           )
         }
       />
       <LocalNotice />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border bg-card p-4">
-            <h2 className="text-sm font-semibold">Versione corrente</h2>
-            {version ? (
-              <div className="mt-3 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link
-                    href={`/admin/piani/${encodeURIComponent(version.id)}`}
-                    className="text-base font-medium underline-offset-4 hover:underline"
-                  >
-                    {version.title}
-                  </Link>
-                  <StatusChip status={version.status} />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {version.sessions.length}{" "}
-                  {version.sessions.length === 1 ? "sessione" : "sessioni"}
-                  {version.publishedAt
-                    ? ` · pubblicata il ${formatDay(version.publishedAt.slice(0, 10))}`
-                    : ""}
-                </p>
-                {canPlans && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditing(version)}
-                    >
-                      Modifica
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!due.length}
-                      onClick={() => setAssigning(true)}
-                    >
-                      Assegna a {due.length}{" "}
-                      {due.length === 1 ? "abbonato" : "abbonati"} da rinnovare
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Nessuna versione pubblicata. Crea una nuova versione, oppure
-                chiedi a Claude di caricarla nel CRM come {label}, poi
-                pubblicala.
-              </p>
-            )}
-          </section>
-          <section className="rounded-2xl border bg-card">
-            <h2 className="border-b px-4 py-3 text-sm font-semibold">
-              Bozze e versioni precedenti
-            </h2>
-            {others.length ? (
-              <ul className="divide-y">
-                {others.map((p) => (
+        <section className="min-w-0 rounded-2xl border bg-card">
+          <div className="border-b px-4 py-3">
+            <h2 className="text-sm font-semibold">Blocchi</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Quattro settimane ciascuno, in ordine. Il Blocco 1 contiene i
+              test.
+            </p>
+          </div>
+          {blocks.length ? (
+            <ul className="divide-y">
+              {blocks.map((p) => {
+                const here = runningOn(p);
+                return (
                   <li
                     key={p.id}
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
                   >
-                    <Link
-                      href={`/admin/piani/${encodeURIComponent(p.id)}`}
-                      className="min-w-0 text-sm font-medium underline-offset-4 hover:underline"
-                    >
-                      {p.title || "Senza titolo"}
-                    </Link>
+                    <span className="min-w-0">
+                      <Link
+                        href={`/admin/piani/${encodeURIComponent(p.id)}`}
+                        className="block text-sm font-medium underline-offset-4 hover:underline"
+                      >
+                        {p.blockNumber ? `Blocco ${p.blockNumber} · ` : ""}
+                        {p.title || "Senza titolo"}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground">
+                        {p.sessions.length}{" "}
+                        {p.sessions.length === 1 ? "sessione" : "sessioni"}
+                        {here
+                          ? ` · ${here} ${here === 1 ? "iscritto" : "iscritti"} in corso`
+                          : ""}
+                        {!p.blockNumber ? " · senza numero di blocco" : ""}
+                      </span>
+                    </span>
                     <span className="flex items-center gap-2">
                       <StatusChip status={p.status} />
                       {canPlans && p.status !== "archived" && (
@@ -297,36 +335,55 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
                       )}
                     </span>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                Nessuna bozza o versione precedente.
-              </p>
-            )}
-          </section>
-        </div>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+              Nessun blocco. Importa il Blocco 1 dal documento di Giorgio o
+              crealo qui.
+            </p>
+          )}
+        </section>
         <section className="min-w-0 rounded-2xl border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
             <h2 className="text-sm font-semibold">
-              Abbonati{" "}
+              Iscritti{" "}
               <span className="font-normal text-muted-foreground">
                 ({subscribers.length})
               </span>
             </h2>
             {canPlans && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEnrolling(true)}
-              >
-                Iscrivi studente
-              </Button>
+              <span className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  disabled={!ready.length}
+                  onClick={() => setAssigning(true)}
+                >
+                  Assegna il blocco successivo
+                  {ready.length ? ` (${ready.length})` : ""}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEnrolling(true)}
+                >
+                  Iscrivi studente
+                </Button>
+              </span>
             )}
           </div>
+          {waiting.length > 0 && (
+            <p className="border-b bg-subtle px-4 py-2.5 text-xs">
+              {waiting.length}{" "}
+              {waiting.length === 1 ? "iscritto aspetta" : "iscritti aspettano"}{" "}
+              un blocco non ancora pubblicato: preparalo e pubblicalo per
+              assegnarlo.
+            </p>
+          )}
           {subscribers.length ? (
             <ul className="divide-y">
-              {subscribers.map(({ student, enrollment, due }) => (
+              {subscribers.map(({ student, enrollment, level, state: st }) => (
                 <li
                   key={student.id}
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
@@ -339,22 +396,48 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
                       {student.firstName} {student.lastName}
                     </Link>
                     <span
-                      className={`block text-xs ${due.state === "due" ? "font-medium text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
+                      className={`block text-xs ${st.state === "due" ? "font-medium text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
                     >
-                      {dueText(due, today)}
+                      {guidedStateText(st, today)}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Iscritto dal {formatDay(enrollment.startsOn)}
+                      Livello {levelLabel(level)} · iscritto dal{" "}
+                      {formatDay(enrollment.startsOn)}
                     </span>
                   </span>
                   {canPlans && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setLeaving(student)}
-                    >
-                      Togli
-                    </Button>
+                    <span className="flex items-center gap-1">
+                      <div className="w-32">
+                        <SelectControl
+                          aria-label={`Livello di ${student.firstName} ${student.lastName}, dal prossimo blocco`}
+                          className={control}
+                          value={level}
+                          onChange={(e) => {
+                            const next = e.target.value as GuidedLevel;
+                            void setEnrollment(student.id, (list) =>
+                              list.map((g) =>
+                                g.category === category
+                                  ? { ...g, level: next }
+                                  : g,
+                              ),
+                            ).catch((err: Error) => setError(err.message));
+                          }}
+                        >
+                          {guidedLevels.map((l) => (
+                            <option key={l.id} value={l.id}>
+                              {l.label}
+                            </option>
+                          ))}
+                        </SelectControl>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setLeaving(student)}
+                      >
+                        Togli
+                      </Button>
+                    </span>
                   )}
                 </li>
               ))}
@@ -364,13 +447,21 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
               Nessuno studente segue {label}.
             </p>
           )}
+          <FormError message={!assigning && !leaving ? error : ""} />
         </section>
       </div>
       {editing && (
         <PlanEditor
           plan={editing === "new" ? undefined : editing}
-          owner={{ guidedCategory: category }}
+          owner={{ guidedCategory: category, blockNumber: nextBlock }}
           close={() => setEditing(null)}
+        />
+      )}
+      {importing && (
+        <ImportBlockDialog
+          category={category}
+          nextBlock={nextBlock}
+          close={() => setImporting(false)}
         />
       )}
       {enrolling && (
@@ -380,25 +471,25 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
         open={assigning}
         busy={busy}
         error={error}
-        title={`Assegnare «${version?.title ?? ""}»?`}
-        description={`Ogni abbonato riceve un ciclo di quattro settimane dal giorno indicato: ${due
+        title="Assegnare il blocco successivo?"
+        description={`Ogni iscritto riceve il suo blocco per quattro settimane, al suo livello: ${ready
           .map(
-            ({ student, due }) =>
-              `${student.firstName} ${student.lastName} dal ${formatDay(due.dueOn)}`,
+            ({ student, level, state: due }) =>
+              `${student.firstName} ${student.lastName}, Blocco ${due.blockNumber} (${levelLabel(level)}) dal ${formatDay(due.dueOn)}`,
           )
-          .join(", ")}.`}
+          .join("; ")}.`}
         confirmLabel="Assegna"
         onCancel={() => {
           setAssigning(false);
           setError("");
         }}
-        onConfirm={assignVersion}
+        onConfirm={assignNext}
       />
       <ConfirmDialog
         open={Boolean(leaving)}
         error={error}
         title={`Togliere ${leaving?.firstName ?? ""} da ${label}?`}
-        description="Non riceverà più le nuove versioni. I cicli già assegnati restano visibili nella sua area."
+        description="Non riceverà più nuovi blocchi. I cicli già assegnati restano visibili nella sua area."
         confirmLabel="Togli"
         onCancel={() => {
           setLeaving(null);
@@ -407,19 +498,9 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
         onConfirm={async () => {
           if (!leaving) return;
           try {
-            await updateCrm((s) => ({
-              ...s,
-              students: s.students.map((x) =>
-                x.id === leaving.id
-                  ? {
-                      ...x,
-                      guidedPrograms: (x.guidedPrograms ?? []).filter(
-                        (g) => g.category !== category,
-                      ),
-                    }
-                  : x,
-              ),
-            }));
+            await setEnrollment(leaving.id, (list) =>
+              list.filter((g) => g.category !== category),
+            );
             setLeaving(null);
           } catch (e) {
             setError((e as Error).message);
@@ -440,6 +521,7 @@ function EnrollDialog({
   const state = useCrm();
   const [student, setStudent] = useState(""),
     [startsOn, setStartsOn] = useState(todayRome()),
+    [level, setLevel] = useState<GuidedLevel>("base"),
     [error, setError] = useState("");
   const options = state.students
     .filter(
@@ -457,7 +539,7 @@ function EnrollDialog({
   return (
     <Editor
       title={`Iscrivi a ${guidedLabel(category)}`}
-      description="Lo studente riceve la versione corrente a cicli di quattro settimane da questa data. Serve un tier con i piani attivi."
+      description="Lo studente parte dal Blocco 1 e passa al blocco successivo ogni quattro settimane da questa data. Serve un tier con i piani attivi."
       close={close}
     >
       <form
@@ -476,7 +558,7 @@ function EnrollDialog({
                         ...(x.guidedPrograms ?? []).filter(
                           (g) => g.category !== category,
                         ),
-                        { category, startsOn },
+                        { category, startsOn, level },
                       ],
                     }
                   : x,
@@ -506,10 +588,117 @@ function EnrollDialog({
         <Field label="Iscritto dal *">
           <DatePicker required value={startsOn} onChange={setStartsOn} />
         </Field>
+        <Field
+          label="Livello *"
+          hint="In dubbio scegli Base. Si può cambiare: vale dal blocco successivo."
+        >
+          <SelectControl
+            className={control}
+            required
+            value={level}
+            onChange={(e) => setLevel(e.target.value as GuidedLevel)}
+          >
+            {guidedLevels.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </SelectControl>
+        </Field>
         <FormError message={error} />
         <div className="crm-form-actions">
           <EditorCancel />
           <Button type="submit">Iscrivi</Button>
+        </div>
+      </form>
+    </Editor>
+  );
+}
+
+/** Creates a draft block from JSON in the connector format (see formato_piano). */
+function ImportBlockDialog({
+  category,
+  nextBlock,
+  close,
+}: {
+  category: GuidedCategory;
+  nextBlock: number;
+  close: () => void;
+}) {
+  const [text, setText] = useState(""),
+    [block, setBlock] = useState(String(nextBlock)),
+    [error, setError] = useState("");
+  return (
+    <Editor
+      title={`Importa un blocco di ${guidedLabel(category)}`}
+      description="Incolla il blocco in formato JSON, lo stesso del connettore Claude (formato_piano). Viene salvato come bozza: controllalo e pubblicalo dall'elenco."
+      close={close}
+      dirty={Boolean(text)}
+    >
+      <form
+        className="crm-editor-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            let input: McpDraftInput;
+            try {
+              input = JSON.parse(text) as McpDraftInput;
+            } catch {
+              throw new Error("Il testo non è un JSON valido.");
+            }
+            if (
+              !input ||
+              typeof input !== "object" ||
+              !Array.isArray(input.sessions)
+            )
+              throw new Error("Mancano le sessioni del blocco.");
+            const number = Number(block);
+            await updateCrm(
+              (s) =>
+                applyDraftPlan(
+                  s,
+                  {
+                    ...input,
+                    description: input.description ?? "",
+                    modelloId: undefined,
+                    destinatario: {
+                      programmaGuidato: category,
+                      blocco: number,
+                    },
+                  },
+                  () => crypto.randomUUID(),
+                ).state,
+            );
+            close();
+          } catch (e) {
+            setError((e as Error).message);
+          }
+        }}
+      >
+        <Field label="Numero del blocco *">
+          <input
+            className={control}
+            type="number"
+            min={1}
+            max={99}
+            required
+            value={block}
+            onChange={(e) => setBlock(e.target.value)}
+          />
+        </Field>
+        <Field label="Blocco in JSON *">
+          <textarea
+            className={`${control} min-h-72 font-mono text-xs`}
+            required
+            spellCheck={false}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Field>
+        <FormError message={error} />
+        <div className="crm-form-actions">
+          <EditorCancel />
+          <Button type="submit">Importa come bozza</Button>
         </div>
       </form>
     </Editor>

@@ -31,10 +31,15 @@ import type {
   WorkoutEntry,
 } from "./fitness-model";
 import type { WorkoutInput } from "./workout-progress";
-import { periodLabel } from "./plan-cycles";
+import { guidedLabel, levelLabel, periodLabel } from "./plan-cycles";
+import { shownText, studentSessions } from "./guided-loads";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { todayRome } from "./fitness-logic";
-import { lastLoggedSets, type LoggedSession } from "./workout-log";
+import {
+  lastLoggedSets,
+  type LoggedSession,
+  type MaxRecord,
+} from "./workout-log";
 import {
   LoggedSets,
   RpePicker,
@@ -239,9 +244,16 @@ function WorkoutGuide({
                   {exercise.name}
                 </h3>
                 <p className="mt-3 text-2xl font-semibold text-[var(--workspace-accent)] tabular-nums">
-                  {exercise.sets > 1 ? `${exercise.sets} × ` : ""}
-                  {exercise.reps}
+                  {shownText(exercise)}
                 </p>
+                {exercise.test && (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Test: il carico più alto con almeno {exercise.test.rm}{" "}
+                    {exercise.test.rm === 1 ? "ripetizione" : "ripetizioni"}{" "}
+                    diventa il tuo {exercise.test.rm}RM di{" "}
+                    {exercise.lift?.name ?? exercise.name}.
+                  </p>
+                )}
                 <ExerciseHero
                   name={exercise.name}
                   videoUrl={exercise.videoUrl}
@@ -410,14 +422,22 @@ export function StudentPlan({
   onSave,
   coach,
   history = [],
+  maxes,
 }: {
   assignment: PlanAssignment;
   entries?: WorkoutEntry[];
   coach?: StudentCoach;
   history?: LoggedSession[];
   onSave?: (input: WorkoutInput) => Promise<boolean>;
+  /** Student maxes, to turn guided percentages into kg. */
+  maxes?: MaxRecord[];
 }) {
-  const { snapshot: plan } = assignment;
+  // Guided blocks show only the student's level, with kg from their maxes.
+  const plan = {
+    ...assignment.snapshot,
+    sessions: studentSessions(assignment.snapshot, assignment.level, maxes),
+  };
+  const required = plan.sessions.filter((s) => !s.optional);
   const startButton = useRef<HTMLButtonElement>(null);
   const weeks = Array.from(new Set(plan.sessions.map((s) => s.week ?? 1))).sort(
     (a, b) => a - b,
@@ -430,13 +450,12 @@ export function StudentPlan({
   const completedIds = new Set(
     ownEntries.filter((e) => e.completed).map((e) => e.sessionId),
   );
-  const completed = plan.sessions.filter((s) => completedIds.has(s.id)).length;
+  // Optional sessions do not count toward progress or the next session.
+  const completed = required.filter((s) => completedIds.has(s.id)).length;
   const nextWeek = weeks.find((week) =>
-    plan.sessions.some(
-      (s) => (s.week ?? 1) === week && !completedIds.has(s.id),
-    ),
+    required.some((s) => (s.week ?? 1) === week && !completedIds.has(s.id)),
   );
-  const next = plan.sessions.find(
+  const next = required.find(
     (s) => (s.week ?? 1) === nextWeek && !completedIds.has(s.id),
   );
   const [selectedWeek, setWeek] = useState(nextWeek ?? weeks[0] ?? 1),
@@ -445,9 +464,10 @@ export function StudentPlan({
   const sessions = plan.sessions.filter((s) => (s.week ?? 1) === selectedWeek);
   const session = sessions.find((s) => s.id === selectedId) ?? sessions[0];
   const entry = ownEntries.find((e) => e.sessionId === session?.id);
-  const percent = plan.sessions.length
-    ? Math.round((completed / plan.sessions.length) * 100)
+  const percent = required.length
+    ? Math.round((completed / required.length) * 100)
     : 0;
+  const weekInfo = plan.weeks?.find((w) => w.week === selectedWeek);
   const period = (date: string) =>
     new Intl.DateTimeFormat("it-IT", {
       timeZone: "Europe/Rome",
@@ -470,6 +490,15 @@ export function StudentPlan({
           <h2 className="text-pretty text-[1.75rem] leading-[1.1] font-bold tracking-[-0.045em] break-words sm:text-[2.65rem]">
             {plan.title}
           </h2>
+          {assignment.guidedCategory && (
+            <p className="mt-2 text-sm font-medium text-muted-foreground">
+              {guidedLabel(assignment.guidedCategory)}
+              {assignment.blockNumber
+                ? ` · Blocco ${assignment.blockNumber}`
+                : ""}{" "}
+              · Livello {levelLabel(assignment.level)}
+            </p>
+          )}
           {plan.program?.goal && (
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
               {plan.program.goal}
@@ -480,7 +509,7 @@ export function StudentPlan({
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="text-xs text-muted-foreground">
-                {completed} di {plan.sessions.length} completati
+                {completed} di {required.length} completati
               </span>
               <span className="text-[1.65rem] leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
                 {percent}%
@@ -514,6 +543,18 @@ export function StudentPlan({
                 {sessions.length === 1 ? "sessione" : "sessioni"}
               </span>
             </div>
+            {weekInfo && (
+              <div className="mb-2">
+                <p className="text-sm font-semibold">
+                  Settimana {weekInfo.week} · {weekInfo.title}
+                </p>
+                {weekInfo.guidance && (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {weekInfo.guidance}
+                  </p>
+                )}
+              </div>
+            )}
             {weeks.length > 1 && (
               <div
                 role="group"
@@ -570,6 +611,11 @@ export function StudentPlan({
                     <span className="block text-sm leading-4 font-semibold break-words">
                       {s.name}
                     </span>
+                    {s.optional && (
+                      <span className="mt-1 block text-[11px] leading-3 text-muted-foreground">
+                        Opzionale
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}
@@ -637,10 +683,22 @@ export function StudentPlan({
                           <h5 className="text-[15px] leading-snug font-semibold break-words">
                             {exercise.name}
                           </h5>
+                          {exercise.group &&
+                            session.exercises[index - 1]?.group !==
+                              exercise.group && (
+                              <p className="mb-1 text-xs font-semibold text-[var(--workspace-accent)]">
+                                {exercise.group}
+                              </p>
+                            )}
                           <p className="mt-0.5 text-sm font-semibold break-words text-foreground tabular-nums">
-                            {exercise.sets > 1 ? `${exercise.sets} × ` : ""}
-                            {exercise.reps}
+                            {shownText(exercise)}
                           </p>
+                          {exercise.test && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Test {exercise.test.rm}RM: registra il carico, va
+                              nei tuoi massimali.
+                            </p>
+                          )}
                           {exercise.notes && (
                             <p className="mt-1 whitespace-pre-line text-sm leading-relaxed break-words text-muted-foreground">
                               {exercise.notes}
@@ -674,7 +732,7 @@ export function StudentPlan({
             </article>
           )}
         </div>
-        {(plan.description || plan.program) && (
+        {(plan.description || plan.program || plan.intro) && (
           <aside
             className="min-w-0 space-y-4"
             aria-label="Informazioni sul programma"
@@ -683,6 +741,16 @@ export function StudentPlan({
               <CoachNote text={plan.description} coach={coach} />
             )}
             {plan.program && <ProgramReference program={plan.program} />}
+            {plan.intro && (
+              <details className="rounded-2xl border bg-card px-4 py-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Indicazioni del programma
+                </summary>
+                <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                  {plan.intro}
+                </p>
+              </details>
+            )}
           </aside>
         )}
       </div>

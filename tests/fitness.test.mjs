@@ -201,9 +201,14 @@ test("four-week cycles: two in the same month, exact length, owner and guided en
     () => check(owned, { ...owned, assignments: [first] }),
     /altro cliente/,
   );
-  const guided = { ...s, plans: [{ ...plan(), guidedCategory: "hyrox" }] };
+  const guided = {
+    ...s,
+    plans: [{ ...plan(), guidedCategory: "hyrox", blockNumber: 1 }],
+  };
   const guidedCycle = cycle("g1", "2026-11-10", "2026-12-07", {
     guidedCategory: "hyrox",
+    blockNumber: 1,
+    level: "base",
   });
   assert.throws(
     () => check(guided, { ...guided, assignments: [guidedCycle] }),
@@ -222,6 +227,43 @@ test("four-week cycles: two in the same month, exact length, owner and guided en
   };
   assert.doesNotThrow(() =>
     check(enrolled, { ...enrolled, assignments: [guidedCycle] }),
+  );
+  // Block and level must match the plan and be valid.
+  assert.throws(
+    () =>
+      check(enrolled, {
+        ...enrolled,
+        assignments: [{ ...guidedCycle, blockNumber: 2 }],
+      }),
+    /Blocco o livello/,
+  );
+  assert.throws(
+    () =>
+      check(enrolled, {
+        ...enrolled,
+        assignments: [{ ...guidedCycle, level: undefined }],
+      }),
+    /Blocco o livello/,
+  );
+  // A published guided plan needs a block number, unique in its program.
+  assert.throws(
+    () =>
+      check(s, {
+        ...s,
+        plans: [{ ...plan(), guidedCategory: "hyrox" }],
+      }),
+    /numero del blocco/,
+  );
+  assert.throws(
+    () =>
+      check(s, {
+        ...s,
+        plans: [
+          { ...plan(), guidedCategory: "hyrox", blockNumber: 1 },
+          { ...plan(), id: "p9", guidedCategory: "hyrox", blockNumber: 1 },
+        ],
+      }),
+    /già pubblicato/,
   );
   // A guided cycle runs in parallel with a personalized one.
   const both = {

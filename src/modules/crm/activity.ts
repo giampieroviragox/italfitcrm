@@ -16,6 +16,7 @@ import { formatKg, type MaxRecord } from "./workout-log.ts";
 import {
   formatDay,
   guidedLabel,
+  levelLabel,
   periodLabel,
   type GuidedEnrollment,
 } from "./plan-cycles.ts";
@@ -25,7 +26,10 @@ type Change = { text: string; details?: string[] };
 const guidedText = (list: GuidedEnrollment[] | undefined) =>
   list?.length
     ? list
-        .map((g) => `${guidedLabel(g.category)} dal ${formatDay(g.startsOn)}`)
+        .map(
+          (g) =>
+            `${guidedLabel(g.category)} (${levelLabel(g.level)}) dal ${formatDay(g.startsOn)}`,
+        )
         .join(", ")
     : "—";
 /** Cycle dates when known; older plans keep their month. */

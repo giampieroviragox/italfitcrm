@@ -42,6 +42,55 @@ async function crmState(authInfo: Parameters<typeof mcpPrincipal>[0]) {
 }
 
 const text = (max: number) => z.string().max(max);
+/** Guided block fields of an exercise. */
+const levelsSchema = z
+  .object({ base: text(500), advanced: text(500) })
+  .describe(
+    "Programmi guidati: prescrizione BASE e AVANZATO (variante, serie × ripetizioni, % di carico, note). Lo studente vede solo il suo livello.",
+  );
+const groupSchema = text(160).describe(
+  'Superset, circuito, EMOM o finisher a cui appartiene, es. "Superset A · 4 giri · rec. 90"". Esercizi consecutivi con lo stesso gruppo vengono mostrati insieme.',
+);
+const liftSchema = z
+  .object({
+    name: text(100).min(1),
+    factor: z.number().min(0.1).max(2).optional(),
+  })
+  .describe(
+    'Esercizio a cui si riferiscono le percentuali, es. { name: "Back Squat" } o per un derivato { name: "Back Squat", factor: 0.8 }.',
+  );
+const testSchema = z
+  .object({ rm: z.union([z.literal(1), z.literal(3), z.literal(5)]) })
+  .describe(
+    "Esercizio di test: il carico più alto con almeno rm ripetizioni diventa il massimale dello studente.",
+  );
+const blockSchema = {
+  intro: text(20_000)
+    .optional()
+    .describe(
+      "Programmi guidati: introduzione del blocco (legenda, zone, regole, sostituzioni).",
+    ),
+  weeks: z
+    .array(
+      z.object({
+        week: z.number().int().min(1).max(52),
+        title: text(200),
+        guidance: text(4000),
+      }),
+    )
+    .max(8)
+    .optional()
+    .describe("Titolo e obiettivo di ogni settimana del blocco."),
+  loadBasis: z
+    .object({
+      rm: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+      factor: z.number().min(0.5).max(1.5),
+    })
+    .optional()
+    .describe(
+      "Come le percentuali diventano kg: massimale con rm ripetizioni × factor (es. 3RM × 1.07 = 1RM stimato; 5RM × 1).",
+    ),
+};
 const exerciseSchema = z.object({
   id: text(100).optional(),
   name: text(200).describe("Nome dell’esercizio."),
@@ -58,6 +107,10 @@ const exerciseSchema = z.object({
     .url({ protocol: /^https?$/ })
     .max(500)
     .optional(),
+  levels: levelsSchema.optional(),
+  group: groupSchema.optional(),
+  lift: liftSchema.optional(),
+  test: testSchema.optional(),
 });
 const sessionSchema = z.object({
   id: text(100).optional(),
@@ -68,6 +121,11 @@ const sessionSchema = z.object({
   preparation: text(4000).optional().describe("Riscaldamento."),
   cooldown: text(4000).optional().describe("Defaticamento."),
   guidance: text(4000).optional().describe("Indicazioni per lo studente."),
+  optional: z
+    .boolean()
+    .optional()
+    .describe("Sessione opzionale: non conta nell'avanzamento."),
+  duration: text(40).optional().describe('Durata, es. "60–75 min".'),
   exercises: z.array(exerciseSchema).max(30),
 });
 const programSchema = z.object({
@@ -140,7 +198,14 @@ const recipientSchema = z
     z.object({
       programmaGuidato: z
         .enum(guidedCategories.map((c) => c.id) as [string, ...string[]])
-        .describe("Programma guidato di cui la bozza è una nuova versione."),
+        .describe("Programma guidato a cui appartiene il blocco."),
+      blocco: z
+        .number()
+        .int()
+        .min(1)
+        .max(99)
+        .optional()
+        .describe("Numero del blocco (1, 2, …)."),
     }),
   ])
   .describe(
@@ -163,6 +228,8 @@ const sessionFields = z.object({
   preparation: text(4000).nullable().optional(),
   cooldown: text(4000).nullable().optional(),
   guidance: text(4000).nullable().optional(),
+  optional: z.boolean().nullable().optional(),
+  duration: text(40).nullable().optional(),
 });
 const exerciseFields = z.object({
   name: text(200).min(1).optional(),
@@ -175,6 +242,10 @@ const exerciseFields = z.object({
     .max(500)
     .nullable()
     .optional(),
+  levels: levelsSchema.nullable().optional(),
+  group: groupSchema.nullable().optional(),
+  lift: liftSchema.nullable().optional(),
+  test: testSchema.nullable().optional(),
 });
 const newExercise = exerciseSchema.omit({ id: true });
 const editSchema = z.discriminatedUnion("tipo", [
@@ -339,6 +410,7 @@ const handler = createMcpHandler(
           title: text(200).min(1).describe("Titolo del piano."),
           description: text(4000).describe("Descrizione, anche vuota."),
           program: programSchema.optional(),
+          ...blockSchema,
           sessions: z.array(sessionSchema).max(52),
         }),
         annotations: {
@@ -372,7 +444,7 @@ const handler = createMcpHandler(
               planLink(ctx.http?.req, plan.id),
             linkPiano: planLink(ctx.http?.req, plan.id),
             prossimiPassi: plan.guidedCategory
-              ? "L’admin apre il programma guidato, controlla la bozza, la pubblica come versione corrente e la assegna agli abbonati da rinnovare."
+              ? "L’admin apre il programma guidato, controlla la bozza, la pubblica come Blocco N e la assegna agli iscritti che lo devono iniziare."
               : "L’admin apre la pagina del cliente, controlla la bozza, la pubblica e assegna il prossimo ciclo di 4 settimane.",
           });
         } catch (error) {
@@ -435,7 +507,7 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "team-italfit-crm", version: "0.4.0" },
+    serverInfo: { name: "team-italfit-crm", version: "0.5.0" },
     instructions:
       "Strumenti del CRM Team Italfit per consultare studenti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. Prima di salvare consulta formato_piano e conferma con l’admin il contenuto del piano e il destinatario (cliente o programma guidato). I piani durano cicli di 4 settimane.",
   },

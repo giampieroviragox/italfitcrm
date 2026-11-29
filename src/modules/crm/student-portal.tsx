@@ -340,6 +340,7 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
               entries={data.workoutEntries}
               coach={data.planCoaches?.[assignment.id] ?? data.coach}
               history={history}
+              maxes={data.maxes}
               onSave={saveWorkout}
             />
           ) : (

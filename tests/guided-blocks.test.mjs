@@ -1,0 +1,236 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  annotateLoads,
+  levelPrescription,
+  liftBasisKg,
+  studentSessions,
+} from "../src/modules/crm/guided-loads.ts";
+import { testMaxes } from "../src/modules/crm/workout-progress.ts";
+import { feedbackIsOpen } from "../src/modules/crm/cycle-feedback.ts";
+import { applyDraftPlan } from "../src/modules/crm/mcp-plans.ts";
+import {
+  isFitnessData,
+  validateSessions,
+} from "../src/modules/crm/fitness-logic.ts";
+
+const squat = {
+  id: "sq",
+  name: "Back Squat",
+  sets: 4,
+  reps: "6",
+  restSeconds: 180,
+  notes: "",
+  levels: { base: "4 × 5 @ 65%", advanced: "5x6 @ 75% + 1 AMRAP @ 70%" },
+  lift: { name: "Back Squat" },
+};
+const max = (exercise, reps, kg, date = "2026-11-03") => ({
+  id: `${exercise}-${reps}-${date}`,
+  exercise,
+  reps,
+  kg,
+  date,
+  createdAt: `${date}T10:00:00.000Z`,
+});
+
+test("each level has its own text and set count", () => {
+  assert.deepEqual(levelPrescription(squat, "base"), {
+    text: "4 × 5 @ 65%",
+    sets: 4,
+  });
+  assert.equal(levelPrescription(squat, "advanced").sets, 5);
+  assert.equal(levelPrescription(squat, undefined).text, "4 × 5 @ 65%");
+  assert.equal(
+    levelPrescription(
+      { ...squat, levels: { base: 'Max reps in 60"', advanced: "" } },
+      "advanced",
+    ).sets,
+    4,
+    "no leading set count: keeps sets; empty advanced falls back to base",
+  );
+  assert.deepEqual(levelPrescription({ sets: 3, reps: "8–10" }, "base"), {
+    text: "3 × 8–10",
+    sets: 3,
+  });
+});
+
+test("percentages become kg from the student's max (3RM × 1.07, derived lifts)", () => {
+  const maxes = [max("back squat", 3, 100), max("Back Squat", 5, 90)];
+  const basis = liftBasisKg(maxes, squat, { rm: 3, factor: 1.07 });
+  assert.equal(basis, 107);
+  assert.equal(annotateLoads("4 × 5 @ 65%", basis), "4 × 5 @ 65% (≈ 69,5 kg)");
+  assert.equal(
+    annotateLoads("6@70% + 4@78%", 100),
+    "6@70% (≈ 70 kg) + 4@78% (≈ 78 kg)",
+  );
+  assert.equal(annotateLoads("4 × 5 @ 65%", undefined), "4 × 5 @ 65%");
+  const front = {
+    ...squat,
+    name: "Front Squat",
+    lift: { name: "Back Squat", factor: 0.8 },
+  };
+  assert.equal(liftBasisKg(maxes, front, { rm: 5, factor: 1 }), 72);
+  assert.equal(liftBasisKg([], squat, { rm: 3, factor: 1.07 }), undefined);
+  assert.equal(
+    liftBasisKg(maxes, { name: "Plank" }, { rm: 3, factor: 1 }),
+    undefined,
+  );
+  const [session] = studentSessions(
+    {
+      sessions: [{ id: "a", name: "A", exercises: [squat] }],
+      loadBasis: { rm: 3, factor: 1.07 },
+    },
+    "advanced",
+    maxes,
+  );
+  assert.equal(session.exercises[0].sets, 5);
+  assert.match(session.exercises[0].shown, /75% \(≈ 80,5 kg\)/);
+});
+
+test("a completed test session turns the heaviest valid set into a max", () => {
+  const session = {
+    id: "t1",
+    name: "Test day",
+    exercises: [
+      { ...squat, id: "test", test: { rm: 3 } },
+      { ...squat, id: "plain", lift: undefined },
+    ],
+  };
+  const logs = [
+    {
+      exerciseId: "test",
+      sets: [
+        { reps: 3, kg: 90 },
+        { reps: 3, kg: 100 },
+        { reps: 2, kg: 105 },
+      ],
+    },
+    { exerciseId: "plain", sets: [{ reps: 5, kg: 80 }] },
+  ];
+  const now = new Date("2026-11-05T09:00:00Z");
+  const first = testMaxes([], session, logs, "2026-11-05", now);
+  assert.equal(first.length, 1);
+  assert.deepEqual(
+    [first[0].exercise, first[0].reps, first[0].kg, first[0].date],
+    ["Back Squat", 3, 100, "2026-11-05"],
+  );
+  // Saving the same day again replaces the automatic record.
+  const again = testMaxes(
+    first,
+    session,
+    [{ ...logs[0], sets: [{ reps: 3, kg: 102.5 }] }],
+    "2026-11-05",
+    now,
+  );
+  assert.deepEqual(
+    again.map((m) => m.kg),
+    [102.5],
+  );
+  // A coach record of the same day is kept.
+  const coach = { ...first[0], id: "coach", recordedBy: "Giorgio" };
+  assert.equal(testMaxes([coach], session, logs, "2026-11-05", now).length, 2);
+  assert.equal(testMaxes([], session, [], "2026-11-05", now).length, 0);
+});
+
+test("optional sessions are not needed to finish a plan", () => {
+  const assignment = {
+    id: "a1",
+    createdAt: "2026-11-01T00:00:00.000Z",
+    month: "2026-11",
+    startsOn: "2026-11-02",
+    endsOn: "2026-11-29",
+    snapshot: {
+      title: "Blocco 1",
+      description: "",
+      sessions: [
+        { id: "s1", name: "A", exercises: [] },
+        { id: "s2", name: "E", optional: true, exercises: [] },
+      ],
+    },
+  };
+  const done = (ids) =>
+    ids.map((sessionId) => ({
+      assignmentId: "a1",
+      assignmentCreatedAt: assignment.createdAt,
+      sessionId,
+      completed: true,
+      notes: "",
+      updatedAt: "",
+    }));
+  assert.equal(feedbackIsOpen(assignment, done(["s1"]), "2026-11-05"), true);
+  assert.equal(feedbackIsOpen(assignment, [], "2026-11-05"), false);
+});
+
+test("imported blocks keep their number, intro, weeks and load basis; levels are validated", () => {
+  const state = {
+    version: 1,
+    tiers: [],
+    properties: [],
+    admins: [],
+    students: [],
+    plans: [],
+  };
+  const { plan } = applyDraftPlan(
+    state,
+    {
+      destinatario: { programmaGuidato: "hybrid", blocco: 1 },
+      title: "Hybrid Performance — Block 1",
+      description: "",
+      intro: "Legenda",
+      weeks: [{ week: 1, title: "Test", guidance: "Stabilisci i valori." }],
+      loadBasis: { rm: 3, factor: 1.07 },
+      sessions: [
+        {
+          name: "Sessione A",
+          week: 1,
+          optional: false,
+          exercises: [{ ...squat, id: undefined, test: { rm: 3 } }],
+        },
+      ],
+    },
+    () => crypto.randomUUID(),
+  );
+  assert.deepEqual(
+    [plan.guidedCategory, plan.blockNumber, plan.intro, plan.loadBasis.factor],
+    ["hybrid", 1, "Legenda", 1.07],
+  );
+  assert.equal(plan.weeks[0].title, "Test");
+  assert.ok(isFitnessData({ plans: [plan] }));
+  assert.ok(
+    !isFitnessData({ plans: [{ ...plan, loadBasis: { rm: 2, factor: 1 } }] }),
+  );
+  assert.ok(
+    !isFitnessData({
+      plans: [{ ...plan, guidedCategory: undefined }],
+    }),
+    "block number only on guided plans",
+  );
+  assert.throws(
+    () =>
+      validateSessions({
+        status: "published",
+        sessions: [
+          {
+            id: "s",
+            name: "A",
+            exercises: [{ ...squat, levels: { base: "4 × 5", advanced: " " } }],
+          },
+        ],
+      }),
+    /BASE e AVANZATO/,
+  );
+  assert.throws(
+    () =>
+      applyDraftPlan(
+        state,
+        {
+          destinatario: { programmaGuidato: "hybrid", blocco: 0 },
+          title: "X",
+          description: "",
+          sessions: [],
+        },
+        () => crypto.randomUUID(),
+      ),
+    /da 1 a 99/,
+  );
+});

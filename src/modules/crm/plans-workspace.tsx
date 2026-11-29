@@ -12,7 +12,12 @@ import { LocalNotice, FormError } from "./ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ExerciseThumb } from "./exercise-media-view";
 import type { WorkoutPlan, PlanAssignment } from "./fitness-model";
-import { assignmentPeriod, periodLabel } from "./plan-cycles";
+import {
+  assignmentPeriod,
+  guidedLabel,
+  levelLabel,
+  periodLabel,
+} from "./plan-cycles";
 const labels = {
   draft: "Bozza",
   published: "Pubblicato",
@@ -21,78 +26,161 @@ const labels = {
 export function WorkoutContent({
   plan,
 }: {
-  plan: Pick<WorkoutPlan, "sessions" | "description">;
+  plan: Pick<WorkoutPlan, "sessions" | "description" | "intro" | "weeks">;
 }) {
+  const weekTitle = (n: number | undefined) =>
+    plan.weeks?.find((w) => w.week === (n ?? 1));
   return (
     <div className="space-y-6">
       {plan.description && (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">
           {plan.description}
         </p>
       )}
-      {plan.sessions.map((session, i) => (
-        <section key={session.id} className="overflow-hidden rounded-xl border">
-          <div className="flex items-center gap-3 border-b px-4 py-3">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-foreground/[.045] text-xs font-medium tabular-nums">
-              {i + 1}
-            </span>
-            <h3 className="text-sm font-medium">
-              {session.week ? `Settimana ${session.week} · ` : ""}
-              {session.day ? `${session.day} · ` : ""}
-              {session.name || "Sessione senza nome"}
-            </h3>
-          </div>
-          {(session.preparation || session.guidance) && (
-            <p className="whitespace-pre-line border-b px-4 py-3.5 text-sm leading-6 text-muted-foreground">
-              {[
-                session.preparation && `Riscaldamento\n${session.preparation}`,
-                session.guidance,
-              ]
-                .filter(Boolean)
-                .join("\n\n")}
-            </p>
-          )}
-          <div className="divide-y">
-            {session.exercises.map((ex) => (
-              <div key={ex.id} className="px-4 py-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <ExerciseThumb name={ex.name} videoUrl={ex.videoUrl} />
-                    <p className="text-sm font-medium">
-                      {ex.name || "Esercizio da completare"}
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {ex.sets} serie × {ex.reps || "—"}
-                    {ex.restSeconds > 0 ? ` · Recupero ${ex.restSeconds}s` : ""}
+      {plan.intro && (
+        <details className="rounded-xl border bg-card px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Introduzione del blocco
+          </summary>
+          <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+            {plan.intro}
+          </p>
+        </details>
+      )}
+      {plan.sessions.map((session, i) => {
+        const week = weekTitle(session.week);
+        const firstOfWeek =
+          i === 0 || (plan.sessions[i - 1]?.week ?? 1) !== (session.week ?? 1);
+        return (
+          <div key={session.id} className="space-y-3">
+            {firstOfWeek && week && (
+              <div>
+                <h3 className="text-sm font-semibold">
+                  Settimana {week.week} · {week.title}
+                </h3>
+                {week.guidance && (
+                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                    {week.guidance}
                   </p>
-                </div>
-                {ex.notes && (
-                  <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                    {ex.notes}
-                  </p>
-                )}
-                {ex.videoUrl && /^https?:\/\//.test(ex.videoUrl) && (
-                  <a
-                    className="mt-2 inline-flex items-center gap-1 text-xs underline underline-offset-4"
-                    href={ex.videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Video esercizio
-                    <ArrowUpRight className="size-3" />
-                  </a>
                 )}
               </div>
-            ))}
+            )}
+            <section className="overflow-hidden rounded-xl border">
+              <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-foreground/[.045] text-xs font-medium tabular-nums">
+                  {i + 1}
+                </span>
+                <h3 className="min-w-0 flex-1 text-sm font-medium">
+                  {session.week ? `Settimana ${session.week} · ` : ""}
+                  {session.day ? `${session.day} · ` : ""}
+                  {session.name || "Sessione senza nome"}
+                </h3>
+                {session.duration && (
+                  <span className="text-xs text-muted-foreground">
+                    {session.duration}
+                  </span>
+                )}
+                {session.optional && (
+                  <span className="rounded-full bg-foreground/[.045] px-2 py-0.5 text-xs">
+                    Opzionale
+                  </span>
+                )}
+              </div>
+              {(session.preparation || session.guidance) && (
+                <p className="whitespace-pre-line border-b px-4 py-3.5 text-sm leading-6 text-muted-foreground">
+                  {[
+                    session.preparation &&
+                      `Riscaldamento\n${session.preparation}`,
+                    session.guidance,
+                  ]
+                    .filter(Boolean)
+                    .join("\n\n")}
+                </p>
+              )}
+              <div className="divide-y">
+                {session.exercises.map((ex, j) => {
+                  const groupStart =
+                    ex.group && session.exercises[j - 1]?.group !== ex.group;
+                  return (
+                    <div key={ex.id}>
+                      {groupStart && (
+                        <p className="bg-subtle px-4 py-2 text-xs font-semibold">
+                          {ex.group}
+                        </p>
+                      )}
+                      <div className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <ExerciseThumb
+                              name={ex.name}
+                              videoUrl={ex.videoUrl}
+                            />
+                            <p className="text-sm font-medium">
+                              {ex.name || "Esercizio da completare"}
+                              {ex.test && (
+                                <span className="ml-2 rounded-full bg-foreground/[.045] px-2 py-0.5 text-xs font-normal">
+                                  Test {ex.test.rm}RM
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          {!ex.levels && (
+                            <p className="text-xs text-muted-foreground">
+                              {ex.sets} serie × {ex.reps || "—"}
+                              {ex.restSeconds > 0
+                                ? ` · Recupero ${ex.restSeconds}s`
+                                : ""}
+                            </p>
+                          )}
+                        </div>
+                        {ex.levels && (
+                          <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
+                            <dt className="font-medium">Base</dt>
+                            <dd className="text-muted-foreground">
+                              {ex.levels.base}
+                            </dd>
+                            <dt className="font-medium">Avanzato</dt>
+                            <dd className="text-muted-foreground">
+                              {ex.levels.advanced}
+                            </dd>
+                          </dl>
+                        )}
+                        {(ex.notes || ex.lift) && (
+                          <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                            {[
+                              ex.notes,
+                              ex.lift &&
+                                `% riferite a ${ex.lift.name}${ex.lift.factor && ex.lift.factor !== 1 ? ` × ${ex.lift.factor}` : ""}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        )}
+                        {ex.videoUrl && /^https?:\/\//.test(ex.videoUrl) && (
+                          <a
+                            className="mt-2 inline-flex items-center gap-1 text-xs underline underline-offset-4"
+                            href={ex.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Video esercizio
+                            <ArrowUpRight className="size-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {session.cooldown && (
+                <p className="whitespace-pre-line border-t px-4 py-3.5 text-sm leading-6 text-muted-foreground">
+                  {`Defaticamento\n${session.cooldown}`}
+                </p>
+              )}
+            </section>
           </div>
-          {session.cooldown && (
-            <p className="whitespace-pre-line border-t px-4 py-3.5 text-sm leading-6 text-muted-foreground">
-              {`Defaticamento\n${session.cooldown}`}
-            </p>
-          )}
-        </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -357,6 +445,9 @@ export function AssignedPlan({
           <h2 className="text-base font-medium">{assignment.snapshot.title}</h2>
           <p className="text-[13px] text-muted-foreground first-letter:uppercase">
             {periodLabel(assignment)}
+            {assignment.guidedCategory
+              ? ` · ${guidedLabel(assignment.guidedCategory)}${assignment.blockNumber ? ` · Blocco ${assignment.blockNumber}` : ""} · Livello ${levelLabel(assignment.level)}`
+              : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">

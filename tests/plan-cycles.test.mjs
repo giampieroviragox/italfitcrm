@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   assignmentPeriod,
   currentAssignment,
-  currentGuidedVersion,
+  guidedBlock,
+  guidedState,
+  nextBlockNumber,
   cycleEnd,
   formatPeriod,
   nextCycleStart,
@@ -97,35 +99,52 @@ test("two cycles in one month: the running one is current, guided ones come afte
   assert.equal(currentAssignment([b], "2026-11-01").id, "b", "next one");
 });
 
-test("the current guided version is the latest published one", () => {
+test("guided blocks follow one another and wait when the next is not published", () => {
+  const block = (
+    id,
+    blockNumber,
+    status = "published",
+    publishedAt = "2026-11-01T10:00:00Z",
+  ) => ({
+    id,
+    guidedCategory: "hybrid",
+    blockNumber,
+    status,
+    publishedAt,
+    sessions: [],
+  });
   const plans = [
-    {
-      id: "old",
-      guidedCategory: "hyrox",
-      status: "published",
-      publishedAt: "2026-10-01T10:00:00Z",
-    },
-    {
-      id: "new",
-      guidedCategory: "hyrox",
-      status: "published",
-      publishedAt: "2026-11-01T10:00:00Z",
-    },
-    {
-      id: "draft",
-      guidedCategory: "hyrox",
-      status: "draft",
-      publishedAt: "2026-12-01T10:00:00Z",
-    },
-    {
-      id: "other",
-      guidedCategory: "hybrid",
-      status: "published",
-      publishedAt: "2026-12-01T10:00:00Z",
-    },
+    block("b1", 1),
+    block("b1-new", 1, "published", "2026-11-20T10:00:00Z"),
+    block("b2-draft", 2, "draft"),
+    { ...block("other", 1), guidedCategory: "hyrox" },
   ];
-  assert.equal(currentGuidedVersion(plans, "hyrox").id, "new");
-  assert.equal(currentGuidedVersion(plans, "home-edition"), undefined);
+  assert.equal(guidedBlock(plans, "hybrid", 1).id, "b1-new");
+  assert.equal(guidedBlock(plans, "hybrid", 2), undefined, "draft");
+  assert.equal(nextBlockNumber([]), 1);
+  assert.equal(
+    nextBlockNumber([{ guidedCategory: "hybrid", blockNumber: 1 }]),
+    2,
+  );
+  assert.equal(nextBlockNumber([{ guidedCategory: "hybrid" }]), 2, "legacy");
+  // New subscriber: Block 1 from the enrollment day.
+  const fresh = guidedState(plans, "hybrid", [], "2026-11-25", "2026-11-30");
+  assert.deepEqual(
+    [fresh.state, fresh.blockNumber, fresh.plan?.id, fresh.dueOn],
+    ["due", 1, "b1-new", "2026-11-30"],
+  );
+  // Block 1 ends soon and Block 2 is only a draft: waiting.
+  const first = cycle("c1", "2026-11-02", {
+    guidedCategory: "hybrid",
+    blockNumber: 1,
+  });
+  const waiting = guidedState(plans, "hybrid", [first], "2026-11-25");
+  assert.deepEqual(
+    [waiting.state, waiting.blockNumber, waiting.plan],
+    ["due", 2, undefined],
+  );
+  const running = guidedState(plans, "hybrid", [first], "2026-11-10");
+  assert.deepEqual([running.state, running.blockNumber], ["running", 1]);
 });
 
 test("plan value splits the price over the included cycles; guided cycles are not credited", () => {
