@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { studentAccess } from "../src/modules/crm/tier-access.ts";
-import { studentTierIds } from "../src/modules/crm/student-tiers.ts";
+import {
+  orderedTierIds,
+  studentTierIds,
+  studentTierLabel,
+} from "../src/modules/crm/student-tiers.ts";
 import { isCrmState } from "../src/modules/crm/schema.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
 import { selectStudents } from "../src/modules/crm/logic.ts";
@@ -253,4 +257,24 @@ test("scroll del drag continuo: velocità progressiva ai bordi e zero fuori dall
   assert.equal(columnDragScrollSpeed(50, 100, 900), 0);
   assert.equal(columnDragScrollSpeed(950, 100, 900), 0);
   assert.equal(columnDragScrollSpeed(100, 100, 100), 0);
+});
+
+test("a student's tiers always read in the tier list order", () => {
+  const tiers = [
+    { id: "online", name: "Coaching online" },
+    { id: "studio", name: "Allenamento in sede" },
+  ];
+  const picked = { tierId: "studio", tierIds: ["studio", "online"] };
+  assert.deepEqual(orderedTierIds(picked, tiers), ["online", "studio"]);
+  assert.equal(
+    studentTierLabel(picked, tiers),
+    "Coaching online + Allenamento in sede",
+  );
+  assert.deepEqual(picked.tierIds, ["studio", "online"], "data unchanged");
+  assert.deepEqual(
+    orderedTierIds({ tierId: "gone", tierIds: ["gone", "online"] }, tiers),
+    ["online", "gone"],
+    "unknown tiers go last",
+  );
+  assert.deepEqual(orderedTierIds({ tierId: "studio" }, tiers), ["studio"]);
 });

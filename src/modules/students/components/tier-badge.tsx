@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { CrmTier } from "@/modules/crm/model";
+import { orderedTierIds } from "@/modules/crm/student-tiers";
 
 export const tierDots: Record<string, string> = {
   online: "bg-violet-500",
@@ -37,7 +38,7 @@ export function StudentTierBadges({
 }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      {(student.tierIds ?? [student.tierId]).map((id) => (
+      {orderedTierIds(student, tiers).map((id) => (
         <TierBadge key={id} tier={tiers.find((t) => t.id === id)} />
       ))}
     </span>
