@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+  chatAudience,
+  chatBody,
+  chatCursor,
+  chatInboxTopic,
+  isChatClientId,
+  isChatRing,
+  staffSeesChat,
+} from "../src/modules/crm/chat.ts";
+
+const admins = [
+  {
+    id: "giorgio",
+    name: "Giorgio Galbiati",
+    email: "g@example.com",
+    role: "owner",
+    status: "active",
+  },
+  {
+    id: "annalisa",
+    name: "Annalisa",
+    email: "a@example.com",
+    role: "admin",
+    status: "active",
+    teamRole: "admin",
+  },
+  {
+    id: "marta",
+    name: "Marta",
+    email: "m@example.com",
+    role: "admin",
+    status: "active",
+    teamRole: "coach",
+  },
+  {
+    id: "luca",
+    name: "Luca",
+    email: "l@example.com",
+    role: "admin",
+    status: "active",
+    teamRole: "coach",
+  },
+];
+const student = (extra = {}) => ({
+  id: "anna",
+  firstName: "Anna",
+  lastName: "Test",
+  email: "anna@example.com",
+  status: "active",
+  tierId: "online",
+  joinedAt: "2026-10-01",
+  coach: "Giorgio Galbiati",
+  properties: {},
+  ...extra,
+});
+const accounts = [
+  { userId: "u-giorgio", role: "owner", recordId: "giorgio" },
+  { userId: "u-annalisa", role: "admin", recordId: "annalisa" },
+  { userId: "u-marta", role: "admin", recordId: "marta" },
+  { userId: "u-luca", role: "admin", recordId: "luca" },
+  { userId: "u-anna", role: "student", recordId: "anna" },
+  // The context only carries the student's own account; a stray one is
+  // ignored all the same.
+  { userId: "u-bruno", role: "student", recordId: "bruno" },
+];
+const context = (extra = {}, assignments = []) => ({
+  student: student(extra),
+  assignments,
+  admins,
+  accounts,
+});
+
+test("the conversation reaches the student and the team that sees them", () => {
+  assert.deepEqual(chatAudience(context()), [
+    "u-anna",
+    "u-annalisa",
+    "u-giorgio",
+  ]);
+  // A coach sees it as reference coach, subscription coach or plan coach.
+  assert.ok(chatAudience(context({ coach: "Marta" })).includes("u-marta"));
+  assert.ok(
+    chatAudience(
+      context({
+        onlineSubscriptions: [
+          {
+            id: "s",
+            durationMonths: 3,
+            startsOn: "2026-11-01",
+            endsOn: "2027-01-31",
+            coachId: "luca",
+            price: 1,
+            createdAt: "2026-11-01T10:00:00.000Z",
+          },
+        ],
+      }),
+    ).includes("u-luca"),
+  );
+  assert.ok(
+    chatAudience(
+      context({}, [
+        {
+          id: "a",
+          studentId: "anna",
+          planId: "p",
+          month: "2026-11",
+          coachId: "marta",
+          createdAt: "2026-11-01T10:00:00.000Z",
+          snapshot: { title: "Forza", description: "", sessions: [] },
+        },
+      ]),
+    ).includes("u-marta"),
+  );
+  assert.ok(!chatAudience(context()).includes("u-bruno"));
+});
+
+test("team members outside the student's scope cannot open the conversation", () => {
+  const c = context();
+  assert.equal(staffSeesChat(c, "giorgio"), true);
+  assert.equal(staffSeesChat(c, "annalisa"), true);
+  assert.equal(staffSeesChat(c, "marta"), false);
+  assert.equal(staffSeesChat(c, "luca"), false);
+  assert.equal(staffSeesChat(c, "unknown"), false);
+  assert.equal(staffSeesChat({ ...c, student: null }, "giorgio"), false);
+  // Custom permissions without "Tutti gli studenti" narrow an admin too.
+  const narrowed = {
+    ...c,
+    admins: admins.map((a) =>
+      a.id === "annalisa" ? { ...a, permissions: ["plans"] } : a,
+    ),
+  };
+  assert.equal(staffSeesChat(narrowed, "annalisa"), false);
+});
+
+test("archived or disabled students are not rung", () => {
+  assert.deepEqual(chatAudience(context({ archived: true })), []);
+  assert.ok(
+    !chatAudience(context({ accessDisabled: true })).includes("u-anna"),
+  );
+});
+
+test("message text is normalised and bounded", () => {
+  assert.deepEqual(chatBody("  Ciao\r\ncoach  "), {
+    ok: true,
+    body: "Ciao\ncoach",
+  });
+  assert.equal(chatBody("a\n\n\n\n\n\nb").body, "a\n\n\nb");
+  assert.equal(chatBody("x\u0000y‮z").body, "xyz");
+  assert.equal(chatBody("   ").ok, false);
+  assert.equal(chatBody(42).ok, false);
+  assert.equal(chatBody("a".repeat(4000)).ok, true);
+  assert.equal(chatBody("a".repeat(4001)).ok, false);
+});
+
+test("cursors, client IDs and doorbells are strictly checked", () => {
+  assert.equal(chatCursor(null), undefined);
+  assert.equal(chatCursor(""), undefined);
+  assert.equal(chatCursor("42"), 42);
+  for (const bad of ["-1", "1.5", "1e3", "abc", "9".repeat(16)])
+    assert.throws(() => chatCursor(bad));
+  assert.ok(isChatClientId(crypto.randomUUID()));
+  assert.ok(!isChatClientId("not-a-uuid"));
+  assert.ok(!isChatClientId(7));
+  assert.ok(isChatRing({ studentId: "anna", seq: 3 }));
+  assert.ok(!isChatRing({ studentId: "anna", seq: "3" }));
+  assert.ok(!isChatRing(null));
+  assert.equal(chatInboxTopic("u-1"), "inbox:u-1");
+});
+
+const migration = readFileSync(
+  new URL(
+    "../supabase/migrations/20261130090000_italfit_chat.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+test("chat tables and functions stay server-only", () => {
+  for (const table of [
+    "crm_chat_threads",
+    "crm_chat_messages",
+    "crm_chat_reads",
+  ]) {
+    assert.match(
+      migration,
+      new RegExp(`alter table public\\.${table} enable row level security`),
+    );
+    assert.match(
+      migration,
+      new RegExp(
+        `revoke all on public\\.${table} from public, anon, authenticated`,
+      ),
+    );
+  }
+  const created = [
+    ...migration.matchAll(/create or replace function public\.(\w+)\(/g),
+  ].map((m) => m[1]);
+  assert.ok(created.length >= 7);
+  for (const name of created)
+    assert.match(
+      migration,
+      new RegExp(`'${name}\\(`),
+      `${name} must be revoked from clients and granted to service_role`,
+    );
+  assert.doesNotMatch(migration, /security definer/i);
+  assert.doesNotMatch(migration, /grant [^;]* to (anon|authenticated)/i);
+});
+
+test("realtime: each user listens only to their own inbox and never broadcasts", () => {
+  const policies = [...migration.matchAll(/create policy[\s\S]*?;/g)].map(
+    (m) => m[0],
+  );
+  assert.equal(policies.length, 1);
+  const [policy] = policies;
+  assert.match(policy, /on realtime\.messages/);
+  assert.match(policy, /for select to authenticated/);
+  assert.match(
+    policy,
+    /realtime\.topic\(\)\) = 'inbox:' \|\| \(select auth\.uid\(\)\)::text/,
+  );
+  assert.match(policy, /extension = 'broadcast'/);
+  // The doorbell carries the conversation and number, never the text.
+  const ring = migration.slice(
+    migration.indexOf("function public.crm_chat_ring"),
+    migration.indexOf(
+      "-- ------------------------------------------------------------------ reads",
+    ),
+  );
+  assert.match(
+    ring,
+    /jsonb_build_object\('studentId', p_student, 'seq', p_seq\)/,
+  );
+  assert.doesNotMatch(ring, /body/);
+});
+
+const route = (path) =>
+  readFileSync(new URL(`../src/app/api/chat/${path}`, import.meta.url), "utf8");
+test("chat routes check origin on writes and access on every call", () => {
+  for (const path of ["[studentId]/route.ts", "[studentId]/letto/route.ts"]) {
+    const source = route(path);
+    const post = source.slice(source.indexOf("export async function POST"));
+    assert.match(post, /checkOrigin\(request\)/, path);
+    assert.match(source, /requireChatAccess\(studentId\)/, path);
+  }
+  assert.match(route("route.ts"), /requireAccess\(false\)/);
+  // Author and kind come from the session, never from the request body.
+  const send = route("[studentId]/route.ts");
+  assert.match(
+    send,
+    /author: \{ userId: user\.id, kind, recordId: access\.record_id \}/,
+  );
+  assert.doesNotMatch(send, /input\.(author|kind|record|recipients)/);
+});
