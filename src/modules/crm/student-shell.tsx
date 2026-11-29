@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { CalendarDays, Dumbbell, Home, TrendingUp } from "lucide-react";
+import { CalendarDays, Dumbbell, Home, Layers, TrendingUp } from "lucide-react";
 import { Brand } from "@/components/brand";
 import "./student-area.css";
 import { cn } from "@/lib/utils";
@@ -13,12 +13,14 @@ export interface StudentNavItem {
 const icons = {
   home: Home,
   piano: Dumbbell,
+  programma: Layers,
   progressi: TrendingUp,
   prenotazioni: CalendarDays,
 };
 const paths = {
   home: "/area-studente",
   piano: "/area-studente/piano",
+  programma: "/area-studente/programma-guidato",
   progressi: "/area-studente/progressi",
   prenotazioni: "/area-studente/prenotazioni",
 };
@@ -115,12 +117,13 @@ export function studentNavItems(
     { view: "home", label: "Home" },
     ...(services.plans
       ? [
-          { view: "piano" as const, label: "Piano" },
+          { view: "piano" as const, label: "Coaching" },
+          { view: "programma" as const, label: "Programma" },
           { view: "progressi" as const, label: "Progressi" },
         ]
       : []),
     ...(services.lessons || hasBookings
-      ? [{ view: "prenotazioni" as const, label: "Prenotazioni" }]
+      ? [{ view: "prenotazioni" as const, label: "In sede" }]
       : []),
   ];
 }

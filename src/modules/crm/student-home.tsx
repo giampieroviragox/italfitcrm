@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Dumbbell } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Dumbbell, Layers } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import type { TierAccess } from "./model";
 import {
@@ -12,25 +12,36 @@ import type { Receipt } from "./lesson-wallet";
 import { euro } from "./money";
 import { ReceiptForm, ReceiptList } from "./receipts-view";
 
-export type StudentView = "home" | "piano" | "progressi" | "prenotazioni";
+export type StudentView =
+  "home" | "piano" | "programma" | "progressi" | "prenotazioni";
 
 export function StudentHome({
   services,
   hasBookings,
   planTitle,
+  guidedTitle,
 }: {
   services: TierAccess;
   hasBookings: boolean;
+  /** Coaching online plan running today. */
   planTitle?: string;
+  /** Guided program block running today, e.g. "Hybrid · Blocco 1". */
+  guidedTitle?: string;
 }) {
   const links = [
     ...(services.plans
       ? [
           {
             href: "/area-studente/piano",
-            label: "Il mio piano",
-            title: planTitle ?? "Nessun piano per questo mese",
+            label: "Coaching online",
+            title: planTitle ?? "Nessun piano in corso",
             icon: Dumbbell,
+          },
+          {
+            href: "/area-studente/programma-guidato",
+            label: "Programma guidato",
+            title: guidedTitle ?? "Nessun programma",
+            icon: Layers,
           },
         ]
       : []),
@@ -38,8 +49,8 @@ export function StudentHome({
       ? [
           {
             href: "/area-studente/prenotazioni",
-            label: "Prenotazioni",
-            title: services.lessons ? "Lezioni in sede" : "Le mie lezioni",
+            label: "Allenamento in sede",
+            title: services.lessons ? "Prenota le lezioni" : "Le mie lezioni",
             icon: CalendarDays,
           },
         ]
@@ -47,7 +58,7 @@ export function StudentHome({
   ];
 
   return links.length ? (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 md:grid-cols-3">
       {links.map(({ href, label, title, icon: Icon }) => (
         <Link
           key={href}

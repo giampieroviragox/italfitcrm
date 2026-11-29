@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "Il mio piano" };
+export const metadata: Metadata = { title: "Coaching online" };
 // The student area layout renders the view for this path.
 export default function Page() {
   return null;

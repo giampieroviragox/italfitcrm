@@ -17,7 +17,7 @@ import { StudentCalendar } from "./student-calendar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "./ui";
 import { PlanSelect } from "./plan-select";
-import { currentAssignment } from "./plan-cycles";
+import { currentAssignment, guidedLabel } from "./plan-cycles";
 import { StudentPlan } from "./student-plan";
 import type { WorkoutInput } from "./workout-progress";
 import { todayRome } from "./fitness-logic";
@@ -43,6 +43,7 @@ import {
 import type { PlanAssignment } from "./fitness-model";
 const views: Record<string, StudentView> = {
   "/area-studente/piano": "piano",
+  "/area-studente/programma-guidato": "programma",
   "/area-studente/progressi": "progressi",
   "/area-studente/prenotazioni": "prenotazioni",
 };
@@ -199,15 +200,22 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
       pendingRef.current = false;
     }
   };
-  // The chosen plan, else the cycle running today (personalized first).
-  const assignment =
-    data.assignments.find((a) => a.id === planId) ??
-    currentAssignment(data.assignments, todayRome());
+  // Coaching online plans and guided program blocks live on separate pages:
+  // each shows the chosen cycle, else the one running today.
+  const personal = data.assignments.filter((a) => !a.guidedCategory);
+  const guided = data.assignments.filter((a) => a.guidedCategory);
+  const pick = (list: PlanAssignment[]) =>
+    list.find((a) => a.id === planId) ?? currentAssignment(list, todayRome());
+  const personalPlan = pick(personal);
+  const guidedPlan = pick(guided);
+  const shownList = view === "programma" ? guided : personal;
+  const assignment = view === "programma" ? guidedPlan : personalPlan;
   const titles = {
     home: `Ciao, ${data.student.firstName}`,
-    piano: "Il mio piano",
+    piano: "Coaching online",
+    programma: "Programma guidato",
     progressi: "I miei progressi",
-    prenotazioni: "Prenotazioni",
+    prenotazioni: "Allenamento in sede",
   };
   const history = loggedSessions(data.assignments, data.workoutEntries ?? []);
   const exerciseNames = [
@@ -243,14 +251,14 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
             {titles[view]}
           </h1>
         </div>
-        {view === "piano" &&
+        {(view === "piano" || view === "programma") &&
           data.services.plans &&
           assignment &&
-          data.assignments.length > 1 && (
+          shownList.length > 1 && (
             <div className="w-56 max-w-full sm:w-72">
               <PlanSelect
                 value={assignment.id}
-                assignments={data.assignments}
+                assignments={shownList}
                 onChange={setPlanId}
                 aria-label="Piano da visualizzare"
                 student
@@ -269,7 +277,12 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
       {view === "home" && (
         <StudentHome
           services={data.services}
-          planTitle={assignment?.snapshot.title}
+          planTitle={personalPlan?.snapshot.title}
+          guidedTitle={
+            guidedPlan?.guidedCategory
+              ? `${guidedLabel(guidedPlan.guidedCategory)}${guidedPlan.blockNumber ? ` · Blocco ${guidedPlan.blockNumber}` : ""}`
+              : undefined
+          }
           hasBookings={
             Boolean(data.lessonWallet) ||
             data.lessons.some((lesson) => lesson.enrolled)
@@ -323,7 +336,7 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
             />
           </div>
         )}
-      {view === "piano" && data.services.plans && (
+      {(view === "piano" || view === "programma") && data.services.plans && (
         <>
           {assignment &&
             !feedbackFor({ cycleFeedback: data.cycleFeedback }, assignment) &&
@@ -345,8 +358,9 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
             />
           ) : (
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              Nessun piano ancora. Il team ti assegnerà il piano del tuo
-              percorso.
+              {view === "programma"
+                ? "Nessun programma guidato. Quando ti iscrivi a Hyrox, Old School, Hybrid o Home Edition, qui trovi il blocco in corso."
+                : "Nessun piano ancora. Il team ti assegnerà il piano del tuo percorso."}
             </p>
           )}
         </>
