@@ -1,19 +1,10 @@
 "use client";
 import Image from "next/image";
-import { useId, useState, useRef, useEffect } from "react";
-import { ChevronRight, Flag, Gauge, Wind, X } from "lucide-react";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { useId, useState, useRef, useEffect, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, Flag, Gauge, Wind } from "lucide-react";
 import type { StudentCoach } from "./student-coach";
 import type { WorkoutProgram } from "./fitness-model";
+import { programSections } from "./program-sections";
 
 export function CoachNote({
   text,
@@ -130,19 +121,59 @@ export function RecoveryNote({
     </section>
   );
 }
-export function ProgramReference({ program }: { program: WorkoutProgram }) {
-  const zones = program.paceZones;
+/** One dropdown of the program details. */
+function DetailsCard({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section aria-label="Riferimenti del programma" className="space-y-3">
+    <details className="group overflow-hidden rounded-2xl border bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/[.045] text-muted-foreground">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-medium break-words">
+          {title}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="border-t">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * Program details as dropdowns: pace zones, then each titled part of the
+ * program indications and of a guided block's intro (methods, weekly split…).
+ */
+export function ProgramDetails({
+  program,
+  intro,
+}: {
+  program?: WorkoutProgram;
+  intro?: string;
+}) {
+  const zones = program?.paceZones ?? [];
+  const sections = [
+    ...programSections(program?.guidance, "Indicazioni del percorso"),
+    ...programSections(intro, "Indicazioni del programma"),
+  ];
+  if (!zones.length && !sections.length) return null;
+  return (
+    <section aria-label="Dettagli del programma" className="space-y-2">
       {zones.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border bg-card">
-          <div className="flex items-center gap-2 border-b px-4 py-3">
-            <Gauge
-              className="size-4 text-muted-foreground"
-              strokeWidth={1.75}
-            />
-            <h4 className="text-sm font-medium">Le tue zone di passo</h4>
-          </div>
+        <DetailsCard
+          title="Zone di passo"
+          icon={<Gauge className="size-4" strokeWidth={1.75} />}
+        >
           <dl className="grid grid-cols-2 gap-px bg-border">
             {zones.map((zone, i) => (
               <div
@@ -162,60 +193,19 @@ export function ProgramReference({ program }: { program: WorkoutProgram }) {
               </div>
             ))}
           </dl>
-        </section>
+        </DetailsCard>
       )}
-      {program.guidance && (
-        <Sheet>
-          <SheetTrigger asChild>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left transition-colors hover:bg-foreground/[.02]"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[.045]">
-                <Flag className="size-4" strokeWidth={1.75} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">
-                  Indicazioni del percorso
-                </span>
-                <span className="block text-xs leading-5 text-muted-foreground">
-                  Obiettivo, indicazioni e check di fine blocco
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </button>
-          </SheetTrigger>
-          <SheetContent
-            showCloseButton={false}
-            className="student-area dark gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
-          >
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-3 right-3 size-11"
-                aria-label="Chiudi indicazioni"
-              >
-                <X />
-              </Button>
-            </SheetClose>
-            <SheetHeader className="border-b p-5 pr-16 sm:p-6 sm:pr-16">
-              <SheetTitle>Indicazioni del percorso</SheetTitle>
-              <SheetDescription>{program.goal}</SheetDescription>
-            </SheetHeader>
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-6">
-              {program.guidance.split(/\n\s*\n/).map((paragraph, i) => (
-                <p
-                  key={i}
-                  className="whitespace-pre-line text-sm leading-6 text-muted-foreground"
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+      {sections.map((section, i) => (
+        <DetailsCard
+          key={`${section.title}-${i}`}
+          title={section.title}
+          icon={<Flag className="size-4" strokeWidth={1.75} />}
+        >
+          <p className="px-4 py-3.5 whitespace-pre-line text-sm leading-6 break-words text-muted-foreground">
+            {section.text}
+          </p>
+        </DetailsCard>
+      ))}
     </section>
   );
 }

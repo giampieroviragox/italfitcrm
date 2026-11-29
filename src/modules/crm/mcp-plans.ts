@@ -283,6 +283,8 @@ export const mcpPlanFormat = `Formato dei piani Team Italfit (JSON).
 Piano: { title, description, program?, sessions[] }
 - title, description: testo.
 - program (facoltativo): { goal, startsOn: "AAAA-MM-GG", endsOn: "AAAA-MM-GG" (non prima di startsOn), guidance, paceZones: [{ name, pace }] (massimo 12) }.
+- program.guidance: dividila in parti, ognuna con il titolo in MAIUSCOLO su una riga a sé, sempre in questo ordine quando ci sono: METODI UTILIZZATI, SPLIT SETTIMANALE, INDICAZIONI DEL PERCORSO (più altre parti se servono). Lo studente vede ogni parte come menu a tendina, dopo il messaggio del coach (description) e prima delle settimane.
+- Carichi: se un esercizio ha percentuali (es. reps "6 @ 70%"), lo studente vede anche i kg calcolati dal suo massimale dell'esercizio con lo stesso nome, oppure di quello indicato in lift { name, factor? }. loadBasis { rm: 1|3|5, factor } dice su quale massimale si calcolano (senza loadBasis: 1RM).
 - sessions: massimo 52 sessioni.
 
 Sessione: { id?, name, week?, day?, kind?, preparation?, cooldown?, guidance?, exercises[] }
@@ -381,14 +383,15 @@ export function applyDraftPlan(
     sessions,
     ...(input.program ? { program: input.program } : {}),
     ...owner,
-    // Block extras only make sense for a guided program.
+    // Intro and week titles belong to guided blocks; any plan can say what
+    // its percentages refer to.
     ...(owner.guidedCategory
       ? {
           ...(input.intro?.trim() ? { intro: input.intro.trim() } : {}),
           ...(input.weeks?.length ? { weeks: input.weeks } : {}),
-          ...(input.loadBasis ? { loadBasis: input.loadBasis } : {}),
         }
       : {}),
+    ...(input.loadBasis ? { loadBasis: input.loadBasis } : {}),
   };
   const plans = existing
     ? (state.plans ?? []).map((item) => (item.id === plan.id ? plan : item))

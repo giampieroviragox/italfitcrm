@@ -222,8 +222,22 @@ export function PlanEditor({
             </Field>
           </div>
         </details>
-        {draft.guidedCategory && (
+        {draft.guidedCategory ? (
           <GuidedBlockFields draft={draft} setDraft={setDraft} />
+        ) : (
+          <details className="rounded-xl border bg-card px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Carichi dalle percentuali
+            </summary>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              Lo studente vede i kg accanto alle percentuali (es. «6 @ 70%»),
+              calcolati dal suo massimale dell’esercizio o di quello indicato in
+              «Percentuali riferite a». Senza base si usa l’1RM.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <LoadBasisFields draft={draft} setDraft={setDraft} />
+            </div>
+          </details>
         )}
         {draft.program && (
           <details className="rounded-xl border bg-card px-4 py-3">
@@ -643,8 +657,10 @@ export function PlanEditor({
                             className="size-3 transition-transform group-open:rotate-180"
                             aria-hidden
                           />
-                          Note e video
-                          {(ex.notes || ex.videoUrl) && (
+                          {draft.guidedCategory
+                            ? "Note e video"
+                            : "Note, video e carichi"}
+                          {(ex.notes || ex.videoUrl || ex.lift) && (
                             <span aria-hidden> ·</span>
                           )}
                         </summary>
@@ -660,6 +676,23 @@ export function PlanEditor({
                               }
                             />
                           </Field>
+                          {!draft.guidedCategory && (
+                            <Field label="Percentuali riferite a">
+                              <input
+                                className={control}
+                                maxLength={100}
+                                value={ex.lift?.name ?? ""}
+                                placeholder={ex.name || "Es. Back Squat"}
+                                onChange={(e) =>
+                                  setExercise(active.id, ex.id, {
+                                    lift: e.target.value
+                                      ? { ...ex.lift, name: e.target.value }
+                                      : undefined,
+                                  })
+                                }
+                              />
+                            </Field>
+                          )}
                           <Field label="Link video">
                             <input
                               className={control}
@@ -971,55 +1004,7 @@ function GuidedBlockFields({
               }
             />
           </Field>
-          <Field
-            label="Base dei carichi"
-            hint="Le percentuali si calcolano da questo massimale × fattore."
-          >
-            <SelectControl
-              className={control}
-              value={String(draft.loadBasis?.rm ?? "")}
-              onChange={(e) =>
-                setDraft((d) => ({
-                  ...d,
-                  loadBasis: e.target.value
-                    ? {
-                        rm: Number(e.target.value) as 1 | 3 | 5,
-                        factor: d.loadBasis?.factor ?? 1,
-                      }
-                    : undefined,
-                }))
-              }
-            >
-              <option value="">Nessuna</option>
-              <option value="1">1RM</option>
-              <option value="3">3RM</option>
-              <option value="5">5RM</option>
-            </SelectControl>
-          </Field>
-          <Field label="Fattore">
-            <input
-              className={control}
-              type="number"
-              step="0.01"
-              min={0.5}
-              max={1.5}
-              disabled={!draft.loadBasis}
-              value={draft.loadBasis?.factor ?? ""}
-              onChange={(e) =>
-                setDraft((d) =>
-                  d.loadBasis
-                    ? {
-                        ...d,
-                        loadBasis: {
-                          ...d.loadBasis,
-                          factor: e.target.valueAsNumber || 1,
-                        },
-                      }
-                    : d,
-                )
-              }
-            />
-          </Field>
+          <LoadBasisFields draft={draft} setDraft={setDraft} />
         </div>
         <Field label="Introduzione del blocco (legenda, zone, regole)">
           <textarea
@@ -1058,6 +1043,69 @@ function GuidedBlockFields({
         ))}
       </div>
     </details>
+  );
+}
+
+/** Which max the percentages of a plan are computed from. */
+function LoadBasisFields({
+  draft,
+  setDraft,
+}: {
+  draft: WorkoutPlan;
+  setDraft: React.Dispatch<React.SetStateAction<WorkoutPlan>>;
+}) {
+  return (
+    <>
+      <Field
+        label="Base dei carichi"
+        hint="Le percentuali si calcolano da questo massimale × fattore."
+      >
+        <SelectControl
+          className={control}
+          value={String(draft.loadBasis?.rm ?? "")}
+          onChange={(e) =>
+            setDraft((d) => ({
+              ...d,
+              loadBasis: e.target.value
+                ? {
+                    rm: Number(e.target.value) as 1 | 3 | 5,
+                    factor: d.loadBasis?.factor ?? 1,
+                  }
+                : undefined,
+            }))
+          }
+        >
+          <option value="">Nessuna</option>
+          <option value="1">1RM</option>
+          <option value="3">3RM</option>
+          <option value="5">5RM</option>
+        </SelectControl>
+      </Field>
+      <Field label="Fattore">
+        <input
+          className={control}
+          type="number"
+          step="0.01"
+          min={0.5}
+          max={1.5}
+          disabled={!draft.loadBasis}
+          value={draft.loadBasis?.factor ?? ""}
+          onChange={(e) =>
+            setDraft((d) =>
+              d.loadBasis
+                ? {
+                    ...d,
+                    loadBasis: {
+                      ...d.loadBasis,
+                      factor: e.target.valueAsNumber || 1,
+                    },
+                  }
+                : d,
+            )
+          }
+        />
+      </Field>
+    </>
   );
 }
 

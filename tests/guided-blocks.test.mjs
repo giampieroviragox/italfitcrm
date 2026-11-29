@@ -234,3 +234,65 @@ test("imported blocks keep their number, intro, weeks and load basis; levels are
     /da 1 a 99/,
   );
 });
+
+test("personalized plans show kg too, from the exercise's own max or the linked one", () => {
+  const maxes = [max("Back Squat", 1, 100), max("Panca piana", 3, 80)];
+  const plain = (extra) => ({
+    id: "e",
+    name: "Back Squat",
+    sets: 4,
+    reps: "6 @ 70%",
+    restSeconds: 120,
+    notes: "",
+    ...extra,
+  });
+  const shown = (exercise, loadBasis) =>
+    studentSessions(
+      { sessions: [{ id: "s", name: "A", exercises: [exercise] }], loadBasis },
+      undefined,
+      maxes,
+    )[0].exercises[0];
+  // No load basis: the 1RM of the exercise with the same name.
+  assert.equal(shown(plain()).shown, "4 × 6 @ 70% (≈ 70 kg)");
+  assert.equal(shown(plain()).sets, 4);
+  // Linked lift and a 3RM basis.
+  assert.equal(
+    shown(plain({ name: "Panca stretta", lift: { name: "panca piana" } }), {
+      rm: 3,
+      factor: 1,
+    }).shown,
+    "4 × 6 @ 70% (≈ 56 kg)",
+  );
+  // No max, or no percentages: unchanged.
+  const none = plain({ name: "Front Squat" });
+  assert.equal(shown(none), none);
+  const reps = plain({ reps: "8-10" });
+  assert.equal(shown(reps), reps);
+});
+
+test("program texts split into dropdowns at their title lines", async () => {
+  const { programSections } =
+    await import("../src/modules/crm/program-sections.ts");
+  assert.deepEqual(
+    programSections(
+      "Primo blocco del percorso.\n\nMETODI UTILIZZATI\nRest-pause e drop set.\n\nSPLIT SETTIMANALE\nDistribuzione consigliata:\nLun A · Mer B\nVen C\n\nNOTA CERVICALE:\nSe senti formicolii, fermati.\n\nZONE DI CORSA (dal 2 km TT)\nZ2 conversazionale",
+      "Indicazioni del percorso",
+    ),
+    [
+      { title: "Indicazioni del percorso", text: "Primo blocco del percorso." },
+      { title: "METODI UTILIZZATI", text: "Rest-pause e drop set." },
+      {
+        title: "SPLIT SETTIMANALE",
+        text: "Distribuzione consigliata:\nLun A · Mer B\nVen C",
+      },
+      { title: "NOTA CERVICALE", text: "Se senti formicolii, fermati." },
+      { title: "ZONE DI CORSA (dal 2 km TT)", text: "Z2 conversazionale" },
+    ],
+  );
+  assert.deepEqual(programSections("Solo testo libero.", "Indicazioni"), [
+    { title: "Indicazioni", text: "Solo testo libero." },
+  ]);
+  assert.deepEqual(programSections("  ", "X"), []);
+  // An all-caps line with an empty body is dropped, not shown as an empty menu.
+  assert.equal(programSections("REGOLE\n\nTESTO", "X").length, 0);
+});

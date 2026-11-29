@@ -28,24 +28,30 @@ export function levelPrescription(
   };
 }
 
+/** Plans without a load basis read percentages on the 1RM. */
+const defaultLoadBasis = { rm: 1, factor: 1 } as const;
+
 /**
  * Kilograms the percentages of an exercise refer to: the student's latest max
- * of the linked lift (with the block's RM), times the block factor (3RM × 1.07
- * = estimated 1RM) and the lift factor (Front Squat = Back Squat × 0.8).
+ * of the linked lift (the exercise itself when none is linked) with the plan's
+ * RM, times the plan factor (3RM × 1.07 = estimated 1RM) and the lift factor
+ * (Front Squat = Back Squat × 0.8).
  */
 export function liftBasisKg(
   maxes: MaxRecord[] | undefined,
   exercise: Pick<WorkoutExercise, "lift" | "name">,
   loadBasis: WorkoutPlan["loadBasis"],
 ) {
-  if (!exercise.lift || !loadBasis) return undefined;
-  const key = normalize(exercise.lift.name);
+  const lift = exercise.lift ?? { name: exercise.name };
+  const basis = loadBasis ?? defaultLoadBasis;
+  const key = normalize(lift.name);
+  if (!key) return undefined;
   const group = currentMaxes(maxes ?? []).find(
     (g) => normalize(g.exercise) === key,
   );
-  const record = group?.latest[loadBasis.rm];
+  const record = group?.latest[basis.rm];
   if (!record) return undefined;
-  return record.kg * loadBasis.factor * (exercise.lift.factor ?? 1);
+  return record.kg * basis.factor * (lift.factor ?? 1);
 }
 
 const kgFormat = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 });
@@ -94,7 +100,15 @@ export function studentSessions(
   return snapshot.sessions.map((session) => ({
     ...session,
     exercises: session.exercises.map((exercise) => {
-      if (!exercise.levels) return exercise;
+      if (!exercise.levels) {
+        // Personalized plans: "4 × 6 @ 70%" gains kg too, sets unchanged.
+        const text = shownText(exercise);
+        const shown = annotateLoads(
+          text,
+          liftBasisKg(maxes, exercise, snapshot.loadBasis),
+        );
+        return shown === text ? exercise : { ...exercise, shown };
+      }
       const p = studentPrescription(exercise, level, maxes, snapshot.loadBasis);
       return { ...exercise, sets: p.sets, shown: p.text };
     }),

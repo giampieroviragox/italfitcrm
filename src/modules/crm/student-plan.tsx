@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { CoachNote, ProgramReference, RecoveryNote } from "./plan-notes";
+import { CoachNote, ProgramDetails, RecoveryNote } from "./plan-notes";
 import type { StudentCoach } from "./student-coach";
 import {
   ArrowRight,
@@ -532,7 +532,19 @@ export function StudentPlan({
         )}
       </div>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,29%)] lg:gap-8">
-        <div className="min-w-0 space-y-4">
+        {/* On the phone: coach message and details come before the weeks. */}
+        {(plan.description || plan.program || plan.intro) && (
+          <aside
+            className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1"
+            aria-label="Informazioni sul programma"
+          >
+            {plan.description && (
+              <CoachNote text={plan.description} coach={coach} />
+            )}
+            <ProgramDetails program={plan.program} intro={plan.intro} />
+          </aside>
+        )}
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
           <div>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
               <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
@@ -546,7 +558,7 @@ export function StudentPlan({
             {weekInfo && (
               <div className="mb-2">
                 <p className="text-sm font-semibold">
-                  Settimana {weekInfo.week} · {weekInfo.title}
+                  WEEK {weekInfo.week} · {weekInfo.title}
                 </p>
                 {weekInfo.guidance && (
                   <p className="text-xs leading-5 text-muted-foreground">
@@ -566,13 +578,14 @@ export function StudentPlan({
                     key={week}
                     type="button"
                     aria-pressed={selectedWeek === week}
+                    aria-label={`Settimana ${week}`}
                     className="min-h-11 shrink-0 rounded-full border border-input px-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted aria-pressed:border-[var(--border-hover)] aria-pressed:bg-muted aria-pressed:text-foreground"
                     onClick={() => {
                       setWeek(week);
                       setSelected("");
                     }}
                   >
-                    Settimana {week}
+                    WEEK {week}
                   </button>
                 ))}
               </div>
@@ -732,27 +745,6 @@ export function StudentPlan({
             </article>
           )}
         </div>
-        {(plan.description || plan.program || plan.intro) && (
-          <aside
-            className="min-w-0 space-y-4"
-            aria-label="Informazioni sul programma"
-          >
-            {plan.description && (
-              <CoachNote text={plan.description} coach={coach} />
-            )}
-            {plan.program && <ProgramReference program={plan.program} />}
-            {plan.intro && (
-              <details className="rounded-2xl border bg-card px-4 py-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                  Indicazioni del programma
-                </summary>
-                <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                  {plan.intro}
-                </p>
-              </details>
-            )}
-          </aside>
-        )}
       </div>
       {guide && session && onSave && (
         <WorkoutGuide
