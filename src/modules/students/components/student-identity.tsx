@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { getInitials } from "@/lib/format";
 import type { Student } from "@/types/domain";
+import { photoSrc } from "@/modules/crm/student-photo";
 
 const avatarColors = [
   "bg-foreground/[.07] text-foreground/80",
@@ -20,17 +21,28 @@ export function StudentIdentity({
   large?: boolean;
   showEmail?: boolean;
 }) {
+  const src = photoSrc(student);
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-2.5">
       <span
         aria-hidden
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-full text-[11px] font-medium",
+          "flex shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-medium",
           avatarColors[index % avatarColors.length],
           large ? "size-14 text-base" : "size-8",
         )}
       >
-        {getInitials(student.firstName, student.lastName)}
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private, access-checked route
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        ) : (
+          getInitials(student.firstName, student.lastName)
+        )}
       </span>
       <span className="min-w-0">
         <span

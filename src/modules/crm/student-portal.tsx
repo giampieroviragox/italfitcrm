@@ -7,9 +7,8 @@ import {
   type StudentView,
 } from "./student-home";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Check, KeyRound, LogOut } from "lucide-react";
+import { Check, CircleUser, KeyRound, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { getInitials } from "@/lib/format";
 import { signOut } from "@/modules/auth/actions";
 import { StudentShell, studentNavItems } from "./student-shell";
 import { requestJson, RequestError } from "@/lib/request-json";
@@ -19,6 +18,7 @@ import { FormError } from "./ui";
 import { PlanSelect } from "./plan-select";
 import { currentAssignment, guidedLabel } from "./plan-cycles";
 import { StudentPlan } from "./student-plan";
+import { StudentAccount, StudentAvatar } from "./student-account";
 import type { WorkoutInput } from "./workout-progress";
 import { todayRome } from "./fitness-logic";
 import {
@@ -46,6 +46,7 @@ const views: Record<string, StudentView> = {
   "/area-studente/programma-guidato": "programma",
   "/area-studente/progressi": "progressi",
   "/area-studente/prenotazioni": "prenotazioni",
+  "/area-studente/profilo": "profilo",
 };
 export function StudentPortal({ initial }: { initial: StudentPortalData }) {
   const view = views[usePathname().replace(/\/$/, "")] ?? "home";
@@ -165,6 +166,33 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
       pendingRef.current = false;
     }
   };
+  const savePhoto = async (photo: Blob | null) => {
+    // Coming back from the photo picker focuses the window and starts a
+    // refresh: wait for it instead of refusing the upload.
+    if (refreshRef.current) await refreshRef.current;
+    if (pendingRef.current || refreshRef.current)
+      return "Attendi il salvataggio in corso e riprova.";
+    pendingRef.current = true;
+    try {
+      let body: FormData | undefined;
+      if (photo) {
+        body = new FormData();
+        body.set("file", new File([photo], "foto.jpg", { type: "image/jpeg" }));
+      }
+      const next = await requestJson("/api/profilo/foto", {
+        method: photo ? "POST" : "DELETE",
+        ...(body ? { body } : {}),
+      });
+      setData(parseStudentPortalData(next));
+      setAuthRequired(false);
+      return "";
+    } catch (e) {
+      setAuthRequired(e instanceof RequestError && e.status === 401);
+      return (e as Error).message;
+    } finally {
+      pendingRef.current = false;
+    }
+  };
   const saveMax = (command: MaxCommand) =>
     sendCommand("/api/massimali", command);
   const saveRace = (command: RaceCommand) => sendCommand("/api/gare", command);
@@ -216,6 +244,7 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
     programma: "Programma guidato",
     progressi: "I miei progressi",
     prenotazioni: "Allenamento in sede",
+    profilo: "Il mio profilo",
   };
   const history = loggedSessions(data.assignments, data.workoutEntries ?? []);
   const exerciseNames = [
@@ -401,6 +430,16 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
           close={() => setFeedbackPlan(null)}
         />
       )}
+      {view === "profilo" && (
+        <StudentAccount
+          student={data.student}
+          onPhoto={savePhoto}
+          onBirthDate={async (birthDate) => {
+            if (refreshRef.current) await refreshRef.current;
+            return sendCommand("/api/profilo", { birthDate });
+          }}
+        />
+      )}
       {view !== "home" &&
         (((view === "piano" || view === "progressi") && !data.services.plans) ||
           (view === "prenotazioni" &&
@@ -426,9 +465,9 @@ function StudentAccountMenu({
         <button
           type="button"
           aria-label="Menu account"
-          className="flex size-11 items-center justify-center rounded-full border border-input bg-card text-xs font-bold text-[var(--workspace-accent)] transition-colors hover:bg-muted"
+          className="flex size-11 items-center justify-center overflow-hidden rounded-full border border-input bg-card text-xs font-bold text-[var(--workspace-accent)] transition-colors hover:bg-muted"
         >
-          {getInitials(student.firstName, student.lastName)}
+          <StudentAvatar student={student} className="size-full" />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -443,6 +482,15 @@ function StudentAccountMenu({
             </p>
             <p className="text-xs text-muted-foreground">Area studente</p>
           </div>
+          <DropdownMenu.Item asChild>
+            <Link
+              href="/area-studente/profilo"
+              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 outline-none focus:bg-muted"
+            >
+              <CircleUser className="size-4 text-muted-foreground" />
+              Il mio profilo
+            </Link>
+          </DropdownMenu.Item>
           <DropdownMenu.Item asChild>
             <Link
               href="/imposta-password"

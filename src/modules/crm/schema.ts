@@ -19,6 +19,7 @@ import { isWorkoutEntries } from "./workout-entry-schema.ts";
 import { isFitnessData } from "./fitness-logic.ts";
 import { isTierAccess } from "./tier-access.ts";
 import { isAvailability } from "./availability.ts";
+import { isStudentPhoto } from "./student-photo.ts";
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const strings = (v: unknown): v is string[] =>
@@ -147,6 +148,7 @@ export function isCrmState(v: unknown): v is CrmState {
               (v.tiers as Record<string, unknown>[]).some((t) => t.id === id),
             ))) &&
         ["active", "invited", "paused"].includes(String(s.status)) &&
+        (s.photo === undefined || isStudentPhoto(s.photo, s.id)) &&
         (s.lessonWallet === undefined ||
           lessonWallet.safeParse(s.lessonWallet).success) &&
         (s.maxes === undefined || maxRecords.safeParse(s.maxes).success) &&

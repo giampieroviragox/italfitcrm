@@ -121,6 +121,8 @@ export function validateStaffUpdate(
       return {
         ...s,
         access: old?.access ?? null,
+        // Only the student changes their photo, from the student area.
+        photo: old?.photo,
         lessonWallet: old?.lessonWallet,
         onlineSubscriptions: old?.onlineSubscriptions,
         onlineReceipts: old?.onlineReceipts,

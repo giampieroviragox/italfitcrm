@@ -13,7 +13,7 @@ import { euro } from "./money";
 import { ReceiptForm, ReceiptList } from "./receipts-view";
 
 export type StudentView =
-  "home" | "piano" | "programma" | "progressi" | "prenotazioni";
+  "home" | "piano" | "programma" | "progressi" | "prenotazioni" | "profilo";
 
 export function StudentHome({
   services,

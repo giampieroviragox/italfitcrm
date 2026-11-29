@@ -1,6 +1,13 @@
 "use client";
 import Link from "next/link";
-import { CalendarDays, Dumbbell, Home, Layers, TrendingUp } from "lucide-react";
+import {
+  CalendarDays,
+  CircleUser,
+  Dumbbell,
+  Home,
+  Layers,
+  TrendingUp,
+} from "lucide-react";
 import { Brand } from "@/components/brand";
 import "./student-area.css";
 import { cn } from "@/lib/utils";
@@ -16,6 +23,7 @@ const icons = {
   programma: Layers,
   progressi: TrendingUp,
   prenotazioni: CalendarDays,
+  profilo: CircleUser,
 };
 const paths = {
   home: "/area-studente",
@@ -23,6 +31,7 @@ const paths = {
   programma: "/area-studente/programma-guidato",
   progressi: "/area-studente/progressi",
   prenotazioni: "/area-studente/prenotazioni",
+  profilo: "/area-studente/profilo",
 };
 
 /** Student area frame: top navigation on desktop, tab bar on phones. */

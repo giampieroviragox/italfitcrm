@@ -151,12 +151,15 @@ test("student projection excludes other students, contacts, properties, notes, h
     "b@example.com",
   ])
     assert.ok(!json.includes(forbidden));
+  // Only the student's own login email, shown read-only on their profile.
   assert.deepEqual(Object.keys(data.student).sort(), [
+    "email",
     "firstName",
     "id",
     "lastName",
     "status",
   ]);
+  assert.equal(data.student.email, s.students[0].email);
   assert.throws(() => studentProjection(s, "missing"));
 });
 
