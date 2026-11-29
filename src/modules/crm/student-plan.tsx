@@ -571,7 +571,16 @@ export function StudentPlan({
               <div
                 role="group"
                 aria-label="Settimane del programma"
-                className="student-session-picker flex gap-2 overflow-x-auto p-1"
+                // Up to four weeks share one row; longer blocks scroll.
+                className={cn(
+                  "student-session-picker gap-2 p-1",
+                  weeks.length <= 4 ? "grid" : "flex overflow-x-auto",
+                )}
+                style={
+                  weeks.length <= 4
+                    ? { gridTemplateColumns: `repeat(${weeks.length}, 1fr)` }
+                    : undefined
+                }
               >
                 {weeks.map((week) => (
                   <button
@@ -579,7 +588,7 @@ export function StudentPlan({
                     type="button"
                     aria-pressed={selectedWeek === week}
                     aria-label={`Settimana ${week}`}
-                    className="min-h-11 shrink-0 rounded-full border border-input px-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted aria-pressed:border-[var(--border-hover)] aria-pressed:bg-muted aria-pressed:text-foreground"
+                    className="min-h-11 min-w-0 shrink-0 rounded-full border border-input px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted aria-pressed:border-[var(--border-hover)] aria-pressed:bg-muted aria-pressed:text-foreground"
                     onClick={() => {
                       setWeek(week);
                       setSelected("");
@@ -601,35 +610,35 @@ export function StudentPlan({
                   type="button"
                   aria-pressed={s.id === session?.id}
                   onClick={() => setSelected(s.id)}
-                  className="flex min-h-[60px] w-[calc((100%-1rem)/3)] min-w-25 max-w-48 shrink-0 items-center gap-2 rounded-2xl border bg-card px-2 py-2 sm:gap-2.5 sm:px-3 text-left transition-colors hover:border-input aria-pressed:border-[var(--border-hover)] aria-pressed:bg-muted"
+                  className="flex w-[calc((100%-1rem)/2.25)] max-w-56 min-w-36 shrink-0 flex-col gap-2 rounded-2xl border bg-card p-3 text-left transition-colors hover:border-input aria-pressed:border-[var(--border-hover)] aria-pressed:bg-muted"
                 >
-                  <span
-                    className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-full sm:size-8",
-                      s.id === session?.id
-                        ? "bg-background text-[var(--workspace-accent)]"
-                        : "bg-muted text-[var(--workspace-accent)]",
-                    )}
-                  >
-                    {completedIds.has(s.id) ? (
-                      <Check className="size-4" aria-label="Completato" />
-                    ) : (
-                      <MovementIcon run={s.kind === "run"} />
-                    )}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs leading-4 text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-full",
+                        s.id === session?.id
+                          ? "bg-background text-[var(--workspace-accent)]"
+                          : "bg-muted text-[var(--workspace-accent)]",
+                      )}
+                    >
+                      {completedIds.has(s.id) ? (
+                        <Check className="size-4" aria-label="Completato" />
+                      ) : (
+                        <MovementIcon run={s.kind === "run"} />
+                      )}
+                    </span>
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
                       {s.day || `Sessione ${index + 1}`}
                     </span>
-                    <span className="block text-sm leading-4 font-semibold break-words">
-                      {s.name}
-                    </span>
-                    {s.optional && (
-                      <span className="mt-1 block text-[11px] leading-3 text-muted-foreground">
-                        Opzionale
-                      </span>
-                    )}
                   </span>
+                  <span className="line-clamp-3 text-sm leading-5 font-semibold break-words text-pretty">
+                    {s.name}
+                  </span>
+                  {s.optional && (
+                    <span className="mt-auto text-[11px] leading-3 text-muted-foreground">
+                      Opzionale
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
