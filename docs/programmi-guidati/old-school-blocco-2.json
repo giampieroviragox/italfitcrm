@@ -1,0 +1,1865 @@
+{
+  "title": "Old School Bodybuilding — Blocco 2",
+  "description": "Settimane 1–2 Volume e tensione, settimane 3–4 Intensità e densità, sui 5RM del Blocco 1. 4 sessioni a settimana + 1 di recupero attivo opzionale, 60–75 minuti.",
+  "intro": "OLD SCHOOL BODYBUILDING · BLOCCO 2 · TEAM ITALFIT\nHai chiuso il Blocco 1: hai fatto i test, hai imparato i movimenti e hai preso confidenza con i carichi. Quella era la base. Ora il corpo è pronto per uno stimolo nuovo, perché se fai sempre le stesse cose smetti di crescere. 4 settimane, sessioni da 60–75 minuti.\n\nCOME FUNZIONA IL BLOCCO\nFase 1 · settimane 1–2 · VOLUME E TENSIONE: tempi lenti, pause e più serie sui fondamentali. Carichi un po' più bassi del solito, ma lavoro più lungo e più pulito. È la fase che costruisce massa e controllo. Stessa scheda per entrambe: nella 2 devi fare meglio della 1.\nFase 2 · settimane 3–4 · INTENSITÀ E DENSITÀ: meno ripetizioni, carichi più alti e metodi più duri (rest-pause, drop set, MYO, giant set). È la fase che trasforma la massa in forza e in pump. Stessa scheda per entrambe, più dura delle prime due: nella 4 devi fare meglio della 3.\nDopo la settimana 4 ti aspetta il Blocco 3: prima si chiude questo, poi si sale ancora.\n\nCOSA CAMBIA RISPETTO AL BLOCCO 1\nNiente test iniziale: usi i risultati della settimana 1 del Blocco 1.\nLa split resta la stessa (S1, S2, S3, S4, S5), così ti ritrovi subito.\nCambiano molti esercizi accessori e cambiano i metodi su quelli che restano.\nSui fondamentali (panca, squat, stacco, military) trovi sempre la percentuale di carico.\n\nCOME CALCOLARE I CARICHI\nLe percentuali sono riferite al tuo 5RM della settimana 1 del Blocco 1 (il peso con cui hai fatto 5 ripetizioni pulite). Esempio: 5RM squat 100 kg, indicazione 80% = 80 kg. Arrotonda al peso che hai a disposizione. Se hai registrato i test, il CRM mostra accanto i kg.\nLe percentuali valgono solo per panca, squat, stacco e military press. Per tutti gli altri esercizi vai a sensazione, con RIR 1–2.\nSe un carico ti sembra troppo leggero (RIR 3 o più nelle prime serie), aggiungi un 2,5%. Se la tecnica si rompe, togli il 5–10%. In entrambi i casi annota il peso reale usato.\nSui fondamentali non si va mai a cedimento: ti fermi sempre con almeno 1 rep in riserva. L'isolamento invece si porta vicino al cedimento.\n\nSPLIT CONSIGLIATA\n4 sessioni a settimana: S1 – S2 – S3 – S4. 5 sessioni: S1 – S2 – S3 – S4 – S5 (S5 = recupero attivo, opzionale).\nEsempio con 5 sessioni: lunedì S1, martedì S2, giovedì S3, venerdì S4, sabato o domenica S5. Se puoi, non fare S1 e S4 in giorni consecutivi: lavorano entrambe sul dorso.\nS1 Chest & Back · S2 Legs · S3 Shoulders & Arms · S4 Deadlift & Pump · S5 Recupero attivo.\n\nLIVELLI\nBASE: hai meno di 1 anno di allenamento coi pesi, oppure hai chiuso il Blocco 1 con fatica sui carichi. In dubbio scegli BASE.\nAVANZATO: ti alleni coi pesi da più di 1–2 anni, hai chiuso il Blocco 1 con tecnica solida e ti sei sentito bene sui carichi.\nScegli un livello e tienilo per tutto il blocco.\n\nSIGLE E METODI\n5RM: peso massimo con cui fai 5 ripetizioni pulite (test della settimana 1 del Blocco 1).\n%: percentuale del tuo 5RM.\nMAX REPS: ripetizioni massime con tecnica pulita.\nRIR: ripetizioni in riserva. RIR 2 = te ne restavano 2.\nSS (Superset): due esercizi di fila senza recupero. Il riposo arriva dopo la coppia.\nGS (Giant set): 3–4 esercizi di fila senza recupero.\nDS (Drop set): a fine serie togli il 20–30% del peso e continui fino quasi al limite.\nRP (Rest-pause): serie al limite, 15\" di pausa, altre reps al limite, 15\" di pausa, ultime reps.\nMYO: serie di attivazione da 15–20 reps, poi mini-serie da 5 reps con 15\" di recupero.\nAMRAP: più ripetizioni possibili con tecnica pulita.\nTOP + BACK-OFF: una serie pesante, poi serie con meno carico.\nECC 3\" / 4\": discesa lenta di 3 o 4 secondi.\nPAUSA 1\" / 2\" / 3\": ti fermi nel punto più difficile, senza rimbalzi.\nISO 2\": tieni la contrazione per 2 secondi.\n21s: 7 reps nella metà bassa + 7 nella metà alta + 7 complete, senza pause.\n\nRECUPERI\nFondamentali 2'30\"–3' · secondari 90\"–2' · isolamento 60\"–90\".\n\nDA REGISTRARE SEMPRE\nCarico e ripetizioni dei fondamentali, e come ti senti (energia, sonno, fame): servono per costruire il Blocco 3.\n\nSETTIMANA 4\nNon saltarla. Se arrivi stanco, riduci il peso del 5–10% ma fai comunque tutte le serie. È qui che il blocco ti dà i risultati.",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Volume e tensione",
+      "guidance": "Tempi lenti, pause e più serie sui fondamentali. Carichi un po' più bassi del solito, lavoro più lungo e più pulito."
+    },
+    {
+      "week": 2,
+      "title": "Volume e tensione (ripetizione)",
+      "guidance": "Stessa scheda della settimana 1: prova a fare +1 rep per serie o +2,5% di carico."
+    },
+    {
+      "week": 3,
+      "title": "Intensità e densità",
+      "guidance": "Meno reps, più carico, metodi più duri: rest-pause, drop set, MYO, giant set."
+    },
+    {
+      "week": 4,
+      "title": "Intensità e densità (ripetizione)",
+      "guidance": "Stessa scheda della settimana 3: battila con +1 rep per serie o +2,5% di carico. Se arrivi stanco riduci il peso del 5–10%, ma fai tutte le serie."
+    }
+  ],
+  "loadBasis": {
+    "rm": 5,
+    "factor": 1
+  },
+  "sessions": [
+    {
+      "name": "S1 · Chest & Back · Spessore e ampiezza",
+      "week": 1,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Panca piana con PAUSA 1\" al petto",
+          "sets": 4,
+          "reps": "6 @ 80%",
+          "restSeconds": 150,
+          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1, come dice questo documento (niente test iniziale). Il Blocco 1 diceva invece che i 5RM si ripetono nella settimana 1 del Blocco 2: da chiarire con Giorgio.",
+          "levels": {
+            "base": "4 × 6 @ 80%",
+            "advanced": "5 × 5 @ 85%"
+          },
+          "lift": {
+            "name": "Panca piana"
+          }
+        },
+        {
+          "name": "Panca inclinata (bilanciere o manubri)",
+          "sets": 3,
+          "reps": "8 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con ECC 3\"",
+            "advanced": "4 × 8 con ECC 3\", ultima serie in RP"
+          }
+        },
+        {
+          "name": "Trazioni presa prona",
+          "sets": 4,
+          "reps": "6–8 (assistite)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6–8 (assistite)",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Croci al pec deck",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 12 con ISO 2\""
+          },
+          "group": "Superset · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Rematore Pendlay (da fermo a ogni rep)",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "4 × 6"
+          }
+        },
+        {
+          "name": "Lat machine presa stretta",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 10, ultima serie in DS"
+          }
+        },
+        {
+          "name": "Push-up con ECC 3\"",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 serie MAX REPS",
+            "advanced": "3 serie MAX REPS"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S2 · Legs · Tensione continua",
+      "week": 1,
+      "day": "Martedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Back squat con ECC 3\"",
+          "sets": 4,
+          "reps": "6 @ 78%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 78%",
+            "advanced": "5 × 5 @ 83%"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Squat bulgaro",
+          "sets": 3,
+          "reps": "8 per gamba (manubri)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 per gamba (manubri)",
+            "advanced": "4 × 8 per gamba con ECC 3\""
+          }
+        },
+        {
+          "name": "Leg curl seduto",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ECC 4\""
+          }
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "4 × 12 con ISO 2\""
+          }
+        },
+        {
+          "name": "Calf seduto",
+          "sets": 4,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 15",
+            "advanced": "5 × 15 con PAUSA 2\" in basso"
+          }
+        },
+        {
+          "name": "Wall sit",
+          "sets": 2,
+          "reps": "45\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 45\"",
+            "advanced": "3 × 60\""
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S3 · Shoulders & Arms · Spalle 3D",
+      "week": 1,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Military press in piedi",
+          "sets": 4,
+          "reps": "6 @ 80%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 80%",
+            "advanced": "5 × 5 @ 85%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Arnold press",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con ECC 3\""
+          }
+        },
+        {
+          "name": "Alzate laterali ai cavi",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 12 (ultima serie in DS)"
+          },
+          "group": "Superset A · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Reverse pec deck",
+          "sets": 4,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 15",
+            "advanced": "4 × 15 con ISO 2\""
+          },
+          "group": "Superset A · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Curl su panca inclinata",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 10 con ECC 3\""
+          }
+        },
+        {
+          "name": "Estensioni tricipiti sopra la testa",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ECC 3\""
+          }
+        },
+        {
+          "name": "Curl a martello con corda",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 10, ultimo giro in RP"
+          },
+          "group": "Superset B · 3 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Pushdown",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12, ultimo giro in RP"
+          },
+          "group": "Superset B · 3 giri · riposo dopo la coppia"
+        }
+      ]
+    },
+    {
+      "name": "S4 · Deadlift & Pump · Catena posteriore",
+      "week": 1,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Stacco da terra",
+          "sets": 4,
+          "reps": "5 @ 82%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 5 @ 82%",
+            "advanced": "5 × 4 @ 88%"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Rematore manubri con petto appoggiato",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 1\""
+          }
+        },
+        {
+          "name": "Stacco rumeno",
+          "sets": 3,
+          "reps": "10 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 con ECC 3\"",
+            "advanced": "4 × 8 con ECC 4\""
+          }
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 2\" in alto"
+          }
+        },
+        {
+          "name": "Shrug con manubri",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ISO 2\""
+          }
+        },
+        {
+          "name": "Hanging leg raise (o crunch ai cavi)",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 12"
+          }
+        },
+        {
+          "name": "Farmer walk",
+          "sets": 3,
+          "reps": "30 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 30 m",
+            "advanced": "4 × 40 m pesanti"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S5 · Recupero attivo",
+      "week": 1,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "guidance": "Leggera: serve a recuperare, non a stancarti.",
+      "optional": true,
+      "exercises": [
+        {
+          "name": "Cardio a ritmo facile",
+          "sets": 1,
+          "reps": "40'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "40' di zona facile (cammino, bici o vogatore)",
+            "advanced": "40' di zona facile (cammino, bici o vogatore)"
+          }
+        },
+        {
+          "name": "Mobilità",
+          "sets": 1,
+          "reps": "10'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10': anche, spalle, colonna toracica",
+            "advanced": "10': anche, spalle, colonna toracica"
+          }
+        },
+        {
+          "name": "Plank",
+          "sets": 3,
+          "reps": "40\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 40\"",
+            "advanced": "3 × 40\""
+          },
+          "group": "Core · 3 giri"
+        },
+        {
+          "name": "Side plank",
+          "sets": 3,
+          "reps": "20\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 20\" per lato",
+            "advanced": "3 × 20\" per lato"
+          },
+          "group": "Core · 3 giri"
+        },
+        {
+          "name": "Dead bug",
+          "sets": 3,
+          "reps": "10 per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 per lato",
+            "advanced": "3 × 10 per lato"
+          },
+          "group": "Core · 3 giri"
+        }
+      ]
+    },
+    {
+      "name": "S1 · Chest & Back · Spessore e ampiezza",
+      "week": 2,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Panca piana con PAUSA 1\" al petto",
+          "sets": 4,
+          "reps": "6 @ 80%",
+          "restSeconds": 150,
+          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1, come dice questo documento (niente test iniziale). Il Blocco 1 diceva invece che i 5RM si ripetono nella settimana 1 del Blocco 2: da chiarire con Giorgio.",
+          "levels": {
+            "base": "4 × 6 @ 80%",
+            "advanced": "5 × 5 @ 85%"
+          },
+          "lift": {
+            "name": "Panca piana"
+          }
+        },
+        {
+          "name": "Panca inclinata (bilanciere o manubri)",
+          "sets": 3,
+          "reps": "8 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con ECC 3\"",
+            "advanced": "4 × 8 con ECC 3\", ultima serie in RP"
+          }
+        },
+        {
+          "name": "Trazioni presa prona",
+          "sets": 4,
+          "reps": "6–8 (assistite)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6–8 (assistite)",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Croci al pec deck",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 12 con ISO 2\""
+          },
+          "group": "Superset · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Rematore Pendlay (da fermo a ogni rep)",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "4 × 6"
+          }
+        },
+        {
+          "name": "Lat machine presa stretta",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 10, ultima serie in DS"
+          }
+        },
+        {
+          "name": "Push-up con ECC 3\"",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 serie MAX REPS",
+            "advanced": "3 serie MAX REPS"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S2 · Legs · Tensione continua",
+      "week": 2,
+      "day": "Martedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Back squat con ECC 3\"",
+          "sets": 4,
+          "reps": "6 @ 78%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 78%",
+            "advanced": "5 × 5 @ 83%"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Squat bulgaro",
+          "sets": 3,
+          "reps": "8 per gamba (manubri)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 per gamba (manubri)",
+            "advanced": "4 × 8 per gamba con ECC 3\""
+          }
+        },
+        {
+          "name": "Leg curl seduto",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ECC 4\""
+          }
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "4 × 12 con ISO 2\""
+          }
+        },
+        {
+          "name": "Calf seduto",
+          "sets": 4,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 15",
+            "advanced": "5 × 15 con PAUSA 2\" in basso"
+          }
+        },
+        {
+          "name": "Wall sit",
+          "sets": 2,
+          "reps": "45\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 45\"",
+            "advanced": "3 × 60\""
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S3 · Shoulders & Arms · Spalle 3D",
+      "week": 2,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Military press in piedi",
+          "sets": 4,
+          "reps": "6 @ 80%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 80%",
+            "advanced": "5 × 5 @ 85%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Arnold press",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con ECC 3\""
+          }
+        },
+        {
+          "name": "Alzate laterali ai cavi",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 12 (ultima serie in DS)"
+          },
+          "group": "Superset A · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Reverse pec deck",
+          "sets": 4,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 15",
+            "advanced": "4 × 15 con ISO 2\""
+          },
+          "group": "Superset A · 4 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Curl su panca inclinata",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 10 con ECC 3\""
+          }
+        },
+        {
+          "name": "Estensioni tricipiti sopra la testa",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ECC 3\""
+          }
+        },
+        {
+          "name": "Curl a martello con corda",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 10, ultimo giro in RP"
+          },
+          "group": "Superset B · 3 giri · riposo dopo la coppia"
+        },
+        {
+          "name": "Pushdown",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12, ultimo giro in RP"
+          },
+          "group": "Superset B · 3 giri · riposo dopo la coppia"
+        }
+      ]
+    },
+    {
+      "name": "S4 · Deadlift & Pump · Catena posteriore",
+      "week": 2,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Stacco da terra",
+          "sets": 4,
+          "reps": "5 @ 82%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 5 @ 82%",
+            "advanced": "5 × 4 @ 88%"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Rematore manubri con petto appoggiato",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 1\""
+          }
+        },
+        {
+          "name": "Stacco rumeno",
+          "sets": 3,
+          "reps": "10 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 con ECC 3\"",
+            "advanced": "4 × 8 con ECC 4\""
+          }
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 2\" in alto"
+          }
+        },
+        {
+          "name": "Shrug con manubri",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10 con ISO 2\""
+          }
+        },
+        {
+          "name": "Hanging leg raise (o crunch ai cavi)",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 12"
+          }
+        },
+        {
+          "name": "Farmer walk",
+          "sets": 3,
+          "reps": "30 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 30 m",
+            "advanced": "4 × 40 m pesanti"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S5 · Recupero attivo",
+      "week": 2,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "guidance": "Leggera: serve a recuperare, non a stancarti.",
+      "optional": true,
+      "exercises": [
+        {
+          "name": "Cardio a ritmo facile",
+          "sets": 1,
+          "reps": "40'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "40' di zona facile (cammino, bici o vogatore)",
+            "advanced": "40' di zona facile (cammino, bici o vogatore)"
+          }
+        },
+        {
+          "name": "Mobilità",
+          "sets": 1,
+          "reps": "10'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10': anche, spalle, colonna toracica",
+            "advanced": "10': anche, spalle, colonna toracica"
+          }
+        },
+        {
+          "name": "Plank",
+          "sets": 3,
+          "reps": "40\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 40\"",
+            "advanced": "3 × 40\""
+          },
+          "group": "Core · 3 giri"
+        },
+        {
+          "name": "Side plank",
+          "sets": 3,
+          "reps": "20\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 20\" per lato",
+            "advanced": "3 × 20\" per lato"
+          },
+          "group": "Core · 3 giri"
+        },
+        {
+          "name": "Dead bug",
+          "sets": 3,
+          "reps": "10 per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 per lato",
+            "advanced": "3 × 10 per lato"
+          },
+          "group": "Core · 3 giri"
+        }
+      ]
+    },
+    {
+      "name": "S1 · Chest & Back · Forza e densità",
+      "week": 3,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Panca piana",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Panca piana"
+          }
+        },
+        {
+          "name": "Panca inclinata manubri",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "4 × 6, ultima serie in RP"
+          }
+        },
+        {
+          "name": "Trazioni",
+          "sets": 3,
+          "reps": "6 (assistite)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 6 (assistite)",
+            "advanced": "3 × 8 (zavorrate)"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Rematore Pendlay",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "3 × 6"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Croci al pec deck",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Dip alle parallele",
+          "sets": 3,
+          "reps": "10 (assistiti o push-up)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (assistiti o push-up)",
+            "advanced": "4 × 8 zavorrati con ECC 3\""
+          }
+        },
+        {
+          "name": "Lat machine",
+          "sets": 1,
+          "reps": "15 + mini-serie da 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 serie da 15 + 3 mini-serie da 5",
+            "advanced": "1 serie da 15 + 4 mini-serie da 5"
+          },
+          "group": "Finisher MYO"
+        }
+      ]
+    },
+    {
+      "name": "S2 · Legs · Forza e densità",
+      "week": 3,
+      "day": "Martedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Back squat",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Pressa",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8, ultima serie in RP"
+          }
+        },
+        {
+          "name": "Affondi camminati",
+          "sets": 3,
+          "reps": "10 passi per gamba",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 passi per gamba",
+            "advanced": "4 × 12 passi per gamba"
+          }
+        },
+        {
+          "name": "Leg curl",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10, ultimo giro in DS"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "4 × 12, ultimo giro in DS"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Calf in piedi",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "5 × 12 con PAUSA 2\" in basso"
+          }
+        },
+        {
+          "name": "Leg extension",
+          "sets": 1,
+          "reps": "20 + mini-serie da 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 serie da 20 + 3 mini-serie da 5",
+            "advanced": "1 serie da 20 + 4 mini-serie da 5"
+          },
+          "group": "Finisher MYO"
+        }
+      ]
+    },
+    {
+      "name": "S3 · Shoulders & Arms · Forza e densità",
+      "week": 3,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Military press in piedi",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Shoulder press manubri da seduto",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          }
+        },
+        {
+          "name": "Alzate laterali",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12, ultimo giro in DS"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Alzate posteriori",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 15"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "3 × 15"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Curl bilanciere",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "French press",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Curl a martello",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Pushdown",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Curl ai cavi",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Estensioni sopra la testa",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Curl bilanciere 21s",
+          "sets": 1,
+          "reps": "21s",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 × 21s",
+            "advanced": "2 × 21s"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S4 · Deadlift & Pump · Forza e densità",
+      "week": 3,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Stacco da terra",
+          "sets": 4,
+          "reps": "4 @ 87%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 4 @ 87%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 2 × 4 @ 92%"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Rematore bilanciere",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 1\" al petto"
+          }
+        },
+        {
+          "name": "Stacco rumeno",
+          "sets": 3,
+          "reps": "8 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con ECC 3\"",
+            "advanced": "4 × 6 con ECC 4\""
+          }
+        },
+        {
+          "name": "Trazioni presa neutra",
+          "sets": 4,
+          "reps": "MAX REPS (RIR 1)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × MAX REPS (RIR 1)",
+            "advanced": "4 × 6–8 zavorrate + 1 serie AMRAP a corpo libero"
+          }
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "8 con PAUSA 2\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con PAUSA 2\"",
+            "advanced": "4 × 8 con PAUSA 3\""
+          }
+        },
+        {
+          "name": "Hanging leg raise",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 15"
+          }
+        },
+        {
+          "name": "Farmer walk",
+          "sets": 3,
+          "reps": "40 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 40 m",
+            "advanced": "4 × 40 m più pesanti"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S5 · Recupero attivo",
+      "week": 3,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "guidance": "Ritest di push-up e trazioni e confronto con la settimana 1 del Blocco 1.",
+      "optional": true,
+      "exercises": [
+        {
+          "name": "Cardio a ritmo facile",
+          "sets": 1,
+          "reps": "30'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "30' di zona facile",
+            "advanced": "30' di zona facile"
+          }
+        },
+        {
+          "name": "Push-up — ritest max reps",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "Confronta con il test della settimana 1 del Blocco 1 e annota le ripetizioni.",
+          "levels": {
+            "base": "1 serie MAX REPS",
+            "advanced": "1 serie MAX REPS"
+          }
+        },
+        {
+          "name": "Trazioni — ritest max reps (oppure body row)",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "Confronta con il test della settimana 1 del Blocco 1 e annota ripetizioni e variante.",
+          "levels": {
+            "base": "1 serie MAX REPS di trazioni (oppure body row)",
+            "advanced": "1 serie MAX REPS di trazioni (oppure body row)"
+          }
+        },
+        {
+          "name": "Mobilità",
+          "sets": 1,
+          "reps": "10'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10' di mobilità",
+            "advanced": "10' di mobilità"
+          }
+        }
+      ]
+    },
+    {
+      "name": "S1 · Chest & Back · Forza e densità",
+      "week": 4,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Panca piana",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Panca piana"
+          }
+        },
+        {
+          "name": "Panca inclinata manubri",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "4 × 6, ultima serie in RP"
+          }
+        },
+        {
+          "name": "Trazioni",
+          "sets": 3,
+          "reps": "6 (assistite)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 6 (assistite)",
+            "advanced": "3 × 8 (zavorrate)"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Rematore Pendlay",
+          "sets": 3,
+          "reps": "8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "3 × 6"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Croci al pec deck",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12"
+          },
+          "group": "Giant set · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Dip alle parallele",
+          "sets": 3,
+          "reps": "10 (assistiti o push-up)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (assistiti o push-up)",
+            "advanced": "4 × 8 zavorrati con ECC 3\""
+          }
+        },
+        {
+          "name": "Lat machine",
+          "sets": 1,
+          "reps": "15 + mini-serie da 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 serie da 15 + 3 mini-serie da 5",
+            "advanced": "1 serie da 15 + 4 mini-serie da 5"
+          },
+          "group": "Finisher MYO"
+        }
+      ]
+    },
+    {
+      "name": "S2 · Legs · Forza e densità",
+      "week": 4,
+      "day": "Martedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Back squat",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Pressa",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8, ultima serie in RP"
+          }
+        },
+        {
+          "name": "Affondi camminati",
+          "sets": 3,
+          "reps": "10 passi per gamba",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 passi per gamba",
+            "advanced": "4 × 12 passi per gamba"
+          }
+        },
+        {
+          "name": "Leg curl",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 10, ultimo giro in DS"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "4 × 12, ultimo giro in DS"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Calf in piedi",
+          "sets": 4,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "5 × 12 con PAUSA 2\" in basso"
+          }
+        },
+        {
+          "name": "Leg extension",
+          "sets": 1,
+          "reps": "20 + mini-serie da 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 serie da 20 + 3 mini-serie da 5",
+            "advanced": "1 serie da 20 + 4 mini-serie da 5"
+          },
+          "group": "Finisher MYO"
+        }
+      ]
+    },
+    {
+      "name": "S3 · Shoulders & Arms · Forza e densità",
+      "week": 4,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Military press in piedi",
+          "sets": 5,
+          "reps": "5 @ 85%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 85%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 3 × 5 @ 90%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Shoulder press manubri da seduto",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          }
+        },
+        {
+          "name": "Alzate laterali",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 12, ultimo giro in DS"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Alzate posteriori",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 15"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": "15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15",
+            "advanced": "3 × 15"
+          },
+          "group": "Giant set spalle · 3 giri · riposo dopo il giro"
+        },
+        {
+          "name": "Curl bilanciere",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "French press",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8"
+          },
+          "group": "Superset · 3 giri BASE / 4 giri AVANZATO · riposo dopo la coppia"
+        },
+        {
+          "name": "Curl a martello",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Pushdown",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Curl ai cavi",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Estensioni sopra la testa",
+          "sets": 2,
+          "reps": "10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10",
+            "advanced": "3 × 10"
+          },
+          "group": "Giant set braccia · 2 giri BASE / 3 giri AVANZATO · riposo dopo il giro"
+        },
+        {
+          "name": "Curl bilanciere 21s",
+          "sets": 1,
+          "reps": "21s",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "1 × 21s",
+            "advanced": "2 × 21s"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S4 · Deadlift & Pump · Forza e densità",
+      "week": 4,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "60–75 min",
+      "exercises": [
+        {
+          "name": "Stacco da terra",
+          "sets": 4,
+          "reps": "4 @ 87%",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 4 @ 87%",
+            "advanced": "TOP 1 × 3 @ 100% (RIR 2) + BACK-OFF 2 × 4 @ 92%"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Rematore bilanciere",
+          "sets": 3,
+          "reps": "10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "4 × 8 con PAUSA 1\" al petto"
+          }
+        },
+        {
+          "name": "Stacco rumeno",
+          "sets": 3,
+          "reps": "8 con ECC 3\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con ECC 3\"",
+            "advanced": "4 × 6 con ECC 4\""
+          }
+        },
+        {
+          "name": "Trazioni presa neutra",
+          "sets": 4,
+          "reps": "MAX REPS (RIR 1)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × MAX REPS (RIR 1)",
+            "advanced": "4 × 6–8 zavorrate + 1 serie AMRAP a corpo libero"
+          }
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "8 con PAUSA 2\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 con PAUSA 2\"",
+            "advanced": "4 × 8 con PAUSA 3\""
+          }
+        },
+        {
+          "name": "Hanging leg raise",
+          "sets": 3,
+          "reps": "12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 15"
+          }
+        },
+        {
+          "name": "Farmer walk",
+          "sets": 3,
+          "reps": "40 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 40 m",
+            "advanced": "4 × 40 m più pesanti"
+          },
+          "group": "Finisher"
+        }
+      ]
+    },
+    {
+      "name": "S5 · Recupero attivo",
+      "week": 4,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "guidance": "Ritest di push-up e trazioni e confronto con la settimana 1 del Blocco 1.",
+      "optional": true,
+      "exercises": [
+        {
+          "name": "Cardio a ritmo facile",
+          "sets": 1,
+          "reps": "30'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "30' di zona facile",
+            "advanced": "30' di zona facile"
+          }
+        },
+        {
+          "name": "Push-up — ritest max reps",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "Confronta con il test della settimana 1 del Blocco 1 e annota le ripetizioni.",
+          "levels": {
+            "base": "1 serie MAX REPS",
+            "advanced": "1 serie MAX REPS"
+          }
+        },
+        {
+          "name": "Trazioni — ritest max reps (oppure body row)",
+          "sets": 1,
+          "reps": "MAX REPS",
+          "restSeconds": 0,
+          "notes": "Confronta con il test della settimana 1 del Blocco 1 e annota ripetizioni e variante.",
+          "levels": {
+            "base": "1 serie MAX REPS di trazioni (oppure body row)",
+            "advanced": "1 serie MAX REPS di trazioni (oppure body row)"
+          }
+        },
+        {
+          "name": "Mobilità",
+          "sets": 1,
+          "reps": "10'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10' di mobilità",
+            "advanced": "10' di mobilità"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2749 @@
+{
+  "title": "Iron Home — Blocco 1",
+  "description": "Allenamento a casa con 2 manubri: forza, tonificazione e capacità aerobica. 4 sessioni a settimana + 1 opzionale di recupero attivo, 40–60 minuti, con progressione fino alla peak week.",
+  "intro": "IRON HOME — Dumbbell Home Training Program · TEAM ITALFIT | Giorgio\nObiettivo: forza, tonificazione e capacità aerobica. Attrezzatura: 2 manubri (regolabili o fissi). 4 sessioni obbligatorie + 1 opzionale a settimana, 40–60 min. Ciclo di 4 settimane con aggiornamento mensile.\n\nSTRUTTURA SETTIMANALE\nGiorno A · Forza upper: spinta + tirata + core\nGiorno B · Forza lower: squat, stacco, unilaterale\nGiorno C · Capacità aerobica: corpo libero dominante\nGiorno D · Allenamento misto: circuiti complessi con DB\nGiorno E (opzionale) · Recupero attivo: mobilità e stretching\n\nLEGENDA\nR = pausa.\nBASE / AVANZATO: dove il programma indica due valori, il primo è per il livello base e il secondo per l'avanzato. Il CRM ti mostra solo quello del tuo livello.\nTempo: es. 3-1-1 = 3\" eccentrica · 1\" pausa · 1\" concentrica.\nDB = manubrio/manubri.\nNelle note di ogni esercizio trovi la variante più facile (per il base) e quella più difficile (per l'avanzato).\nSuperset e circuiti: esegui gli esercizi del gruppo uno dopo l'altro e recupera a fine round. EMOM: all'inizio di ogni minuto parte l'esercizio successivo. AMRAP: più giri possibili nel tempo indicato.\n\nLOGICA DI PROGRESSIONE\nOgni settimana il programma aumenta progressivamente:\nVolume: più reps, più round, AMRAP più lunghi.\nDensità: recuperi più brevi tra le serie.\nIntensità: eccentrica più lenta, pause isometriche più lunghe.\nComplessità: varianti più impegnative nelle settimane 3 e 4.\n\nNOTE GENERALI\nScelta del peso: usa un peso che ti permetta di completare tutte le reps con tecnica corretta. Le ultime 2–3 reps devono essere faticose: se sono facili, aumenta il carico nella settimana successiva.\nCome leggere la progressione: nelle sessioni di forza la progressione è precisa. Controlla i numeri ogni settimana e non saltare avanti se senti di essere ancora in adattamento.\nRecupero nelle sessioni di forza: le pause sono parte dell'allenamento. Ridurle troppo compromette la qualità delle serie e quindi il risultato.\nNuovo ciclo dopo la settimana 4: al termine delle 4 settimane il programma viene aggiornato con nuovi esercizi, nuove varianti e un nuovo piano di progressione. Porta con te i risultati AMRAP: sono il tuo benchmark di partenza per il ciclo successivo.\nDubbi su un esercizio? Scrivi a Giorgio in chat: risponde entro 24 ore.",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Settimana di partenza",
+      "guidance": "Impara i movimenti e scegli il peso giusto: completa tutte le reps con tecnica corretta, con le ultime 2–3 faticose. Annota i risultati AMRAP."
+    },
+    {
+      "week": 2,
+      "title": "Più reps, recuperi ridotti",
+      "guidance": "+2 reps sugli esercizi principali · recuperi ridotti (90\" → 75\") · Superset C passa a 3 round · AMRAP più lunghi."
+    },
+    {
+      "week": 3,
+      "title": "Più round, eccentrica più lenta",
+      "guidance": "+1 round nei Superset A e B (da 3 a 4) · recuperi mantenuti a 75\" per il volume aggiunto · eccentrica più lunga in alcuni esercizi chiave · AMRAP più lunghi."
+    },
+    {
+      "week": 4,
+      "title": "Peak week",
+      "guidance": "Settimana di picco: recuperi al minimo, volume massimo, varianti più difficili, AMRAP più lunghi. Dopo questa settimana parte il nuovo ciclo con esercizi aggiornati."
+    }
+  ],
+  "sessions": [
+    {
+      "name": "A · Forza upper",
+      "week": 1,
+      "day": "Giorno A",
+      "kind": "strength",
+      "duration": "45–55 min",
+      "preparation": "6' · 2 giri, 40\" lavoro / 20\" pausa: Walkout + push-up · Shoulder circles (avanti + indietro) · DB front raise (peso leggero) · Inlocate o towel stretch. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Floor Press",
+          "sets": 3,
+          "reps": "3 × 10 / 12",
+          "restSeconds": 0,
+          "notes": "Tempo 3-1-1.",
+          "levels": {
+            "base": "3 × 10. Tieni i piedi piantati a terra, range completo, gomiti a 45° dal corpo.",
+            "advanced": "3 × 12. Pause Press: mantieni 2\" nella posizione più bassa (isometria) prima di spingere."
+          },
+          "group": "Superset A · Spinta orizzontale · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 3,
+          "reps": "3 × 20\" / 35\"",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 20\". Ginocchia piegate, lombari incollati al suolo.",
+            "advanced": "3 × 35\". Gambe tese + braccia estese sopra la testa."
+          },
+          "group": "Superset A · Spinta orizzontale · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Arnold Press",
+          "sets": 3,
+          "reps": "3 × 8/lato alternato / 10 bilaterale",
+          "restSeconds": 0,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "3 × 8/lato alternato. Seduto su sedia, movimento lento e controllato.",
+            "advanced": "3 × 10 bilaterale. Z-Press: seduto a terra con gambe tese davanti. Attiva il core per restare dritto."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Bent-Over Row",
+          "sets": 3,
+          "reps": "3 × 10/lato (unilaterale) / 12 bilaterale + 2\" hold in alto",
+          "restSeconds": 90,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "3 × 10/lato (unilaterale). Mano libera appoggiata alla parete, schiena dritta, gomito alto.",
+            "advanced": "3 × 12 bilaterale + 2\" hold in alto. Entrambe le braccia, busto parallelo al suolo, tira i gomiti verso il soffitto."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Bicep Curl",
+          "sets": 2,
+          "reps": "2 × 10 alternato / Metodo 21s",
+          "restSeconds": 0,
+          "notes": "Tempo 3-0-1.",
+          "levels": {
+            "base": "2 × 10 alternato. Gomito fisso al fianco, non oscillare il busto.",
+            "advanced": "2 × Metodo 21s. 7 reps metà bassa + 7 reps metà alta + 7 reps complete."
+          },
+          "group": "Superset C · Braccia + spalle · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Overhead Tricep Extension",
+          "sets": 2,
+          "reps": "2 × 10 bilaterale seduto / 12/lato unilaterale in piedi",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10 bilaterale seduto. Seduto, gomiti stretti, movimento lento.",
+            "advanced": "2 × 12/lato unilaterale in piedi. Single arm in piedi, addome contratto, non arcuare la schiena."
+          },
+          "group": "Superset C · Braccia + spalle · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Lateral Raise",
+          "sets": 2,
+          "reps": "2 × 12 / 15 + drop set (10 reps in più senza pausa)",
+          "restSeconds": 60,
+          "notes": "2\" hold al top.",
+          "levels": {
+            "base": "2 × 12. Peso leggero, focus sulla contrazione del deltoide laterale.",
+            "advanced": "2 × 15 + drop set (10 reps in più senza pausa). Abbassa il peso a fine serie e completa subito altre 10 reps senza pausa."
+          },
+          "group": "Superset C · Braccia + spalle · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8",
+            "advanced": "8"
+          },
+          "group": "Finisher · AMRAP 5'"
+        },
+        {
+          "name": "DB Floor Press",
+          "sets": 1,
+          "reps": "8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8",
+            "advanced": "8"
+          },
+          "group": "Finisher · AMRAP 5'"
+        },
+        {
+          "name": "DB Arnold Press (alternato)",
+          "sets": 1,
+          "reps": "8",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "8",
+            "advanced": "8"
+          },
+          "group": "Finisher · AMRAP 5'"
+        }
+      ],
+      "guidance": "Spinta + tirata + core. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "B · Forza lower",
+      "week": 1,
+      "day": "Giorno B",
+      "kind": "strength",
+      "duration": "45–55 min",
+      "preparation": "6' · 2 giri, 40\" lavoro / 20\" pausa: Hip circles · Hands-up squat · Hip hinge a corpo libero · Lateral lunge. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Goblet Squat",
+          "sets": 3,
+          "reps": "3 × 10 / 12",
+          "restSeconds": 0,
+          "notes": "Tempo 3-2-1.",
+          "levels": {
+            "base": "3 × 10. Talloni a terra, petto alto, gomiti dentro le ginocchia in basso. Pausa 2\" in basso.",
+            "advanced": "3 × 12. 1.5 rep method: scendi, sali a metà, ridiscendi, poi sali completamente (= 1 rep). Pausa 3\" in basso."
+          },
+          "group": "Superset A · Squat pattern · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Romanian Deadlift",
+          "sets": 3,
+          "reps": "3 × 10 bilaterale / 10 single leg (5/lato)",
+          "restSeconds": 90,
+          "notes": "Tempo 3-1-1.",
+          "levels": {
+            "base": "3 × 10 bilaterale. Leggera flessione del ginocchio, cerniera all'anca, schiena dritta.",
+            "advanced": "3 × 10 single leg (5/lato). Single leg RDL, DB controlaterale alla gamba che lavora."
+          },
+          "group": "Superset A · Squat pattern · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Reverse Lunge",
+          "sets": 3,
+          "reps": "3 × 10/lato / 10/lato + 2\" pausa isometrica in basso",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10/lato. Reverse lunge stabile, ginocchio posteriore sfiora il suolo.",
+            "advanced": "3 × 10/lato + 2\" pausa isometrica in basso. DB in rack position (un DB sul lato che lavora, all'altezza della spalla)."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 3,
+          "reps": "3 × 12 bilaterale / 10/lato unilaterale",
+          "restSeconds": 90,
+          "notes": "Tempo 2-2-1. Schiena appoggiata su divano o panca.",
+          "levels": {
+            "base": "3 × 12 bilaterale. DB sull'anca, core contratto, non iperestendere la schiena in cima.",
+            "advanced": "3 × 10/lato unilaterale. Single leg hip thrust, piede libero a 90° o sollevato. Pausa 2\" in alto."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 3 round · rec. 90\" tra i round"
+        },
+        {
+          "name": "DB Stiff Leg Deadlift",
+          "sets": 2,
+          "reps": "2 × 12 bilaterale / 10/lato unilaterale",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 12 bilaterale.",
+            "advanced": "2 × 10/lato unilaterale."
+          },
+          "group": "Superset C · Catena posteriore + core · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat isometrico",
+          "sets": 2,
+          "reps": "2 × 30\" hold in basso / 40\" hold + 5 pulse in basso",
+          "restSeconds": 0,
+          "notes": "Mantieni la posizione più bassa del goblet squat. Core attivo, non mollare il petto.",
+          "levels": {
+            "base": "2 × 30\" hold in basso.",
+            "advanced": "2 × 40\" hold + 5 pulse in basso."
+          },
+          "group": "Superset C · Catena posteriore + core · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Deadbug con DB",
+          "sets": 2,
+          "reps": "2 × 10 alternato / 12 alternato + 2\" hold",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "2 × 10 alternato. DB sopra il petto a braccia tese, braccio e gamba opposta si estendono lentamente.",
+            "advanced": "2 × 12 alternato + 2\" hold. Rallenta l'eccentrica, mantieni la posizione 2\" prima di tornare."
+          },
+          "group": "Superset C · Catena posteriore + core · 2 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 5'"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 5'"
+        },
+        {
+          "name": "Reverse Lunge alternato",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 5'"
+        }
+      ],
+      "guidance": "Squat, stacco e lavoro unilaterale. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "C · Capacità aerobica",
+      "week": 1,
+      "day": "Giorno C",
+      "kind": "strength",
+      "duration": "40–50 min",
+      "preparation": "8' · 2 giri, 40\" lavoro / 20\" pausa: Marcia + swing braccia · Lateral step touch · Reverse lunge + twist · Half burpee. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "Skip / High knees",
+          "sets": 4,
+          "reps": "4 × 40\" skip + 20\" R / 50\" high knees + 10\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "4 × 40\" skip + 20\" R",
+            "advanced": "4 × 50\" high knees + 10\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Jumping jack / Star jump",
+          "sets": 4,
+          "reps": "4 × 40\" jumping jack + 20\" R / 50\" star jump + 10\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "4 × 40\" jumping jack + 20\" R",
+            "advanced": "4 × 50\" star jump + 10\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Lateral shuffle",
+          "sets": 4,
+          "reps": "4 × 40\" + 20\" R / 50\" + 10\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "4 × 40\" + 20\" R",
+            "advanced": "4 × 50\" + 10\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Step up (sedia) / Jump squat",
+          "sets": 4,
+          "reps": "4 × 40\" step up + 20\" R / 50\" jump squat + 10\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "4 × 40\" step up + 20\" R",
+            "advanced": "4 × 50\" jump squat + 10\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Walkout",
+          "sets": 4,
+          "reps": "4 × 40\" + 20\" R / 50\" + 10\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 5 dell'EMOM.",
+          "levels": {
+            "base": "4 × 40\" + 20\" R",
+            "advanced": "4 × 50\" + 10\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Mountain climbers",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 15,
+          "notes": "",
+          "levels": {
+            "base": "20 · 15\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 15'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 15,
+          "notes": "",
+          "levels": {
+            "base": "10 · 15\" R tra ogni esercizio",
+            "advanced": "10 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 15'"
+        },
+        {
+          "name": "Skip in place",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 15,
+          "notes": "",
+          "levels": {
+            "base": "20 · 15\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 15'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 15,
+          "notes": "",
+          "levels": {
+            "base": "10 · 15\" R tra ogni esercizio",
+            "advanced": "10 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 15'"
+        },
+        {
+          "name": "Jumping jacks",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 15,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "20 · 15\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 15'"
+        }
+      ],
+      "guidance": "Sessione dominante a corpo libero: manubri non necessari. Alternativa outdoor: sostituisci il Blocco A con 20' di corsa continua a ritmo zona 2 e mantieni il Blocco B come finisher."
+    },
+    {
+      "name": "D · Allenamento misto",
+      "week": 1,
+      "day": "Giorno D",
+      "kind": "strength",
+      "duration": "50–60 min",
+      "preparation": "8' · 2 giri, 40\" lavoro / 20\" pausa: Walkout + push-up · Hip hinge + overhead reach · DB deadlift leggero · Arm circles + squat. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Hang Clean to Press",
+          "sets": 1,
+          "reps": "5 (bilaterale o 5/lato alternato)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5 (bilaterale o 5/lato alternato). Parti con i DB davanti alle cosce, spinta esplosiva dai glutei, porta i DB alle spalle (clean), poi spingi sopra la testa (press). Se sei nuovo al movimento, sostituiscilo con il DB Thruster.",
+            "advanced": "5 (bilaterale o 5/lato alternato)"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Single Arm Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5/lato",
+            "advanced": "5/lato"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Renegade Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 30,
+          "notes": "Riposo a fine giro: BASE 30\", AVANZATO nessuno.",
+          "levels": {
+            "base": "5/lato · poi 30\" R a fine giro",
+            "advanced": "5/lato · nessun riposo a fine giro. In plank con un DB per mano, rowing alternato senza ruotare il bacino."
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Swing",
+          "sets": 3,
+          "reps": "3 × 15 / 20",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "3 × 15 reps. Entrambe le mani sul DB, spinta dai glutei, non alzare oltre le spalle.",
+            "advanced": "3 × 20 reps"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Snatch alternato",
+          "sets": 3,
+          "reps": "3 × 5/lato / 8/lato",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "3 × 5/lato. Se sei nuovo al movimento, sostituiscilo con il DB High Pull (porta il DB al mento, gomito alto).",
+            "advanced": "3 × 8/lato"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 3,
+          "reps": "3 × 8 / 12",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "3 × 12"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Thruster",
+          "sets": 3,
+          "reps": "3 × 8 / 12",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "3 × 8",
+            "advanced": "3 × 12"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Man Maker",
+          "sets": 1,
+          "reps": "3",
+          "restSeconds": 0,
+          "notes": "DB Man Maker (= 1 rep): plank con DB → row dx → row sx → push-up → salta in piedi → squat clean → thruster.",
+          "levels": {
+            "base": "5 Renegade Row + 5 DB Thruster al posto dei Man Maker",
+            "advanced": "3 DB Man Maker"
+          },
+          "group": "Finisher · AMRAP 5'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 5'"
+        }
+      ],
+      "guidance": "Circuiti complessi, movimenti tecnici con DB, intensità alta."
+    },
+    {
+      "name": "E · Recupero attivo",
+      "week": 1,
+      "day": "Giorno E",
+      "kind": "strength",
+      "duration": "30–40 min",
+      "preparation": "Nessun riscaldamento specifico: si parte dal Blocco A di mobilità dinamica.",
+      "exercises": [
+        {
+          "name": "World's greatest stretch",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Cat-cow",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip 90/90",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Thoracic rotation",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Shoulder circles + cross-body swing",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip flexor stretch (kneeling lunge)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Piriforme stretch (figura 4)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Chest stretch (mani intrecciate dietro la schiena)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Lat stretch (appoggia un braccio al muro o a una porta)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Hamstring stretch (seduto, gamba tesa)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Child's pose",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        }
+      ],
+      "guidance": "Alternativa: 30–40' di camminata all'aperto, yoga, nuoto leggero o bici.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza upper",
+      "week": 2,
+      "day": "Giorno A",
+      "kind": "strength",
+      "duration": "45–55 min",
+      "preparation": "6' · 2 giri, 40\" lavoro / 20\" pausa: Walkout + push-up · Shoulder circles (avanti + indietro) · DB front raise (peso leggero) · Inlocate o towel stretch. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Floor Press",
+          "sets": 3,
+          "reps": "3 × 12 / 14",
+          "restSeconds": 0,
+          "notes": "Tempo 3-1-1.",
+          "levels": {
+            "base": "3 × 12. Stessa esecuzione della settimana 1. Focus sul controllo dell'eccentrica.",
+            "advanced": "3 × 14. Pause Press con 2\" hold in basso: le ultime 3 reps devono essere faticose."
+          },
+          "group": "Superset A · Spinta orizzontale · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 3,
+          "reps": "3 × 25\" / 40\"",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "3 × 25\". Ginocchia piegate, lombari incollati al suolo.",
+            "advanced": "3 × 40\". Gambe tese + braccia estese sopra la testa."
+          },
+          "group": "Superset A · Spinta orizzontale · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Arnold Press",
+          "sets": 3,
+          "reps": "3 × 10/lato alternato / 12 bilaterale",
+          "restSeconds": 0,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "3 × 10/lato alternato. Seduto su sedia, movimento lento e controllato.",
+            "advanced": "3 × 12 bilaterale. Z-Press a terra con gambe tese."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Bent-Over Row",
+          "sets": 3,
+          "reps": "3 × 12/lato (unilaterale) / 14 bilaterale + 2\" hold in alto",
+          "restSeconds": 75,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "3 × 12/lato (unilaterale). Mano libera al muro, schiena dritta, gomito alto.",
+            "advanced": "3 × 14 bilaterale + 2\" hold in alto. Busto parallelo al suolo, gomiti alti, pausa contratta 2\" in alto."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Bicep Curl",
+          "sets": 3,
+          "reps": "3 × 12 alternato / Metodo 21s",
+          "restSeconds": 0,
+          "notes": "Tempo 3-0-1.",
+          "levels": {
+            "base": "3 × 12 alternato. Gomito fisso al fianco, non oscillare il busto.",
+            "advanced": "3 × Metodo 21s. 7 reps metà bassa + 7 reps metà alta + 7 reps complete."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Overhead Tricep Extension",
+          "sets": 3,
+          "reps": "3 × 12 bilaterale seduto / 14/lato unilaterale in piedi",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 bilaterale seduto. Seduto, gomiti stretti, movimento lento.",
+            "advanced": "3 × 14/lato unilaterale in piedi. Single arm in piedi, addome contratto, non arcuare la schiena."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Lateral Raise",
+          "sets": 3,
+          "reps": "3 × 14 / 18 + drop set (10 reps in più)",
+          "restSeconds": 60,
+          "notes": "2\" hold al top.",
+          "levels": {
+            "base": "3 × 14. Peso leggero, focus sulla contrazione del deltoide laterale.",
+            "advanced": "3 × 18 + drop set (10 reps in più). Abbassa il peso a fine serie e completa subito altre 10 reps senza pausa."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "DB Floor Press",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "DB Arnold Press (alternato)",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        }
+      ],
+      "guidance": "Spinta + tirata + core. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "B · Forza lower",
+      "week": 2,
+      "day": "Giorno B",
+      "kind": "strength",
+      "duration": "45–55 min",
+      "preparation": "6' · 2 giri, 40\" lavoro / 20\" pausa: Hip circles · Hands-up squat · Hip hinge a corpo libero · Lateral lunge. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Goblet Squat",
+          "sets": 3,
+          "reps": "3 × 12 / 14",
+          "restSeconds": 0,
+          "notes": "Tempo 3-2-1.",
+          "levels": {
+            "base": "3 × 12. Pausa 2\" in basso, mantieni la tensione del core.",
+            "advanced": "3 × 14. 1.5 rep method. Pausa 3\" in basso. Le ultime 2 reps devono bruciare."
+          },
+          "group": "Superset A · Squat pattern · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Romanian Deadlift",
+          "sets": 3,
+          "reps": "3 × 12 bilaterale / 12 single leg (6/lato)",
+          "restSeconds": 75,
+          "notes": "Tempo 3-1-1.",
+          "levels": {
+            "base": "3 × 12 bilaterale. Cerniera all'anca, schiena neutra, i DB scivolano lungo le gambe.",
+            "advanced": "3 × 12 single leg (6/lato). Single leg RDL, DB controlaterale, rallenta ulteriormente l'eccentrica."
+          },
+          "group": "Superset A · Squat pattern · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Reverse Lunge",
+          "sets": 3,
+          "reps": "3 × 12/lato / 12/lato + 2\" pausa isometrica in basso",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12/lato. Reverse lunge stabile, ginocchio posteriore sfiora il suolo.",
+            "advanced": "3 × 12/lato + 2\" pausa isometrica in basso. DB in rack position sul lato che lavora."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 3,
+          "reps": "3 × 14 bilaterale / 12/lato unilaterale",
+          "restSeconds": 75,
+          "notes": "Tempo 2-2-1. Schiena appoggiata su divano o panca.",
+          "levels": {
+            "base": "3 × 14 bilaterale. DB sull'anca, core contratto, non iperestendere la schiena in cima.",
+            "advanced": "3 × 12/lato unilaterale. Single leg hip thrust, pausa 2\" in alto, contrazione del gluteo massima."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 3 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Stiff Leg Deadlift",
+          "sets": 3,
+          "reps": "3 × 14 bilaterale / 12/lato unilaterale",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 14 bilaterale.",
+            "advanced": "3 × 12/lato unilaterale."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat isometrico",
+          "sets": 3,
+          "reps": "3 × 35\" hold in basso / 45\" hold + 5 pulse in basso",
+          "restSeconds": 0,
+          "notes": "Mantieni la posizione più bassa del goblet squat. Core attivo, non mollare il petto.",
+          "levels": {
+            "base": "3 × 35\" hold in basso.",
+            "advanced": "3 × 45\" hold + 5 pulse in basso."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Deadbug con DB",
+          "sets": 3,
+          "reps": "3 × 12 alternato / 14 alternato + 2\" hold",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 alternato. DB sopra il petto a braccia tese, braccio e gamba opposta si estendono lentamente.",
+            "advanced": "3 × 14 alternato + 2\" hold. Rallenta l'eccentrica, mantieni la posizione 2\" prima di tornare."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "Reverse Lunge alternato",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 6'"
+        }
+      ],
+      "guidance": "Squat, stacco e lavoro unilaterale. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "C · Capacità aerobica",
+      "week": 2,
+      "day": "Giorno C",
+      "kind": "strength",
+      "duration": "40–50 min",
+      "preparation": "8' · 2 giri, 40\" lavoro / 20\" pausa: Marcia + swing braccia · Lateral step touch · Reverse lunge + twist · Half burpee. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "Skip / High knees",
+          "sets": 4,
+          "reps": "4 × 45\" skip + 15\" R / 55\" high knees + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "4 × 45\" skip + 15\" R",
+            "advanced": "4 × 55\" high knees + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Jumping jack / Star jump",
+          "sets": 4,
+          "reps": "4 × 45\" jumping jack + 15\" R / 55\" star jump + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "4 × 45\" jumping jack + 15\" R",
+            "advanced": "4 × 55\" star jump + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Lateral shuffle",
+          "sets": 4,
+          "reps": "4 × 45\" + 15\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "4 × 45\" + 15\" R",
+            "advanced": "4 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Step up (sedia) / Jump squat",
+          "sets": 4,
+          "reps": "4 × 45\" step up + 15\" R / 55\" jump squat + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "4 × 45\" step up + 15\" R",
+            "advanced": "4 × 55\" jump squat + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Walkout + push-up",
+          "sets": 4,
+          "reps": "4 × 45\" + 15\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 5 dell'EMOM. Da questa settimana il walkout diventa walkout + push-up.",
+          "levels": {
+            "base": "4 × 45\" + 15\" R",
+            "advanced": "4 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Mountain climbers",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 16'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "10 · 10\" R tra ogni esercizio",
+            "advanced": "10 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 16'"
+        },
+        {
+          "name": "Skip in place",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 16'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "10 · 10\" R tra ogni esercizio",
+            "advanced": "10 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 16'"
+        },
+        {
+          "name": "Jumping jacks",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 16'"
+        }
+      ],
+      "guidance": "Sessione dominante a corpo libero: manubri non necessari."
+    },
+    {
+      "name": "D · Allenamento misto",
+      "week": 2,
+      "day": "Giorno D",
+      "kind": "strength",
+      "duration": "50–60 min",
+      "preparation": "8' · 2 giri, 40\" lavoro / 20\" pausa: Walkout + push-up · Hip hinge + overhead reach · DB deadlift leggero · Arm circles + squat. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Hang Clean to Press",
+          "sets": 1,
+          "reps": "5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5. Parti con i DB davanti alle cosce, spinta esplosiva dai glutei, porta i DB alle spalle (clean), poi spingi sopra la testa (press). Se sei nuovo al movimento, sostituiscilo con il DB Thruster.",
+            "advanced": "5"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Single Arm Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5/lato",
+            "advanced": "5/lato"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Renegade Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 20,
+          "notes": "Riposo a fine giro: BASE 20\", AVANZATO nessuno.",
+          "levels": {
+            "base": "5/lato · poi 20\" R a fine giro",
+            "advanced": "5/lato · nessun riposo a fine giro. In plank con un DB per mano, rowing alternato senza ruotare il bacino."
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 20'"
+        },
+        {
+          "name": "DB Swing",
+          "sets": 3,
+          "reps": "3 × 18 / 22",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "3 × 18 reps. Entrambe le mani sul DB, spinta dai glutei, non alzare oltre le spalle.",
+            "advanced": "3 × 22 reps"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Snatch alternato",
+          "sets": 3,
+          "reps": "3 × 6/lato / 10/lato",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "3 × 6/lato. Se sei nuovo al movimento, sostituiscilo con il DB High Pull (porta il DB al mento, gomito alto).",
+            "advanced": "3 × 10/lato"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 3,
+          "reps": "3 × 10 / 14",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "3 × 14"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Thruster",
+          "sets": 3,
+          "reps": "3 × 10 / 14",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "3 × 10",
+            "advanced": "3 × 14"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Man Maker",
+          "sets": 1,
+          "reps": "3",
+          "restSeconds": 0,
+          "notes": "DB Man Maker (= 1 rep): plank con DB → row dx → row sx → push-up → salta in piedi → squat clean → thruster.",
+          "levels": {
+            "base": "5 Renegade Row + 5 DB Thruster al posto dei Man Maker",
+            "advanced": "3 DB Man Maker"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "12",
+            "advanced": "12"
+          },
+          "group": "Finisher · AMRAP 6'"
+        }
+      ],
+      "guidance": "Circuiti complessi con DB."
+    },
+    {
+      "name": "E · Recupero attivo",
+      "week": 2,
+      "day": "Giorno E",
+      "kind": "strength",
+      "duration": "30–40 min",
+      "preparation": "Nessun riscaldamento specifico: si parte dal Blocco A di mobilità dinamica.",
+      "exercises": [
+        {
+          "name": "World's greatest stretch",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Cat-cow",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip 90/90",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Thoracic rotation",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Shoulder circles + cross-body swing",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip flexor stretch (kneeling lunge)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Piriforme stretch (figura 4)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Chest stretch (mani intrecciate dietro la schiena)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Lat stretch (appoggia un braccio al muro o a una porta)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Hamstring stretch (seduto, gamba tesa)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Child's pose",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        }
+      ],
+      "guidance": "Stessa struttura della settimana 1. Usa questa sessione se senti i muscoli affaticati: la progressione del programma richiede recupero di qualità. Alternativa: 30–40' di camminata all'aperto, yoga, nuoto leggero o bici.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza upper",
+      "week": 3,
+      "day": "Giorno A",
+      "kind": "strength",
+      "duration": "50–60 min",
+      "preparation": "6' · 2 giri, 45\" lavoro / 15\" pausa: Walkout + push-up · Shoulder circles (avanti + indietro) · DB front raise (peso leggero) · Inlocate o towel stretch. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Floor Press",
+          "sets": 4,
+          "reps": "4 × 12 / 15",
+          "restSeconds": 0,
+          "notes": "Tempo 4-1-1 (eccentrica più lenta).",
+          "levels": {
+            "base": "4 × 12. Eccentrica 4\", pausa 1\" in basso, spinta esplosiva.",
+            "advanced": "4 × 15. Pause Press con 2\" hold isometrico. Ultime 2 reps al limite."
+          },
+          "group": "Superset A · Spinta orizzontale · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 4,
+          "reps": "4 × 30\" / 45\"",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "4 × 30\". Ginocchia piegate, lombari incollati al suolo.",
+            "advanced": "4 × 45\". Gambe tese, braccia estese, respira senza perdere la posizione."
+          },
+          "group": "Superset A · Spinta orizzontale · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Arnold Press",
+          "sets": 4,
+          "reps": "4 × 10/lato alternato / 12 bilaterale (Z-Press)",
+          "restSeconds": 0,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "4 × 10/lato alternato. Seduto su sedia, movimento lento e controllato.",
+            "advanced": "4 × 12 bilaterale (Z-Press). Z-Press a terra con gambe tese: ogni rep è più impegnativa per il core rispetto alla sedia."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Bent-Over Row",
+          "sets": 4,
+          "reps": "4 × 12/lato (unilaterale) / 15 bilaterale + 3\" hold in alto",
+          "restSeconds": 75,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "4 × 12/lato (unilaterale). Mano libera al muro, schiena dritta, gomito alto.",
+            "advanced": "4 × 15 bilaterale + 3\" hold in alto. Pausa contratta 3\" in alto. Senti la scapola retratta."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Bicep Curl",
+          "sets": 3,
+          "reps": "3 × 12 alternato / Metodo 21s",
+          "restSeconds": 0,
+          "notes": "Tempo 3-0-1.",
+          "levels": {
+            "base": "3 × 12 alternato. Gomito fisso al fianco, non oscillare il busto.",
+            "advanced": "3 × Metodo 21s. 7 reps metà bassa + 7 reps metà alta + 7 reps complete."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Overhead Tricep Extension",
+          "sets": 3,
+          "reps": "3 × 12 bilaterale seduto / 14/lato unilaterale in piedi",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 bilaterale seduto. Seduto, gomiti stretti, movimento lento.",
+            "advanced": "3 × 14/lato unilaterale in piedi. Single arm in piedi, addome contratto, non arcuare la schiena."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Lateral Raise",
+          "sets": 3,
+          "reps": "3 × 14 / 18 + drop set × 2 (2 drop consecutivi senza pausa)",
+          "restSeconds": 60,
+          "notes": "2\" hold al top.",
+          "levels": {
+            "base": "3 × 14. Peso leggero, focus sulla contrazione del deltoide laterale.",
+            "advanced": "3 × 18 + drop set × 2 (2 drop consecutivi senza pausa). 18 reps → abbassa il peso → 10 reps → abbassa ancora → 8 reps. Tutto senza pausa."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        },
+        {
+          "name": "DB Floor Press",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        },
+        {
+          "name": "DB Arnold Press (alternato)",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        }
+      ],
+      "guidance": "Spinta + tirata + core. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "B · Forza lower",
+      "week": 3,
+      "day": "Giorno B",
+      "kind": "strength",
+      "duration": "50–60 min",
+      "preparation": "6' · 2 giri, 45\" lavoro / 15\" pausa: Hip circles · Hands-up squat · Hip hinge a corpo libero · Lateral lunge. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Goblet Squat",
+          "sets": 4,
+          "reps": "4 × 12 / 14",
+          "restSeconds": 0,
+          "notes": "Tempo 3-3-1 (pausa isometrica più lunga).",
+          "levels": {
+            "base": "4 × 12. Pausa 3\" in basso: mantieni la tensione, non «sederti» sul fondo.",
+            "advanced": "4 × 14. 1.5 rep method + pausa 3\" in basso. Alta intensità muscolare."
+          },
+          "group": "Superset A · Squat pattern · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Romanian Deadlift",
+          "sets": 4,
+          "reps": "4 × 12 bilaterale / 12 single leg (6/lato)",
+          "restSeconds": 75,
+          "notes": "Tempo 4-1-1 (eccentrica più lenta).",
+          "levels": {
+            "base": "4 × 12 bilaterale. Eccentrica 4\", senti al massimo lo stretch degli ischiocrurali prima di tornare su.",
+            "advanced": "4 × 12 single leg (6/lato). Single leg RDL con eccentrica 4\". Equilibrio e controllo."
+          },
+          "group": "Superset A · Squat pattern · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Reverse Lunge",
+          "sets": 4,
+          "reps": "4 × 12/lato / 12/lato in rack position",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12/lato. Ginocchio posteriore sfiora il suolo, busto eretto.",
+            "advanced": "4 × 12/lato in rack position. DB in rack position: il carico asimmetrico sfida core e stabilità."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 4,
+          "reps": "4 × 14 bilaterale / 12/lato unilaterale",
+          "restSeconds": 75,
+          "notes": "Tempo 3-2-1 (eccentrica più lenta). Schiena appoggiata su divano o panca.",
+          "levels": {
+            "base": "4 × 14 bilaterale. DB sull'anca, core contratto, non iperestendere la schiena in cima.",
+            "advanced": "4 × 12/lato unilaterale. Single leg, pausa 2\" in alto. Eccentrica 3\" controllata verso il basso."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 4 round · rec. 75\" tra i round"
+        },
+        {
+          "name": "DB Stiff Leg Deadlift",
+          "sets": 3,
+          "reps": "3 × 14 bilaterale / 12/lato unilaterale",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 14 bilaterale.",
+            "advanced": "3 × 12/lato unilaterale."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat isometrico",
+          "sets": 3,
+          "reps": "3 × 40\" hold in basso / 50\" hold + 5 pulse in basso",
+          "restSeconds": 0,
+          "notes": "Mantieni la posizione più bassa del goblet squat. Core attivo, non mollare il petto.",
+          "levels": {
+            "base": "3 × 40\" hold in basso.",
+            "advanced": "3 × 50\" hold + 5 pulse in basso."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Deadbug con DB",
+          "sets": 3,
+          "reps": "3 × 14 alternato / 16 alternato + 2\" hold",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 14 alternato. DB sopra il petto a braccia tese, braccio e gamba opposta si estendono lentamente.",
+            "advanced": "3 × 16 alternato + 2\" hold. Rallenta l'eccentrica, mantieni la posizione 2\" prima di tornare."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        },
+        {
+          "name": "Reverse Lunge alternato",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 7'"
+        }
+      ],
+      "guidance": "Squat, stacco e lavoro unilaterale. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "C · Capacità aerobica",
+      "week": 3,
+      "day": "Giorno C",
+      "kind": "strength",
+      "duration": "45–55 min",
+      "preparation": "8' · 2 giri, 45\" lavoro / 15\" pausa: Marcia + swing braccia · Lateral step touch · Reverse lunge + twist · Half burpee. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "High knees",
+          "sets": 4,
+          "reps": "4 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "4 × 50\" + 10\" R",
+            "advanced": "4 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Star jump / Tuck jump",
+          "sets": 4,
+          "reps": "4 × 50\" star jump + 10\" R / 55\" tuck jump + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "4 × 50\" star jump + 10\" R",
+            "advanced": "4 × 55\" tuck jump + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Lateral shuffle",
+          "sets": 4,
+          "reps": "4 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "4 × 50\" + 10\" R",
+            "advanced": "4 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Jump squat / Jump squat 180°",
+          "sets": 4,
+          "reps": "4 × 50\" jump squat + 10\" R / 55\" jump squat 180° + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "4 × 50\" jump squat + 10\" R",
+            "advanced": "4 × 55\" jump squat 180° + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Walkout + push-up",
+          "sets": 4,
+          "reps": "4 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 5 dell'EMOM.",
+          "levels": {
+            "base": "4 × 50\" + 10\" R",
+            "advanced": "4 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 20' · 4 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Mountain climbers",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 18'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "12 · 10\" R tra ogni esercizio",
+            "advanced": "12 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 18'"
+        },
+        {
+          "name": "Skip in place",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 18'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "12 · 10\" R tra ogni esercizio",
+            "advanced": "12 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 18'"
+        },
+        {
+          "name": "Jumping jacks",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 18'"
+        }
+      ],
+      "guidance": "Sessione dominante a corpo libero: manubri non necessari."
+    },
+    {
+      "name": "D · Allenamento misto",
+      "week": 3,
+      "day": "Giorno D",
+      "kind": "strength",
+      "duration": "55–65 min",
+      "preparation": "8' · 2 giri, 45\" lavoro / 15\" pausa: Walkout + push-up · Hip hinge + overhead reach · DB deadlift leggero · Arm circles + squat. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Hang Clean to Press",
+          "sets": 1,
+          "reps": "5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5. Parti con i DB davanti alle cosce, spinta esplosiva dai glutei, porta i DB alle spalle (clean), poi spingi sopra la testa (press). Se sei nuovo al movimento, sostituiscilo con il DB Thruster.",
+            "advanced": "5"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Single Arm Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5/lato",
+            "advanced": "5/lato"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Renegade Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 20,
+          "notes": "Riposo a fine giro: BASE 20\", AVANZATO nessuno.",
+          "levels": {
+            "base": "5/lato · poi 20\" R a fine giro",
+            "advanced": "5/lato · nessun riposo a fine giro. In plank con un DB per mano, rowing alternato senza ruotare il bacino."
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Swing",
+          "sets": 3,
+          "reps": "3 × 20 / 25",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "3 × 20 reps. Entrambe le mani sul DB, spinta dai glutei, non alzare oltre le spalle.",
+            "advanced": "3 × 25 reps"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Snatch alternato",
+          "sets": 3,
+          "reps": "3 × 7/lato / 10/lato",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "3 × 7/lato. Se sei nuovo al movimento, sostituiscilo con il DB High Pull (porta il DB al mento, gomito alto).",
+            "advanced": "3 × 10/lato"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 3,
+          "reps": "3 × 12 / 15",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 15"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Thruster",
+          "sets": 3,
+          "reps": "3 × 12 / 15",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "3 × 15"
+          },
+          "group": "Blocco B · EMOM 12' · 3 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Man Maker",
+          "sets": 1,
+          "reps": "4",
+          "restSeconds": 0,
+          "notes": "DB Man Maker (= 1 rep): plank con DB → row dx → row sx → push-up → salta in piedi → squat clean → thruster.",
+          "levels": {
+            "base": "6 Renegade Row + 6 DB Thruster al posto dei Man Maker",
+            "advanced": "4 DB Man Maker"
+          },
+          "group": "Finisher · AMRAP 6'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "12",
+            "advanced": "12"
+          },
+          "group": "Finisher · AMRAP 6'"
+        }
+      ],
+      "guidance": "Circuiti complessi con DB."
+    },
+    {
+      "name": "E · Recupero attivo",
+      "week": 3,
+      "day": "Giorno E",
+      "kind": "strength",
+      "duration": "30–40 min",
+      "preparation": "Nessun riscaldamento specifico: si parte dal Blocco A di mobilità dinamica.",
+      "exercises": [
+        {
+          "name": "World's greatest stretch",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Cat-cow",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip 90/90",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Thoracic rotation",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Shoulder circles + cross-body swing",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip flexor stretch (kneeling lunge)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Piriforme stretch (figura 4)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Chest stretch (mani intrecciate dietro la schiena)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Lat stretch",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Hamstring stretch (seduto, gamba tesa)",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        },
+        {
+          "name": "Child's pose",
+          "sets": 1,
+          "reps": "45–60\" per lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45–60\" per lato",
+            "advanced": "45–60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 15–20' · mantieni ogni posizione 45–60\" per lato"
+        }
+      ],
+      "guidance": "La terza settimana è la più impegnativa per volume totale (4 round nei superset): questa sessione è raccomandata, non solo opzionale.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza upper",
+      "week": 4,
+      "day": "Giorno A",
+      "kind": "strength",
+      "duration": "55–65 min",
+      "preparation": "6' · 2 giri, 50\" lavoro / 10\" pausa: Walkout + push-up · Shoulder circles (avanti + indietro) · DB front raise (peso leggero) · Inlocate o towel stretch. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Floor Press",
+          "sets": 4,
+          "reps": "4 × 14 / 16",
+          "restSeconds": 0,
+          "notes": "Tempo 4-2-1 (eccentrica 4\" + pausa isometrica 2\").",
+          "levels": {
+            "base": "4 × 14. Eccentrica 4\", pausa isometrica 2\" in basso, spinta esplosiva verso l'alto.",
+            "advanced": "4 × 16. Pause Press con 3\" hold isometrico. Carica il più possibile mantenendo la tecnica."
+          },
+          "group": "Superset A · Spinta orizzontale · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 4,
+          "reps": "4 × 35\" / 50\"",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 35\". Ginocchia piegate, lombari incollati al suolo.",
+            "advanced": "4 × 50\". Gambe tese, braccia sopra la testa, respira senza perdere la posizione lombare."
+          },
+          "group": "Superset A · Spinta orizzontale · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Arnold Press",
+          "sets": 4,
+          "reps": "4 × 12/lato alternato / 14 bilaterale (Z-Press)",
+          "restSeconds": 0,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "4 × 12/lato alternato. Seduto su sedia, movimento lento e controllato.",
+            "advanced": "4 × 14 bilaterale (Z-Press). Z-Press a terra con gambe tese. Peso più alto rispetto alle settimane precedenti."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Bent-Over Row",
+          "sets": 4,
+          "reps": "4 × 14/lato (unilaterale) / 16 bilaterale + 3\" hold in alto",
+          "restSeconds": 60,
+          "notes": "Tempo 2-1-1.",
+          "levels": {
+            "base": "4 × 14/lato (unilaterale). Esecuzione pulita, schiena neutra in ogni rep.",
+            "advanced": "4 × 16 bilaterale + 3\" hold in alto. Pausa contratta 3\" in alto, massima retrazione scapolare."
+          },
+          "group": "Superset B · Spinta verticale + tirata · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Bicep Curl",
+          "sets": 3,
+          "reps": "3 × 14 alternato / Metodo 21s × 2 (2 serie di 21s consecutive con 20\" R)",
+          "restSeconds": 0,
+          "notes": "Tempo 3-0-1.",
+          "levels": {
+            "base": "3 × 14 alternato. Gomito fisso al fianco, non oscillare il busto.",
+            "advanced": "3 × Metodo 21s × 2 (2 serie di 21s consecutive con 20\" R). 7 reps metà bassa + 7 reps metà alta + 7 reps complete."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "DB Overhead Tricep Extension",
+          "sets": 3,
+          "reps": "3 × 14 bilaterale seduto / 16/lato unilaterale in piedi",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 14 bilaterale seduto. Seduto, gomiti stretti, movimento lento.",
+            "advanced": "3 × 16/lato unilaterale in piedi. Single arm in piedi, addome contratto, non arcuare la schiena."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "DB Lateral Raise",
+          "sets": 3,
+          "reps": "3 × 16 / 20 + drop set × 2",
+          "restSeconds": 45,
+          "notes": "2\" hold al top.",
+          "levels": {
+            "base": "3 × 16. Peso leggero, focus sulla contrazione del deltoide laterale.",
+            "advanced": "3 × 20 + drop set × 2. 20 reps → abbassa il peso → 10 reps → abbassa ancora → 8 reps. Tutto senza pausa."
+          },
+          "group": "Superset C · Braccia + spalle · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "12",
+            "advanced": "12"
+          },
+          "group": "Finisher · AMRAP 8'"
+        },
+        {
+          "name": "DB Floor Press",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "12",
+            "advanced": "12"
+          },
+          "group": "Finisher · AMRAP 8'"
+        },
+        {
+          "name": "DB Arnold Press (alternato)",
+          "sets": 1,
+          "reps": "12",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "12",
+            "advanced": "12"
+          },
+          "group": "Finisher · AMRAP 8'"
+        }
+      ],
+      "guidance": "Spinta + tirata + core. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "B · Forza lower",
+      "week": 4,
+      "day": "Giorno B",
+      "kind": "strength",
+      "duration": "55–65 min",
+      "preparation": "6' · 2 giri, 50\" lavoro / 10\" pausa: Hip circles · Hands-up squat · Hip hinge a corpo libero · Lateral lunge. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Goblet Squat",
+          "sets": 4,
+          "reps": "4 × 14 / 16",
+          "restSeconds": 0,
+          "notes": "Tempo 4-3-1 (eccentrica e pausa più lunghe).",
+          "levels": {
+            "base": "4 × 14. Eccentrica 4\", pausa isometrica 3\" in basso. Senti il carico sui quadricipiti.",
+            "advanced": "4 × 16. 1.5 rep method + pausa 3\" in basso + eccentrica 4\". Intensità massima."
+          },
+          "group": "Superset A · Squat pattern · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Romanian Deadlift",
+          "sets": 4,
+          "reps": "4 × 14 bilaterale / 14 single leg (7/lato)",
+          "restSeconds": 60,
+          "notes": "Tempo 4-1-1.",
+          "levels": {
+            "base": "4 × 14 bilaterale. Eccentrica 4\", schiena neutra, senti al massimo lo stretch degli ischiocrurali.",
+            "advanced": "4 × 14 single leg (7/lato). Single leg RDL: concentrati sul controllo. Nessun rimbalzo alla fine."
+          },
+          "group": "Superset A · Squat pattern · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Reverse Lunge",
+          "sets": 4,
+          "reps": "4 × 14/lato / 14/lato in rack position + 2\" pausa isometrica in basso",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 14/lato. Ginocchio posteriore sfiora il suolo, busto eretto.",
+            "advanced": "4 × 14/lato in rack position + 2\" pausa isometrica in basso. DB in rack position, pausa isometrica 2\" con il ginocchio che sfiora il suolo."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 4,
+          "reps": "4 × 16 bilaterale / 14/lato unilaterale",
+          "restSeconds": 60,
+          "notes": "Tempo 3-3-1 (eccentrica e pausa isometrica più lunghe). Schiena appoggiata su divano o panca.",
+          "levels": {
+            "base": "4 × 16 bilaterale. Eccentrica 3\", pausa 3\" in alto. Massima contrazione del gluteo.",
+            "advanced": "4 × 14/lato unilaterale. Single leg, pausa 3\" in alto. Peso più alto rispetto alle settimane precedenti."
+          },
+          "group": "Superset B · Unilaterale + hip extension · 4 round · rec. 60\" tra i round"
+        },
+        {
+          "name": "DB Stiff Leg Deadlift",
+          "sets": 3,
+          "reps": "3 × 16 bilaterale / 14/lato unilaterale",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 16 bilaterale.",
+            "advanced": "3 × 14/lato unilaterale."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat isometrico",
+          "sets": 3,
+          "reps": "3 × 45\" hold in basso / 60\" hold + 8 pulse in basso",
+          "restSeconds": 0,
+          "notes": "Mantieni la posizione più bassa del goblet squat. Core attivo, non mollare il petto.",
+          "levels": {
+            "base": "3 × 45\" hold in basso.",
+            "advanced": "3 × 60\" hold + 8 pulse in basso."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "Deadbug con DB",
+          "sets": 3,
+          "reps": "3 × 16 alternato / 18 alternato + 2\" hold",
+          "restSeconds": 45,
+          "notes": "",
+          "levels": {
+            "base": "3 × 16 alternato. DB sopra il petto a braccia tese, braccio e gamba opposta si estendono lentamente.",
+            "advanced": "3 × 18 alternato + 2\" hold. Rallenta l'eccentrica, mantieni la posizione 2\" prima di tornare."
+          },
+          "group": "Superset C · Catena posteriore + core · 3 round · rec. 45\" tra i round"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 8'"
+        },
+        {
+          "name": "DB Hip Thrust",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 8'"
+        },
+        {
+          "name": "Reverse Lunge alternato",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Finisher · AMRAP 8'"
+        }
+      ],
+      "guidance": "Squat, stacco e lavoro unilaterale. Nei superset esegui gli esercizi uno dopo l'altro e recupera a fine round."
+    },
+    {
+      "name": "C · Capacità aerobica",
+      "week": 4,
+      "day": "Giorno C",
+      "kind": "strength",
+      "duration": "50–60 min",
+      "preparation": "8' · 2 giri, 50\" lavoro / 10\" pausa: Marcia + swing braccia · Lateral step touch · Reverse lunge + twist · Half burpee. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "High knees",
+          "sets": 5,
+          "reps": "5 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "5 × 50\" + 10\" R",
+            "advanced": "5 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 25' · 5 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Star jump / Tuck jump",
+          "sets": 5,
+          "reps": "5 × 50\" star jump + 10\" R / 55\" tuck jump + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "5 × 50\" star jump + 10\" R",
+            "advanced": "5 × 55\" tuck jump + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 25' · 5 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Lateral shuffle",
+          "sets": 5,
+          "reps": "5 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "5 × 50\" + 10\" R",
+            "advanced": "5 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 25' · 5 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Jump squat / Jump squat 180°",
+          "sets": 5,
+          "reps": "5 × 50\" jump squat + 10\" R / 55\" jump squat 180° + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "5 × 50\" jump squat + 10\" R",
+            "advanced": "5 × 55\" jump squat 180° + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 25' · 5 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Walkout + push-up",
+          "sets": 5,
+          "reps": "5 × 50\" + 10\" R / 55\" + 5\" R",
+          "restSeconds": 0,
+          "notes": "Minuto 5 dell'EMOM.",
+          "levels": {
+            "base": "5 × 50\" + 10\" R",
+            "advanced": "5 × 55\" + 5\" R"
+          },
+          "group": "Blocco A · Aerobic intervals · EMOM 25' · 5 giri × 5 esercizi (uno per minuto) · poi 1' R"
+        },
+        {
+          "name": "Mountain climbers",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 20'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "15",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "15 · 10\" R tra ogni esercizio",
+            "advanced": "15 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 20'"
+        },
+        {
+          "name": "Skip in place",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 20'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "15",
+          "restSeconds": 10,
+          "notes": "",
+          "levels": {
+            "base": "15 · 10\" R tra ogni esercizio",
+            "advanced": "15 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 20'"
+        },
+        {
+          "name": "Jumping jacks",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 10,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "20 · 10\" R tra ogni esercizio",
+            "advanced": "20 · Nessun riposo: flusso continuo"
+          },
+          "group": "Blocco B · Cardio finisher · AMRAP 20'"
+        }
+      ],
+      "guidance": "Sessione dominante a corpo libero: manubri non necessari."
+    },
+    {
+      "name": "D · Allenamento misto",
+      "week": 4,
+      "day": "Giorno D",
+      "kind": "strength",
+      "duration": "60–70 min",
+      "preparation": "8' · 2 giri, 50\" lavoro / 10\" pausa: Walkout + push-up · Hip hinge + overhead reach · DB deadlift leggero · Arm circles + squat. Poi 1' R.",
+      "exercises": [
+        {
+          "name": "DB Hang Clean to Press",
+          "sets": 1,
+          "reps": "5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5. Parti con i DB davanti alle cosce, spinta esplosiva dai glutei, porta i DB alle spalle (clean), poi spingi sopra la testa (press). Se sei nuovo al movimento, sostituiscilo con il DB Thruster.",
+            "advanced": "5"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Goblet Squat",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Single Arm Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5/lato",
+            "advanced": "5/lato"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "Push-up",
+          "sets": 1,
+          "reps": "10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10",
+            "advanced": "10"
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Renegade Row",
+          "sets": 1,
+          "reps": "5/lato",
+          "restSeconds": 15,
+          "notes": "Riposo a fine giro: BASE 15\", AVANZATO nessuno.",
+          "levels": {
+            "base": "5/lato · poi 15\" R a fine giro",
+            "advanced": "5/lato · nessun riposo a fine giro. In plank con un DB per mano, rowing alternato senza ruotare il bacino."
+          },
+          "group": "Blocco A · Complex circuit · AMRAP 24'"
+        },
+        {
+          "name": "DB Swing",
+          "sets": 4,
+          "reps": "4 × 20 / 25",
+          "restSeconds": 0,
+          "notes": "Minuto 1 dell'EMOM.",
+          "levels": {
+            "base": "4 × 20 reps. Entrambe le mani sul DB, spinta dai glutei, non alzare oltre le spalle.",
+            "advanced": "4 × 25 reps"
+          },
+          "group": "Blocco B · EMOM 16' · 4 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Snatch alternato",
+          "sets": 4,
+          "reps": "4 × 8/lato / 12/lato",
+          "restSeconds": 0,
+          "notes": "Minuto 2 dell'EMOM.",
+          "levels": {
+            "base": "4 × 8/lato. Se sei nuovo al movimento, sostituiscilo con il DB High Pull (porta il DB al mento, gomito alto).",
+            "advanced": "4 × 12/lato"
+          },
+          "group": "Blocco B · EMOM 16' · 4 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 4,
+          "reps": "4 × 12 / 15",
+          "restSeconds": 0,
+          "notes": "Minuto 3 dell'EMOM.",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 15"
+          },
+          "group": "Blocco B · EMOM 16' · 4 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Thruster",
+          "sets": 4,
+          "reps": "4 × 12 / 15",
+          "restSeconds": 0,
+          "notes": "Minuto 4 dell'EMOM.",
+          "levels": {
+            "base": "4 × 12",
+            "advanced": "4 × 15"
+          },
+          "group": "Blocco B · EMOM 16' · 4 giri × 4 minuti (un esercizio al minuto)"
+        },
+        {
+          "name": "DB Man Maker",
+          "sets": 1,
+          "reps": "4",
+          "restSeconds": 0,
+          "notes": "DB Man Maker (= 1 rep): plank con DB → row dx → row sx → push-up → salta in piedi → squat clean → thruster.",
+          "levels": {
+            "base": "6 Renegade Row + 6 DB Thruster al posto dei Man Maker",
+            "advanced": "4 DB Man Maker"
+          },
+          "group": "Finisher · AMRAP 7'"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "15",
+          "restSeconds": 0,
+          "notes": "Annota il risultato dell'AMRAP (giri e ripetizioni completati): è il tuo benchmark per il ciclo successivo.",
+          "levels": {
+            "base": "15",
+            "advanced": "15"
+          },
+          "group": "Finisher · AMRAP 7'"
+        }
+      ],
+      "guidance": "Circuiti complessi con DB."
+    },
+    {
+      "name": "E · Recupero attivo",
+      "week": 4,
+      "day": "Giorno E",
+      "kind": "strength",
+      "duration": "30–40 min",
+      "preparation": "Nessun riscaldamento specifico: si parte dal Blocco A di mobilità dinamica.",
+      "exercises": [
+        {
+          "name": "World's greatest stretch",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Cat-cow",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip 90/90",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Thoracic rotation",
+          "sets": 2,
+          "reps": "2 × 5/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 5/lato",
+            "advanced": "2 × 5/lato"
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Shoulder circles + cross-body swing",
+          "sets": 2,
+          "reps": "2 × 60\"",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × 60\"",
+            "advanced": "2 × 60\""
+          },
+          "group": "Blocco A · Mobilità dinamica 15' · 2 giri"
+        },
+        {
+          "name": "Hip flexor stretch (kneeling lunge)",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        },
+        {
+          "name": "Piriforme stretch (figura 4)",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        },
+        {
+          "name": "Chest stretch (mani intrecciate dietro la schiena)",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        },
+        {
+          "name": "Lat stretch",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        },
+        {
+          "name": "Hamstring stretch (seduto, gamba tesa)",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        },
+        {
+          "name": "Child's pose",
+          "sets": 1,
+          "reps": "60\" per lato",
+          "restSeconds": 0,
+          "notes": "Più lungo rispetto alle altre settimane.",
+          "levels": {
+            "base": "60\" per lato",
+            "advanced": "60\" per lato"
+          },
+          "group": "Blocco B · Stretching statico 20' · mantieni ogni posizione 60\" per lato"
+        }
+      ],
+      "guidance": "La settimana 4 è la più intensa del ciclo: il recupero attivo è fortemente consigliato. Approfittane per scaricare bene prima di iniziare il nuovo ciclo.",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,1394 @@
+{
+  "title": "Hyrox Training Program — Block 1",
+  "description": "Settimana 1 di test, poi Foundation, Build e Deload. 4 sessioni obbligatorie (S1, S3, S5, S6) + 2 opzionali (S2, S4), 55–75 minuti.",
+  "intro": "HYROX TRAINING PROGRAM — BLOCK 1 (settimane 1–4) · TEAM ITALFIT | Coach Giorgio\nSettimana 1 di test per stabilire le tue baseline, poi Foundation, Build e Deload. Il blocco si aggiorna ogni 4 settimane.\n\nSTRUTTURA SETTIMANALE\nS1 Forza A (obbligatoria) · S2 Forza B (opzionale) · S3 Corsa A, qualità (obbligatoria) · S4 Corsa B (opzionale) · S5 Allenamento misto (obbligatoria) · S6 Erg session (obbligatoria).\n4 sessioni: S1, S3, S5, S6 · 5 sessioni: S1, S3, S4, S5, S6 · 6 sessioni: tutte.\nOrdine consigliato (6 giorni): Lun S1 · Mar S3 · Mer S2 · Gio S6 · Ven S5 · Sab S4 · Dom riposo.\nMai S1 e S3 in giorni consecutivi. Almeno 1 giorno di recupero dopo la S5.\n\nLIVELLI\nBASE: è la prima volta che segui un programma strutturato Hyrox.\nAVANZATO: hai già completato almeno 1 gara e ti alleni con costanza da 6+ mesi.\nIn dubbio → BASE.\n\nLEGENDA\nRP: Race Pace, passo gara (passo 3 km TT + 10–15 s/km) · Z2: passo conversazionale, 60–70% FCmax · Z3: soglia, 75–80% FCmax · RPE: sforzo percepito da 1 a 10 · TT: Time Trial, test a cronometro · 5RM: massimale su 5 ripetizioni (stabilito in Settimana 1) · BBJ: Burpee Broad Jump · RW: Race Weight, peso gara ufficiale Hyrox.\n\nPERCENTUALI DI CARICO\nLe percentuali di forza sono sul tuo 5RM, il peso con cui completi esattamente 5 ripetizioni pulite nel test della Settimana 1 (Back Squat 5RM in S1, Push Press 5RM in S2). Se hai registrato i test, il CRM mostra accanto i kg.\n\nRITMI DI CORSA (dai test della Settimana 1)\nSpeed: passo del 1 km TT · Interval: passo 3 km + 0–10 s/km · RP (passo gara): passo 3 km + 10–15 s/km · Soglia (Z3): passo 3 km + 20–30 s/km · Z2: passo 3 km + 60–90 s/km.\n\nERG (SkiErg e Row): percentuali sullo split del 500 m TT\n95%: split TT + 3–5\" · 90%: split TT + 6–9\" · 85%: split TT + 10–15\" · 80%: split TT + 20–25\" · 75%: split TT + 30–35\".\nPer il Row, lo split del 2000 m TT è il limite di sostenibilità sui 1000 m.\n\nPESI GARA (RW)\nSled Push: OPEN uomini 152 kg · OPEN donne 102 kg · PRO uomini 202 kg · PRO donne 152 kg\nSled Pull: OPEN uomini 103 kg · OPEN donne 78 kg · PRO uomini 153 kg · PRO donne 103 kg\nSandbag Lunge: OPEN uomini 20 kg · OPEN donne 10 kg · PRO uomini 30 kg · PRO donne 20 kg\nWall Balls: OPEN uomini 6 kg (3 m) · OPEN donne 4 kg (2,7 m) · PRO uomini 9 kg (3 m) · PRO donne 6 kg (2,7 m)\nFarmer's Carry: OPEN uomini 2 × 24 kg · OPEN donne 2 × 16 kg · PRO uomini 2 × 32 kg · PRO donne 2 × 24 kg\n\nLE 8 STAZIONI HYROX IN SEQUENZA (ognuna preceduta da 1 km di corsa)\nSkiErg 1000 m · Sled Push 50 m · Sled Pull 50 m · Burpee Broad Jump 80 m · Row 1000 m · Farmer's Carry 200 m · Sandbag Lunge 100 m · Wall Balls 100 reps\n\nNOTE COACH\nTest Week: non saltare nessun test obbligatorio, sono la base di tutto. Registra i risultati e inviameli via chat entro la domenica della prima settimana.\nPesi RW: nelle sessioni S1 e S5 usa progressivamente i pesi gara. Se il movimento si deteriora, riduci il peso del 10–15% e annota il peso reale usato.\nRunning: registra ogni sessione di Corsa A (distanza, tempo, passo). Userai questi dati per la progressione nel Block 2.\nSostituzione SkiErg/Sled: se non hai accesso a uno dei macchinari, contatta il coach per la variante alternativa.\nDeload (settimana 4): non saltarla. Non è ozio, è dove avviene l'adattamento. Chi salta il deload non progredisce nel Block 2.\nProssimo aggiornamento: Block 2, settimane 5–8.",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Settimana di test",
+      "guidance": "Stabilisci le tue baseline per calibrare pesi, ritmi e intensità dei blocchi successivi. Esegui ogni test con recupero completo: non è una gara contro gli altri, è il tuo punto di partenza. Registra tutto e invia i risultati al coach entro domenica."
+    },
+    {
+      "week": 2,
+      "title": "Foundation",
+      "guidance": "Introduciamo i carichi di lavoro con intensità moderata. Focus sulla qualità del movimento e sulla corretta calibrazione dei pesi."
+    },
+    {
+      "week": 3,
+      "title": "Build",
+      "guidance": "Aumento di volume e/o intensità rispetto alla settimana 2. Ci avviciniamo ai carichi e alle distanze di gara."
+    },
+    {
+      "week": 4,
+      "title": "Deload",
+      "guidance": "Volume ridotto al 60–65% della settimana 3, intensità moderata. Focus sulla qualità del movimento e sul recupero attivo: è la settimana più importante del blocco, l'adattamento avviene qui."
+    }
+  ],
+  "loadBasis": {
+    "rm": 5,
+    "factor": 1
+  },
+  "sessions": [
+    {
+      "name": "S1 · Test Forza A — Gambe & Hyrox Movements",
+      "week": 1,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60–70 min",
+      "preparation": "15 min: 5 min cardio leggero (row o bike) · Hip 90/90 mobility 10 reps per lato · Goblet Squat 2 × 10 leggero · Hip Thrust a corpo libero 2 × 15 · Dead Bug 2 × 8 per lato · 3 serie di Back Squat progressivo: × 10 (bilanciere vuoto), × 5 (medio), × 3 (80% stimato)",
+      "exercises": [
+        {
+          "name": "Back Squat — test 5RM",
+          "sets": 1,
+          "reps": "5RM",
+          "restSeconds": 180,
+          "notes": "Protocollo: serie 1 × 5 al 70% stimato, 3 min di riposo · serie 2 × 5 all'80% stimato, 3 min · serie 3 × 5 al 90% stimato, 3 min · serie 4 (se necessario) × 5 nuovo tentativo, 4 min. Annota il peso raggiunto: è il tuo 5RM.",
+          "levels": {
+            "base": "Trova il peso massimo con cui completi esattamente 5 ripetizioni pulite",
+            "advanced": "Trova il peso massimo con cui completi esattamente 5 ripetizioni pulite"
+          },
+          "lift": {
+            "name": "Back Squat"
+          },
+          "test": {
+            "rm": 5
+          }
+        },
+        {
+          "name": "Wall Balls — max reps in 3 min",
+          "sets": 1,
+          "reps": "Max reps 3'",
+          "restSeconds": 180,
+          "notes": "Peso RW: 6 kg uomini / 4 kg donne (OPEN) · 9 kg uomini / 6 kg donne (PRO). Bersaglio a 3 m (uomini) / 2,7 m (donne). Esecuzione continua: puoi fermarti ma il tempo scorre. 3 min di riposo dopo il test. Annota il numero di ripetizioni.",
+          "levels": {
+            "base": "Più wall balls possibili in 3 minuti @ RW",
+            "advanced": "Più wall balls possibili in 3 minuti @ RW"
+          }
+        },
+        {
+          "name": "Sandbag Lunge 50 m — for time",
+          "sets": 1,
+          "reps": "50 m",
+          "restSeconds": 180,
+          "notes": "Peso RW: 20 kg uomini / 10 kg donne (OPEN) · 30 / 20 kg (PRO). Partenza da fermo, sacco sulla spalla o sulle clavicole; ogni passo conta. 3 min di riposo dopo il test. Annota il tempo.",
+          "levels": {
+            "base": "50 m di affondi alternati con sandbag @ RW, a cronometro",
+            "advanced": "50 m di affondi alternati con sandbag @ RW, a cronometro"
+          }
+        }
+      ],
+      "cooldown": "7 min: hip flexor stretch 60\" per lato · pigeon pose 60\" per lato · quad stretch 45\" per lato",
+      "guidance": "Tre test con recupero completo. Il 5RM del Back Squat è la base delle percentuali di forza delle gambe nei blocchi successivi."
+    },
+    {
+      "name": "S2 · Test Forza B — Upper Body & Core",
+      "week": 1,
+      "day": "Mercoledì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "12 min: band pull-apart 2 × 20 · wall angels 2 × 12 · shoulder CARs 2 × 5 per lato · push-up 2 × 10 · 3 serie progressive di Push Press",
+      "exercises": [
+        {
+          "name": "Push Press — test 5RM",
+          "sets": 1,
+          "reps": "5RM",
+          "restSeconds": 180,
+          "notes": "Stesso protocollo del Back Squat: serie da 5 al 70%, 80%, 90% stimato con 3 min di riposo, eventuale quarto tentativo con 4 min. Annota il peso raggiunto: è il tuo 5RM.",
+          "levels": {
+            "base": "Trova il peso massimo con cui completi esattamente 5 ripetizioni pulite",
+            "advanced": "Trova il peso massimo con cui completi esattamente 5 ripetizioni pulite"
+          },
+          "lift": {
+            "name": "Push Press"
+          },
+          "test": {
+            "rm": 5
+          }
+        },
+        {
+          "name": "Max Pull-Up / Inverted Row",
+          "sets": 1,
+          "reps": "Max reps",
+          "restSeconds": 0,
+          "notes": "Se hai la sbarra: max pull-up strict (presa prona, mento sopra la sbarra). Se non hai la sbarra: max Inverted Row in 60 secondi (angolo 45° o meno). Nessuna pausa durante l'esecuzione. Annota il numero di ripetizioni.",
+          "levels": {
+            "base": "Un solo set massimale: pull-up strict oppure Inverted Row in 60\"",
+            "advanced": "Un solo set massimale: pull-up strict oppure Inverted Row in 60\""
+          }
+        },
+        {
+          "name": "Farmer's Carry 100 m — for time",
+          "sets": 1,
+          "reps": "100 m",
+          "restSeconds": 0,
+          "notes": "Peso RW: 2 × 24 kg uomini / 2 × 16 kg donne (OPEN) · 2 × 32 / 2 × 24 kg (PRO). Andata e ritorno su 50 m (o 4 × 25 m). Puoi posare i manubri ma il tempo scorre. Annota il tempo.",
+          "levels": {
+            "base": "100 m di farmer's carry @ RW, a cronometro",
+            "advanced": "100 m di farmer's carry @ RW, a cronometro"
+          }
+        },
+        {
+          "name": "Plank — max hold",
+          "sets": 1,
+          "reps": "Max hold",
+          "restSeconds": 0,
+          "notes": "Posizione standard (avambracci o mani). Stop quando perdi la posizione. Annota i secondi.",
+          "levels": {
+            "base": "Tieni il plank il più a lungo possibile con la schiena dritta",
+            "advanced": "Tieni il plank il più a lungo possibile con la schiena dritta"
+          }
+        }
+      ],
+      "cooldown": "5 min: chest stretch, lat stretch, neck mobility",
+      "guidance": "Sessione opzionale, ma il Push Press 5RM serve per calcolare i carichi della Forza B (e lo Strict Press del Block 2).",
+      "optional": true
+    },
+    {
+      "name": "S3 · Test Corsa A — Running Benchmarks",
+      "week": 1,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "60–70 min",
+      "preparation": "15 min: 8 min jogging facile (Z2) · running drills (A-skip, B-skip, high knees, butt kicks) 2 × 20 m ciascuno · 2 × 100 m progressivi (da Z2 a Z3)",
+      "exercises": [
+        {
+          "name": "1 km Time Trial",
+          "sets": 1,
+          "reps": "1 km",
+          "restSeconds": 480,
+          "notes": "Misura con GPS o su pista. Recupero 8–10 min di jogging leggero prima del 3 km. Annota il tempo e calcola il passo (min/km): è il tuo passo Speed.",
+          "levels": {
+            "base": "1 km a sforzo massimale da subito, senza risparmiarti",
+            "advanced": "1 km a sforzo massimale da subito, senza risparmiarti"
+          }
+        },
+        {
+          "name": "3 km Time Trial",
+          "sets": 1,
+          "reps": "3 km",
+          "restSeconds": 0,
+          "notes": "Annota tempo e passo medio. Dal passo del 3 km: Interval + 0–10 s/km · RP + 10–15 s/km · Soglia (Z3) + 20–30 s/km · Z2 + 60–90 s/km.",
+          "levels": {
+            "base": "3 km al massimo ritmo possibile senza cedimento: sforzo elevato ma sostenuto, non uno sprint",
+            "advanced": "3 km al massimo ritmo possibile senza cedimento: sforzo elevato ma sostenuto, non uno sprint"
+          }
+        }
+      ],
+      "cooldown": "10 min: 5 min jogging facile · stretching polpacci, bandelletta ileotibiale, flessori dell'anca",
+      "guidance": "Dai due time trial ricavi tutti i ritmi di corsa del programma (vedi l'introduzione)."
+    },
+    {
+      "name": "S4 · Corsa B — Easy Run",
+      "week": 1,
+      "day": "Sabato",
+      "kind": "run",
+      "duration": "55–60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Corsa continua Z2",
+          "sets": 1,
+          "reps": "35–40 min",
+          "restSeconds": 0,
+          "notes": "Dovresti riuscire a parlare senza affanno per tutta la durata. Nota il passo al quale ti trovi naturalmente in Z2: servirà come riferimento per le prossime S4. Annota il passo medio Z2.",
+          "levels": {
+            "base": "35–40 min di corsa continua a passo conversazionale",
+            "advanced": "35–40 min di corsa continua a passo conversazionale"
+          }
+        }
+      ],
+      "guidance": "Nessun test specifico: usa questa corsa per stabilire il tuo passo Z2 naturale.",
+      "optional": true
+    },
+    {
+      "name": "S5 · Test Allenamento Misto — Hyrox Specific",
+      "week": 1,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "12 min: 500 m Row leggero + 500 m SkiErg leggero · mobilità di anche e spalle · 5 BBJ tecnici di pratica",
+      "exercises": [
+        {
+          "name": "Burpee Broad Jump 40 m — for time",
+          "sets": 1,
+          "reps": "40 m",
+          "restSeconds": 240,
+          "notes": "Partenza da fermo; ogni salto deve avanzare il più possibile. Recupero 4 min. Annota il tempo.",
+          "levels": {
+            "base": "40 m di BBJ a cronometro, massima esplosività",
+            "advanced": "40 m di BBJ a cronometro, massima esplosività"
+          }
+        },
+        {
+          "name": "Sled Push 25 m + Sled Pull 25 m — for time",
+          "sets": 1,
+          "reps": "25 + 25 m",
+          "restSeconds": 360,
+          "notes": "Consecutivi senza pausa (prima push, poi pull). Se non hai lo sled: 50 m Farmer's Carry + 20 Wall Balls for time. Recupero 6 min. Annota il tempo combinato.",
+          "levels": {
+            "base": "Sled Push 25 m e subito Sled Pull 25 m @ RW, a cronometro",
+            "advanced": "Sled Push 25 m e subito Sled Pull 25 m @ RW, a cronometro"
+          }
+        },
+        {
+          "name": "Mini Simulation — for time",
+          "sets": 1,
+          "reps": "2 km",
+          "restSeconds": 0,
+          "notes": "Sforzo elevato ma controllato: simula il ritmo gara. Annota il tempo totale e gli split parziali.",
+          "levels": {
+            "base": "500 m Run + 500 m SkiErg + 500 m Run + 500 m Row, senza pausa tra le stazioni",
+            "advanced": "500 m Run + 500 m SkiErg + 500 m Run + 500 m Row, senza pausa tra le stazioni"
+          }
+        }
+      ],
+      "cooldown": "8 min: stretching globale"
+    },
+    {
+      "name": "S6 · Test Erg Session — SkiErg & Row Benchmarks",
+      "week": 1,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "12 min: 500 m Row + 500 m SkiErg al 60% · mobilità spalle e hip hinge drills · 2 × 10 trazioni esplosive sull'erg al 70%",
+      "exercises": [
+        {
+          "name": "SkiErg 500 m — for time",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 360,
+          "notes": "Partenza esplosiva, mantieni la trazione. Recupero 6 min completi. Annota tempo e split medio (sec/500 m): è il riferimento delle percentuali erg.",
+          "levels": {
+            "base": "500 m di SkiErg a sforzo massimale",
+            "advanced": "500 m di SkiErg a sforzo massimale"
+          }
+        },
+        {
+          "name": "Row 500 m — for time",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 360,
+          "notes": "Drive potente con le gambe, non solo le braccia. Recupero 6 min completi. Annota tempo e split medio (sec/500 m).",
+          "levels": {
+            "base": "500 m di Row a sforzo massimale",
+            "advanced": "500 m di Row a sforzo massimale"
+          }
+        },
+        {
+          "name": "Row 2000 m — for time",
+          "sets": 1,
+          "reps": "2000 m",
+          "restSeconds": 480,
+          "notes": "Recupero 8 min. Annota tempo totale e split medio: è il limite di sostenibilità sui 1000 m.",
+          "levels": {
+            "base": "2000 m di Row a sforzo elevato e sostenuto, split il più costante possibile",
+            "advanced": "2000 m di Row a sforzo elevato e sostenuto, split il più costante possibile"
+          }
+        }
+      ],
+      "cooldown": "8 min: 300 m Row leggero · stretching spalle, dorsali, flessori dell'anca",
+      "guidance": "Percentuali erg sullo split del 500 m TT: 95% = split + 3–5\" · 90% = + 6–9\" · 85% = + 10–15\" · 80% = + 20–25\" · 75% = + 30–35\"."
+    },
+    {
+      "name": "S1 · Forza A — Gambe & Hyrox Movements",
+      "week": 2,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "65–75 min",
+      "preparation": "12 min, come in Settimana 1: 5 min cardio leggero (row o bike) · Hip 90/90 mobility 10 reps per lato · Goblet Squat 2 × 10 leggero · Hip Thrust a corpo libero 2 × 15 · Dead Bug 2 × 8 per lato · 3 serie di Back Squat progressivo: × 10 (bilanciere vuoto), × 5 (medio), × 3 (80% stimato)",
+      "exercises": [
+        {
+          "name": "Back Squat",
+          "sets": 4,
+          "reps": "4 × 6",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 72% 5RM",
+            "advanced": "4 × 6 @ 72% 5RM"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Romanian Deadlift",
+          "sets": 4,
+          "reps": "4 × 10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 10 moderato (RPE 7)",
+            "advanced": "4 × 10 moderato (RPE 7)"
+          }
+        },
+        {
+          "name": "Goblet Squat pausa 3\"",
+          "sets": 3,
+          "reps": "3 × 8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 a RPE 7, pausa 3\" in basso",
+            "advanced": "3 × 8 a RPE 7, pausa 3\" in basso"
+          }
+        },
+        {
+          "name": "Nordic Curl eccentrico",
+          "sets": 3,
+          "reps": "3 × 5",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 5 controllato (4\" di negativa)",
+            "advanced": "3 × 5 controllato (4\" di negativa)"
+          }
+        },
+        {
+          "name": "Box Step-Up + KB",
+          "sets": 3,
+          "reps": "3 × 12/lato",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 per lato a RPE 6–7",
+            "advanced": "3 × 12 per lato a RPE 6–7"
+          }
+        },
+        {
+          "name": "Sandbag Lunge",
+          "sets": 1,
+          "reps": "20 m @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "20 m @ RW",
+            "advanced": "30 m @ RW"
+          },
+          "group": "Conditioning · AMRAP 12 min (15 min)"
+        },
+        {
+          "name": "Wall Balls",
+          "sets": 1,
+          "reps": "10 reps @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 reps @ RW",
+            "advanced": "15 reps @ RW"
+          },
+          "group": "Conditioning · AMRAP 12 min (15 min)"
+        },
+        {
+          "name": "Burpee Broad Jump",
+          "sets": 1,
+          "reps": "10 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 m",
+            "advanced": "15 m"
+          },
+          "group": "Conditioning · AMRAP 12 min (15 min)"
+        }
+      ],
+      "cooldown": "5 min"
+    },
+    {
+      "name": "S2 · Forza B — Upper Body & Core",
+      "week": 2,
+      "day": "Mercoledì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "10 min",
+      "exercises": [
+        {
+          "name": "Push Press",
+          "sets": 4,
+          "reps": "4 × 6",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 @ 72% 5RM",
+            "advanced": "4 × 6 @ 72% 5RM"
+          },
+          "lift": {
+            "name": "Push Press"
+          }
+        },
+        {
+          "name": "Dumbbell Row",
+          "sets": 3,
+          "reps": "3 × 12/lato",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 per lato a RPE 7",
+            "advanced": "3 × 12 per lato a RPE 7"
+          }
+        },
+        {
+          "name": "Dumbbell Bench Press",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 a RPE 6–7",
+            "advanced": "3 × 12 a RPE 6–7"
+          }
+        },
+        {
+          "name": "Lat Pulldown / Chin-up",
+          "sets": 3,
+          "reps": "3 × 10",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 a RPE 7",
+            "advanced": "3 × 10 a RPE 7"
+          }
+        },
+        {
+          "name": "Ab Wheel",
+          "sets": 3,
+          "reps": "3 × 8",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 controllato",
+            "advanced": "3 × 8 controllato"
+          }
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 3,
+          "reps": "3 × 30\"",
+          "restSeconds": 45,
+          "notes": "",
+          "levels": {
+            "base": "3 × 30\"",
+            "advanced": "3 × 30\""
+          }
+        },
+        {
+          "name": "SkiErg",
+          "sets": 1,
+          "reps": "250 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "250 m",
+            "advanced": "300 m"
+          },
+          "group": "Conditioning · 4 round · riposo 45\" (BASE) / 30\" (AVANZATO)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "8 reps",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "12 reps"
+          },
+          "group": "Conditioning · 4 round · riposo 45\" (BASE) / 30\" (AVANZATO)"
+        }
+      ],
+      "cooldown": "5 min",
+      "optional": true
+    },
+    {
+      "name": "S3 · Corsa A — Interval Training",
+      "week": 2,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "65 min",
+      "preparation": "15 min: 8 min jogging (Z2) · running drills (A-skip, B-skip, high knees, butt kicks) · 2 × 100 m progressivi",
+      "exercises": [
+        {
+          "name": "Ripetute 1000 m",
+          "sets": 5,
+          "reps": "5 × 1000 m",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "5 × 1000 m @ passo Interval (dal 3 km TT), recupero 90\" di jogging leggero",
+            "advanced": "6 × 1000 m @ RP − 5 s/km, recupero 75\""
+          }
+        }
+      ],
+      "cooldown": "10 min: 5 min jogging facile · stretching gambe"
+    },
+    {
+      "name": "S4 · Corsa B — Easy Run",
+      "week": 2,
+      "day": "Sabato",
+      "kind": "run",
+      "duration": "55–60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Corsa Z2",
+          "sets": 1,
+          "reps": "30 min",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "30 min Z2 al passo Z2 naturale (dalla Settimana 1)",
+            "advanced": "35 min Z2 al passo Z2 naturale"
+          }
+        },
+        {
+          "name": "Strides",
+          "sets": 4,
+          "reps": "4 × 80 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 80 m",
+            "advanced": "4 × 100 m"
+          }
+        }
+      ],
+      "optional": true
+    },
+    {
+      "name": "S5 · Allenamento Misto",
+      "week": 2,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "12 min",
+      "exercises": [
+        {
+          "name": "Run",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "500 m",
+            "advanced": "500 m"
+          },
+          "group": "Blocco 1 · 3 round · recupero 2' tra i round"
+        },
+        {
+          "name": "SkiErg",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "500 m",
+            "advanced": "500 m"
+          },
+          "group": "Blocco 1 · 3 round · recupero 2' tra i round"
+        },
+        {
+          "name": "Run",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "500 m",
+            "advanced": "500 m"
+          },
+          "group": "Blocco 2 · 3 round · recupero 2' tra i round"
+        },
+        {
+          "name": "Row",
+          "sets": 1,
+          "reps": "500 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "500 m",
+            "advanced": "500 m"
+          },
+          "group": "Blocco 2 · 3 round · recupero 2' tra i round"
+        },
+        {
+          "name": "Sled Push",
+          "sets": 1,
+          "reps": "50 m @ RW",
+          "restSeconds": 0,
+          "notes": "Se non hai lo sled: sostituisci lo Sled Push con 15 Wall Balls e lo Sled Pull con 50 m di Farmer's Carry.",
+          "levels": {
+            "base": "50 m Sled Push @ RW",
+            "advanced": "50 m Sled Push @ RW"
+          },
+          "group": "Finisher · 3 round · rest 2' (BASE) / 90\" (AVANZATO)"
+        },
+        {
+          "name": "Farmer's Carry / Sled Pull",
+          "sets": 1,
+          "reps": "50 m @ RW",
+          "restSeconds": 0,
+          "notes": "Se non hai lo sled: sostituisci lo Sled Push con 15 Wall Balls e lo Sled Pull con 50 m di Farmer's Carry.",
+          "levels": {
+            "base": "50 m Farmer's Carry @ RW",
+            "advanced": "50 m Sled Pull @ RW"
+          },
+          "group": "Finisher · 3 round · rest 2' (BASE) / 90\" (AVANZATO)"
+        },
+        {
+          "name": "Wall Balls / Sandbag Lunge",
+          "sets": 1,
+          "reps": "@ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 Wall Balls @ RW",
+            "advanced": "20 m Sandbag Lunge @ RW"
+          },
+          "group": "Finisher · 3 round · rest 2' (BASE) / 90\" (AVANZATO)"
+        }
+      ],
+      "cooldown": "7 min"
+    },
+    {
+      "name": "S6 · Erg Session",
+      "week": 2,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "12 min: 400 m Row + 400 m SkiErg leggero · mobilità spalle e anche · 2 × 10 trazioni esplosive al 60%",
+      "exercises": [
+        {
+          "name": "SkiErg 500 m",
+          "sets": 4,
+          "reps": "4 × 500 m",
+          "restSeconds": 90,
+          "notes": "Intensità di riferimento: lo split del 500 m TT della Settimana 1. 80% ≈ split TT + 20–25\" · 83% ≈ split TT + 12–18\".",
+          "levels": {
+            "base": "4 × 500 m SkiErg @ 80%, recupero 90\"",
+            "advanced": "5 × 500 m SkiErg @ 83%, recupero 75\""
+          }
+        },
+        {
+          "name": "Row 500 m",
+          "sets": 4,
+          "reps": "4 × 500 m",
+          "restSeconds": 90,
+          "notes": "Intensità di riferimento: lo split del 500 m TT della Settimana 1. 80% ≈ split TT + 20–25\" · 83% ≈ split TT + 12–18\".",
+          "levels": {
+            "base": "4 × 500 m Row @ 80%, recupero 90\"",
+            "advanced": "5 × 500 m Row @ 83%, recupero 75\""
+          }
+        },
+        {
+          "name": "Finisher SkiErg + Row",
+          "sets": 3,
+          "reps": "3 × (200 + 200 m)",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × (200 m SkiErg + 200 m Row), 90\" tra i round",
+            "advanced": "3 × (300 m SkiErg + 300 m Row), 75\" tra i round"
+          }
+        }
+      ],
+      "cooldown": "8 min",
+      "guidance": "Intensità di riferimento: lo split del 500 m TT della Settimana 1. 80% ≈ split TT + 20–25\" · 83% ≈ split TT + 12–18\"."
+    },
+    {
+      "name": "S1 · Forza A — Gambe & Hyrox Movements",
+      "week": 3,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "12 min",
+      "exercises": [
+        {
+          "name": "Back Squat",
+          "sets": 5,
+          "reps": "5 × 5",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 77% 5RM",
+            "advanced": "5 × 5 @ 77% 5RM"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Romanian Deadlift",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 8 a RPE 8",
+            "advanced": "4 × 8 a RPE 8"
+          }
+        },
+        {
+          "name": "Goblet Squat pausa 3\"",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 8 a RPE 8, pausa 3\" in basso",
+            "advanced": "4 × 8 a RPE 8, pausa 3\" in basso"
+          }
+        },
+        {
+          "name": "Nordic Curl eccentrico",
+          "sets": 3,
+          "reps": "3 × 6",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 6 con 4\" di negativa",
+            "advanced": "3 × 6 con 4\" di negativa"
+          }
+        },
+        {
+          "name": "Farmer's Walk",
+          "sets": 4,
+          "reps": "4 × 30 m",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 30 m @ RW",
+            "advanced": "4 × 30 m @ RW"
+          }
+        },
+        {
+          "name": "Box Step-Up + KB",
+          "sets": 4,
+          "reps": "4 × 12/lato",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "4 × 12 per lato a RPE 7–8",
+            "advanced": "4 × 12 per lato a RPE 7–8"
+          }
+        },
+        {
+          "name": "Sandbag Lunge",
+          "sets": 1,
+          "reps": "25 m @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "25 m @ RW",
+            "advanced": "40 m @ RW"
+          },
+          "group": "Conditioning · AMRAP 14 min (15 min)"
+        },
+        {
+          "name": "Wall Balls",
+          "sets": 1,
+          "reps": "12 reps @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "12 reps @ RW",
+            "advanced": "20 reps @ RW"
+          },
+          "group": "Conditioning · AMRAP 14 min (15 min)"
+        },
+        {
+          "name": "Burpee Broad Jump",
+          "sets": 1,
+          "reps": "12 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "12 m",
+            "advanced": "20 m"
+          },
+          "group": "Conditioning · AMRAP 14 min (15 min)"
+        }
+      ]
+    },
+    {
+      "name": "S2 · Forza B — Upper Body & Core",
+      "week": 3,
+      "day": "Mercoledì",
+      "kind": "strength",
+      "duration": "62 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Push Press",
+          "sets": 5,
+          "reps": "5 × 5",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "5 × 5 @ 77% 5RM",
+            "advanced": "5 × 5 @ 77% 5RM"
+          },
+          "lift": {
+            "name": "Push Press"
+          }
+        },
+        {
+          "name": "Dumbbell Row",
+          "sets": 4,
+          "reps": "4 × 10/lato",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "4 × 10 per lato a RPE 8",
+            "advanced": "4 × 10 per lato a RPE 8"
+          }
+        },
+        {
+          "name": "Dumbbell Bench Press",
+          "sets": 4,
+          "reps": "4 × 10",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "4 × 10 a RPE 7–8",
+            "advanced": "4 × 10 a RPE 7–8"
+          }
+        },
+        {
+          "name": "Lat Pulldown / Chin-up",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 75,
+          "notes": "",
+          "levels": {
+            "base": "4 × 8 a RPE 8",
+            "advanced": "4 × 8 a RPE 8"
+          }
+        },
+        {
+          "name": "Ab Wheel",
+          "sets": 3,
+          "reps": "3 × 10",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 controllato",
+            "advanced": "3 × 10 controllato"
+          }
+        },
+        {
+          "name": "Russian Twist",
+          "sets": 3,
+          "reps": "3 × 24",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 24 con peso",
+            "advanced": "3 × 24 con peso"
+          }
+        },
+        {
+          "name": "Hollow Hold",
+          "sets": 3,
+          "reps": "3 × 40\"",
+          "restSeconds": 45,
+          "notes": "",
+          "levels": {
+            "base": "3 × 40\"",
+            "advanced": "3 × 40\""
+          }
+        },
+        {
+          "name": "SkiErg",
+          "sets": 1,
+          "reps": "250 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "250 m",
+            "advanced": "300 m"
+          },
+          "group": "Conditioning (12 min) · 5 round · riposo 30\" (BASE) / 20\" (AVANZATO)"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "10 reps",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 reps",
+            "advanced": "12 reps"
+          },
+          "group": "Conditioning (12 min) · 5 round · riposo 30\" (BASE) / 20\" (AVANZATO)"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "name": "S3 · Corsa A — Interval Training",
+      "week": 3,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "65–70 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Opzione A",
+          "sets": 6,
+          "reps": "6 × 1000 m",
+          "restSeconds": 75,
+          "notes": "Scegli l'Opzione A se la corsa è il tuo punto debole.",
+          "levels": {
+            "base": "6 × 1000 m @ RP, recupero 75\"",
+            "advanced": "4 × 2000 m @ RP + 10 s/km, recupero 2'"
+          }
+        },
+        {
+          "name": "Opzione B (alternativa)",
+          "sets": 5,
+          "reps": "5 × 1200 m",
+          "restSeconds": 90,
+          "notes": "Alternativa all'Opzione A, per variare lo stimolo.",
+          "levels": {
+            "base": "5 × 1200 m @ RP + 5 s/km, recupero 90\"",
+            "advanced": "3 × 3000 m @ Z3, recupero 3'"
+          }
+        }
+      ],
+      "guidance": "Esegui una sola opzione: A se la corsa è il punto debole, B per variare lo stimolo."
+    },
+    {
+      "name": "S4 · Corsa B — Easy Run",
+      "week": 3,
+      "day": "Sabato",
+      "kind": "run",
+      "duration": "60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Corsa Z2",
+          "sets": 1,
+          "reps": "35 min",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "35 min Z2",
+            "advanced": "40 min Z2"
+          }
+        },
+        {
+          "name": "Strides",
+          "sets": 4,
+          "reps": "4 × 100 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "4 × 100 m",
+            "advanced": "6 × 100 m"
+          }
+        }
+      ],
+      "optional": true
+    },
+    {
+      "name": "S5 · Allenamento Misto — Simulazione parziale Hyrox",
+      "week": 3,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "12 min",
+      "exercises": [
+        {
+          "name": "Stazione 1 · Run + SkiErg",
+          "sets": 1,
+          "reps": "Run + 1000 m SkiErg",
+          "restSeconds": 180,
+          "notes": "Tutti i pesi @ RW. Registra il tempo di ogni stazione separatamente.",
+          "levels": {
+            "base": "500 m Run + 1000 m SkiErg",
+            "advanced": "1000 m Run + 1000 m SkiErg"
+          },
+          "group": "Half Hyrox Simulation · al passo gara · recupero 3' (BASE) / 2' (AVANZATO) tra le stazioni"
+        },
+        {
+          "name": "Stazione 2 · Run + Sled Push",
+          "sets": 1,
+          "reps": "Run + Sled Push",
+          "restSeconds": 180,
+          "notes": "Tutti i pesi @ RW. Registra il tempo di ogni stazione separatamente.",
+          "levels": {
+            "base": "500 m Run + 25 m Sled Push",
+            "advanced": "1000 m Run + 50 m Sled Push"
+          },
+          "group": "Half Hyrox Simulation · al passo gara · recupero 3' (BASE) / 2' (AVANZATO) tra le stazioni"
+        },
+        {
+          "name": "Stazione 3 · Run + Sled Pull",
+          "sets": 1,
+          "reps": "Run + Sled Pull",
+          "restSeconds": 180,
+          "notes": "Tutti i pesi @ RW. Registra il tempo di ogni stazione separatamente.",
+          "levels": {
+            "base": "500 m Run + 25 m Sled Pull",
+            "advanced": "1000 m Run + 50 m Sled Pull"
+          },
+          "group": "Half Hyrox Simulation · al passo gara · recupero 3' (BASE) / 2' (AVANZATO) tra le stazioni"
+        },
+        {
+          "name": "Stazione 4 · Run + BBJ",
+          "sets": 1,
+          "reps": "Run + BBJ",
+          "restSeconds": 0,
+          "notes": "Tutti i pesi @ RW. Registra il tempo di ogni stazione separatamente.",
+          "levels": {
+            "base": "500 m Run + 40 m BBJ",
+            "advanced": "1000 m Run + 80 m BBJ"
+          },
+          "group": "Half Hyrox Simulation · al passo gara · recupero 3' (BASE) / 2' (AVANZATO) tra le stazioni"
+        }
+      ],
+      "cooldown": "8 min",
+      "guidance": "Esegui la simulazione al passo gara e registra il tempo totale."
+    },
+    {
+      "name": "S6 · Erg Session",
+      "week": 3,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "SkiErg + Row continui",
+          "sets": 4,
+          "reps": "4 × (500 + 500 m)",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "4 × (500 m SkiErg + 500 m Row) continui @ 82%, 2' tra i blocchi",
+            "advanced": "5 × (500 m SkiErg + 500 m Row) continui @ 85%, 90\" tra i blocchi"
+          }
+        },
+        {
+          "name": "Speed Work SkiErg",
+          "sets": 4,
+          "reps": "4 × 200 m",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 200 m SkiErg @ massimale, recupero 90\"",
+            "advanced": "5 × 200 m SkiErg @ massimale, recupero 75\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "S1 · Forza A — Gambe & Hyrox Movements",
+      "week": 4,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Back Squat",
+          "sets": 3,
+          "reps": "3 × 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 5 @ 65% 5RM",
+            "advanced": "3 × 5 @ 65% 5RM"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Romanian Deadlift",
+          "sets": 3,
+          "reps": "3 × 8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 a RPE 6",
+            "advanced": "3 × 8 a RPE 6"
+          }
+        },
+        {
+          "name": "Goblet Squat pausa 3\"",
+          "sets": 3,
+          "reps": "3 × 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 6 a RPE 6, pausa 3\" in basso",
+            "advanced": "3 × 6 a RPE 6, pausa 3\" in basso"
+          }
+        },
+        {
+          "name": "Nordic Curl eccentrico",
+          "sets": 3,
+          "reps": "3 × 4",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 4, qualità",
+            "advanced": "3 × 4, qualità"
+          }
+        },
+        {
+          "name": "Box Step-Up + KB",
+          "sets": 3,
+          "reps": "3 × 8/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 per lato a RPE 6",
+            "advanced": "3 × 8 per lato a RPE 6"
+          }
+        },
+        {
+          "name": "Sandbag Lunge",
+          "sets": 1,
+          "reps": "20 m @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "20 m @ RW",
+            "advanced": "20 m @ RW"
+          },
+          "group": "Conditioning (10 min) · 3 round a ritmo moderato, no AMRAP"
+        },
+        {
+          "name": "Wall Balls",
+          "sets": 1,
+          "reps": "10 reps @ RW",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 reps @ RW",
+            "advanced": "10 reps @ RW"
+          },
+          "group": "Conditioning (10 min) · 3 round a ritmo moderato, no AMRAP"
+        },
+        {
+          "name": "Burpee Broad Jump",
+          "sets": 1,
+          "reps": "10 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 m",
+            "advanced": "10 m"
+          },
+          "group": "Conditioning (10 min) · 3 round a ritmo moderato, no AMRAP"
+        }
+      ],
+      "guidance": "Deload: volume ridotto, carichi moderati, qualità del movimento."
+    },
+    {
+      "name": "S2 · Forza B — Upper Body & Core",
+      "week": 4,
+      "day": "Mercoledì",
+      "kind": "strength",
+      "duration": "55 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Push Press",
+          "sets": 3,
+          "reps": "3 × 5",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 5 @ 65% 5RM",
+            "advanced": "3 × 5 @ 65% 5RM"
+          },
+          "lift": {
+            "name": "Push Press"
+          }
+        },
+        {
+          "name": "Dumbbell Row",
+          "sets": 3,
+          "reps": "3 × 10/lato",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 per lato a RPE 6",
+            "advanced": "3 × 10 per lato a RPE 6"
+          }
+        },
+        {
+          "name": "Dumbbell Bench Press",
+          "sets": 3,
+          "reps": "3 × 10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 a RPE 6",
+            "advanced": "3 × 10 a RPE 6"
+          }
+        },
+        {
+          "name": "Lat Pulldown",
+          "sets": 3,
+          "reps": "3 × 10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 a RPE 6",
+            "advanced": "3 × 10 a RPE 6"
+          }
+        },
+        {
+          "name": "Core circuit",
+          "sets": 2,
+          "reps": "2 round",
+          "restSeconds": 0,
+          "notes": "Il documento non elenca gli esercizi del circuito: da chiarire con Giorgio.",
+          "levels": {
+            "base": "2 round",
+            "advanced": "2 round"
+          }
+        }
+      ],
+      "optional": true
+    },
+    {
+      "name": "S3 · Corsa A — Easy Quality",
+      "week": 4,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "60 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Ripetute 1000 m",
+          "sets": 4,
+          "reps": "4 × 1000 m",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "4 × 1000 m @ RP + 20 s/km, recupero 2'",
+            "advanced": "4 × 1000 m @ RP + 15 s/km, recupero 2'"
+          }
+        }
+      ],
+      "guidance": "Niente sprint. Focus sul ritmo e sulla meccanica di corsa."
+    },
+    {
+      "name": "S4 · Corsa B — Recovery Run",
+      "week": 4,
+      "day": "Sabato",
+      "kind": "run",
+      "duration": "50 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Corsa Z2 facilissima",
+          "sets": 1,
+          "reps": "25 min",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "25 min Z2 facilissimo, niente strides questa settimana",
+            "advanced": "25 min Z2 facilissimo, niente strides questa settimana"
+          }
+        }
+      ],
+      "optional": true
+    },
+    {
+      "name": "S5 · Allenamento Misto — Recupero funzionale",
+      "week": 4,
+      "day": "Venerdì",
+      "kind": "strength",
+      "duration": "65 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "Run",
+          "sets": 1,
+          "reps": "400 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "400 m (Z2/Z3)",
+            "advanced": "400 m (Z2/Z3)"
+          },
+          "group": "4 round a RPE 6–7 · riposo 2' tra i round (nessuna simulazione gara)"
+        },
+        {
+          "name": "SkiErg",
+          "sets": 1,
+          "reps": "400 m",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "400 m @ 75%",
+            "advanced": "400 m @ 75%"
+          },
+          "group": "4 round a RPE 6–7 · riposo 2' tra i round (nessuna simulazione gara)"
+        },
+        {
+          "name": "Row",
+          "sets": 1,
+          "reps": "400 m",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "400 m @ 75%",
+            "advanced": "400 m @ 75%"
+          },
+          "group": "4 round a RPE 6–7 · riposo 2' tra i round (nessuna simulazione gara)"
+        }
+      ],
+      "guidance": "Nessun finisher. Focus sul movimento qualitativo e sulla percezione dello sforzo."
+    },
+    {
+      "name": "S6 · Erg Session (volume ridotto)",
+      "week": 4,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "55 min",
+      "preparation": "",
+      "exercises": [
+        {
+          "name": "SkiErg 500 m",
+          "sets": 3,
+          "reps": "3 × 500 m",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "3 × 500 m SkiErg @ 75%, rest 2'",
+            "advanced": "3 × 500 m SkiErg @ 75%, rest 2'"
+          }
+        },
+        {
+          "name": "Row 500 m",
+          "sets": 3,
+          "reps": "3 × 500 m",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "3 × 500 m Row @ 75%, rest 2'",
+            "advanced": "3 × 500 m Row @ 75%, rest 2'"
+          }
+        },
+        {
+          "name": "Finisher SkiErg + Row",
+          "sets": 2,
+          "reps": "2 × (200 + 200 m)",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "2 × (200 m SkiErg + 200 m Row) @ 70%",
+            "advanced": "2 × (200 m SkiErg + 200 m Row) @ 70%"
+          }
+        }
+      ]
+    }
+  ]
+}

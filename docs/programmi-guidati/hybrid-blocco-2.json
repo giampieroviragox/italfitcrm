@@ -1,0 +1,1186 @@
+{
+  "title": "Hybrid Performance — Block 2",
+  "description": "Settimane 5–8: nuovi stimoli, contrast training, accumulation peak e peak intensity con benchmark finale. 4 sessioni a settimana + 1 opzionale, 60–75 minuti.",
+  "intro": "HYBRID PERFORMANCE PROGRAM — BLOCK 2 · TEAM ITALFIT | Giorgio\nSettimane 5–8 del programma (nel CRM sono le settimane 1–4 del ciclo): Nuovi stimoli → Contrast training + volume → Accumulation peak → Peak intensity + benchmark. 4 sessioni obbligatorie + 1 opzionale, 60–75 min a sessione.\n\nLIVELLI\nBASE: principianti o chi ha meno di 1 anno di allenamento strutturato.\nAVANZATO: atleti con solida base di forza e corsa continua.\n\nPERCENTUALI DI CARICO\nI carichi sui fondamentali (Squat, Deadlift, Military Press, Trazioni) restano sempre calcolati come % dell'1RM stimato dai test del Block 1 (1RM stimato = 3RM × 1,07). Aggiornali solo dopo aver ritestato. Se hai registrato i test, il CRM mostra accanto i kg. Per le trazioni la percentuale si riferisce alle ripetizioni massime del test (trazioni o body row).\n\nZONE DI CORSA (dal 2 km TT del Block 1)\nPasso medio al km del 2 km TT più o meno i secondi di ogni zona.\nZ1: +90\" o più · camminata/recupero · warm-up e cool-down\nZ2: +45\"/+70\" · conversazionale · corsa aerobica lunga\nZ3: +20\"/+35\" · comodo ma impegnato · tempo run\nZ4: +5\"/+20\" · duro, respiro forzato · intervalli medi\nZ5: –5\"/+5\" · massimale, breve durata · sprint e intervalli corti\n\nSTRUTTURA SETTIMANALE\nLunedì A forza lower · Martedì B corsa · Giovedì C forza upper · Venerdì o Sabato D corsa qualità · Sabato o Domenica E ibrido (opzionale).\n\nMETODI AVANZATI — LEGENDA\nCluster set: es. 4 × (3.3.3) @ 82%: 3 reps, posa il bilanciere, 15\" di pausa, altre 3 reps, 15\", ultime 3 = 1 serie. Alto volume con carichi massimi.\nWave loading: wave 1: 6 @ 70% + 4 @ 78% → wave 2: 6 @ 73% + 4 @ 81%. La seconda wave è più pesante grazie alla PAP generata dalla prima.\nContrast set: squat pesante @ 83% + box jump immediato. Il carico elevato attiva il sistema neuromuscolare (PAP): il gesto esplosivo successivo guadagna potenza.\nRest-pause: serie vicina al cedimento, riposa 15–20\", riprendi con lo stesso peso per 3–5 reps extra. Densifica il volume.\nTempo: eccentrica – pausa in basso – concentrica – pausa in alto. Es. 3-1-X-0: 3\" giù, 1\" in buca, esplosivo su, nessuna pausa in cima.\nAMRAP finisher: dopo le serie prescritte, 1 serie extra «più ripetizioni possibili» con lo stesso peso. Misura la tenuta alla fatica.\nPAP superset: coppia pesante + esplosivo (trazioni + push-up con stacco mani) o antagonisti (curl + tricipiti). Recupero minimo tra i due esercizi.\nDescending pyramid: serie con reps decrescenti (6-5-4-3) e carico crescente, con una pausa aggiuntiva (dead hang, isometria) tra le serie.\nGiant set: 3 o più esercizi consecutivi senza recupero; recupero 2' solo dopo il terzo. Densità metabolica alta.\nCut-down intervals: blocchi di corsa di durata decrescente e intensità crescente (5'-4'-3'-2'-1'). Ogni blocco più veloce del precedente.\nPyramid intervals: distanza crescente poi decrescente (400-600-800-600-400 m). Volume alto, qualità mantenuta su ogni ripetuta.\nBarbell complex: 5 o più esercizi con lo stesso bilanciere senza pause; il bilanciere non tocca terra fino alla fine del round.\nChipper: lista di esercizi completata in sequenza una sola volta, per tempo, dall'alto verso il basso.\n\nSENZA MACCHINA\nNordic Curl machine → Swiss Ball Leg Curl o Slider Leg Curl sul pavimento.\nHip Thrust machine → bilanciere con la schiena appoggiata alla panca o manubri sulle cosce.\nChest-Supported Row machine → Incline DB Row: busto prono su panca inclinata a 45°, manubri.\nAssault Bike → box step-up veloce 30\" + 30\" jumping jack, o burpees 30\".\nSki Erg → medicine ball slam per la stessa durata, o burpees con salto.\nHack Squat machine → Heels-Elevated Goblet Squat: talloni su un disco da 5 kg, manubrio al petto.\nTRX Pike → ab wheel da ginocchia fino alla posizione estesa, o pike su slider.\nCable Face Pull → Band Face Pull con elastico agganciato al rack, o DB Rear Delt Row prono su panca.\nLeg Press machine → Goblet Squat isometrico: manubrio al petto, piedi alla larghezza delle spalle.\nCable Row machine → Unilateral DB Row su panca, o Pendlay Row bilaterale.\nLeg Curl machine → Swiss Ball Leg Curl (schiena a terra, talloni sulla palla) o Slider Leg Curl su pavimento liscio.\n\nBENCHMARK\nLa sessione E della settimana 8 è la stessa AMRAP 20' del benchmark del Block 1: annota giri completi e ripetizioni extra e confrontali con il risultato del Block 1.",
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Nuovi stimoli",
+      "guidance": "Settimana 5 del programma: introduzione dei metodi avanzati, fondamentali al 78–82%. Volume moderato: l'obiettivo è adattarsi ai nuovi stimoli e ai nuovi esercizi accessori mantenendo la tecnica."
+    },
+    {
+      "week": 2,
+      "title": "Contrast training + volume",
+      "guidance": "Settimana 6 del programma: volume in aumento. Entra il contrast training sullo squat (PAP neuromuscolare) e rientra il deadlift strutturato. Corsa: long run e mile repeats."
+    },
+    {
+      "week": 3,
+      "title": "Accumulation peak",
+      "guidance": "Settimana 7 del programma, la più impegnativa: volume e intensità al picco del blocco. Cluster set sulla panca inclinata, giant set per l'upper. Corsa: long run massima e cut-down intervals."
+    },
+    {
+      "week": 4,
+      "title": "Peak intensity + benchmark",
+      "guidance": "Settimana 8 del programma: intensità massima del blocco (87–90% e oltre), volume ridotto. La sessione ibrida è la stessa AMRAP del Block 1: confronta il risultato per misurare i progressi reali."
+    }
+  ],
+  "loadBasis": {
+    "rm": 3,
+    "factor": 1.07
+  },
+  "sessions": [
+    {
+      "name": "A · Forza/ipertrofia lower",
+      "week": 1,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "70 min",
+      "preparation": "5' bici · 10 hip circle per lato · 10 glute bridge · 2 × 5 squat con pausa 3\"",
+      "exercises": [
+        {
+          "name": "Back Squat — cluster set",
+          "sets": 4,
+          "reps": "4 × (3.3.3)",
+          "restSeconds": 210,
+          "notes": "Cluster: 3 reps, posa il bilanciere, 15\", 3 reps, 15\", 3 reps = 1 serie. Il riquadro del metodo indica 4 × (3.3.3) @ 80%, la colonna Advanced @ 82%: da chiarire con Giorgio.",
+          "levels": {
+            "base": "4 × 5 @ 74% · standard",
+            "advanced": "4 × (3.3.3) @ 82% · 15\" intra-cluster · rec. 3–4' tra le serie"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "RDL tempo 3-1-X",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 120,
+          "notes": "Percentuali sull'1RM dello stacco. Tempo 3-1-X: 3\" eccentrica, 1\" di pausa in basso, risalita esplosiva.",
+          "levels": {
+            "base": "3 × 8 @ 54% · eccentrica controllata",
+            "advanced": "4 × 8 @ 63% · 3\" giù, 1\" pausa, esplosivo su"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Walking Lunge con pausa 2\" in basso",
+          "sets": 3,
+          "reps": "3 × 10 per gamba",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 per gamba a corpo libero",
+            "advanced": "3 × 10 per gamba con manubri medi · pausa 2\" nel punto basso"
+          }
+        },
+        {
+          "name": "Nordic Curl / Swiss Ball Leg Curl",
+          "sets": 3,
+          "reps": "3 × 8",
+          "restSeconds": 90,
+          "notes": "Senza Nordic Curl machine: Swiss Ball Leg Curl o Slider Leg Curl sul pavimento.",
+          "levels": {
+            "base": "3 × 6 assistiti con elastico",
+            "advanced": "3 × 8 strict + 1 serie rest-pause (15\" → max reps)"
+          }
+        },
+        {
+          "name": "Hip Thrust esplosivo / Glute Bridge con bilanciere",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 90,
+          "notes": "Senza Hip Thrust machine: bilanciere con la schiena appoggiata alla panca o manubri sulle cosce.",
+          "levels": {
+            "base": "3 × 10 a corpo libero · ritmo regolare",
+            "advanced": "4 × 8 con carico · esplosivo in su · pausa 2\" in cima"
+          }
+        },
+        {
+          "name": "Copenhagen Plank",
+          "sets": 3,
+          "reps": "3 × 20\" per gamba",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 15\" per lato",
+            "advanced": "3 × 25\" per lato + 3 leg lift alla fine di ogni tenuta"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B · Corsa fartlek progressivo",
+      "week": 1,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "45–55 min",
+      "preparation": "5' Z1",
+      "cooldown": "5' Z1",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z2–Z4)",
+          "sets": 1,
+          "reps": "30' Z2 con 4 × 2' @ Z3 inseriti ogni 7'",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "30' Z2 con 4 × 2' @ Z3 inseriti ogni 7'",
+            "advanced": "10' Z2 → 10' Z3 → 10' Z4 → 5' Z3 → 5' Z2 · progressione continua, senza fermarti"
+          }
+        }
+      ]
+    },
+    {
+      "name": "C · Forza/ipertrofia upper",
+      "week": 1,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "70 min",
+      "preparation": "10 band pull-apart · 10 face pull con elastico · 2 × 5 press leggero",
+      "exercises": [
+        {
+          "name": "Military Press — wave loading",
+          "sets": 4,
+          "reps": "2 wave",
+          "restSeconds": 180,
+          "notes": "Wave loading: la PAP della prima wave aumenta la resa della seconda.",
+          "levels": {
+            "base": "4 × 5 @ 70% · standard",
+            "advanced": "Wave 1: 6 @ 70% + 4 @ 78% · wave 2: 6 @ 73% + 4 @ 81% · rec. 3' tra le serie"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Trazioni / Body Row pesanti (PAP)",
+          "sets": 4,
+          "reps": "4 coppie",
+          "restSeconds": 0,
+          "notes": "Percentuale delle ripetizioni massime del test. Subito dopo: push-up.",
+          "levels": {
+            "base": "4 × 55% delle max reps (body row)",
+            "advanced": "4 × 65% delle max reps (trazioni)"
+          },
+          "group": "PAP superset · 4 coppie · rec. 2' dopo ogni coppia"
+        },
+        {
+          "name": "Push-up esplosivo (PAP)",
+          "sets": 4,
+          "reps": "4 × 6",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 push-up standard",
+            "advanced": "4 × 6 push-up esplosivi con stacco delle mani"
+          },
+          "group": "PAP superset · 4 coppie · rec. 2' dopo ogni coppia"
+        },
+        {
+          "name": "Panca inclinata con pausa 3\" sul petto",
+          "sets": 4,
+          "reps": "4 × 6",
+          "restSeconds": 150,
+          "notes": "Il documento indica le percentuali della panca inclinata senza dire di quale massimale (panca piana o panca inclinata): da chiarire con Giorgio.",
+          "levels": {
+            "base": "3 × 8 @ 65% · pausa 1\" sul petto",
+            "advanced": "4 × 6 @ 75% · pausa 3\" sul petto · risalita controllata"
+          }
+        },
+        {
+          "name": "Incline DB Row (chest-supported)",
+          "sets": 4,
+          "reps": "4 × 10",
+          "restSeconds": 90,
+          "notes": "Senza Chest-Supported Row machine: busto prono su panca inclinata a 45°, manubri.",
+          "levels": {
+            "base": "3 × 10 · carico moderato",
+            "advanced": "4 × 10 pesante + ultima serie rest-pause (15\" → max reps)"
+          }
+        },
+        {
+          "name": "Arnold Press",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 con peso leggero",
+            "advanced": "3 × 12 + drop set finale –20% immediato"
+          }
+        },
+        {
+          "name": "Incline DB Curl",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (separato dal tricipite)",
+            "advanced": "3 × 12 in superset con l'overhead tricep extension"
+          },
+          "group": "Superset (avanzato) · 3 giri · nessun recupero tra i due · rec. 90\" dopo"
+        },
+        {
+          "name": "Overhead Tricep Extension",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (separato dal curl)",
+            "advanced": "3 × 12 in superset con l'incline curl"
+          },
+          "group": "Superset (avanzato) · 3 giri · nessun recupero tra i due · rec. 90\" dopo"
+        }
+      ]
+    },
+    {
+      "name": "D · Corsa qualità (pyramid intervals)",
+      "week": 1,
+      "day": "Venerdì o Sabato",
+      "kind": "run",
+      "duration": "55 min",
+      "preparation": "10' easy Z1–Z2",
+      "cooldown": "10' easy Z1",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z4)",
+          "sets": 1,
+          "reps": "400 – 600 – 800 – 600 – 400 m @ Z4 · recupero camminando la stessa distanza dopo ogni ripetuta",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "400 – 600 – 800 – 600 – 400 m @ Z4 · recupero camminando la stessa distanza dopo ogni ripetuta",
+            "advanced": "400 – 600 – 800 – 1000 – 800 – 600 – 400 m @ Z4 · rec. 90\" jogging leggero tra le ripetute · stesso passo su tutta la piramide"
+          }
+        }
+      ]
+    },
+    {
+      "name": "E · Ibrido EMOM 24'",
+      "week": 1,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "duration": "60 min",
+      "preparation": "400 m rower · 10 inchworm · 10 arm circle",
+      "exercises": [
+        {
+          "name": "Min 1 · Rower / Cal Bike",
+          "sets": 1,
+          "reps": "1 minuto",
+          "restSeconds": 0,
+          "notes": "Senza Assault Bike: box step-up veloce 30\" + 30\" jumping jack, o burpees 30\".",
+          "levels": {
+            "base": "250 m rower @ Z3",
+            "advanced": "300 m rower @ Z4 o 15 cal assault bike"
+          },
+          "group": "EMOM 24' · 8 giri da 3 minuti (min 1 → min 2 → min 3)"
+        },
+        {
+          "name": "Min 2 · Thruster (manubri)",
+          "sets": 1,
+          "reps": "1 minuto",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps leggero",
+            "advanced": "12 reps medio · ROM completo overhead"
+          },
+          "group": "EMOM 24' · 8 giri da 3 minuti (min 1 → min 2 → min 3)"
+        },
+        {
+          "name": "Min 3 · Trazioni / Ring Row",
+          "sets": 1,
+          "reps": "1 minuto",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 ring row · piedi a terra",
+            "advanced": "8 trazioni strict o 6 con zavorra"
+          },
+          "group": "EMOM 24' · 8 giri da 3 minuti (min 1 → min 2 → min 3)"
+        }
+      ],
+      "guidance": "Ogni minuto un esercizio: finisci le reps e il tempo che resta nel minuto è il tuo recupero. Senza Ski Erg: medicine ball slam per la stessa durata o burpees con salto.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza/ipertrofia lower",
+      "week": 2,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "Come la settimana 5 (5' bici · 10 hip circle per lato · 10 glute bridge · 2 × 5 squat con pausa 3\") + 5 box step-up leggeri per attivare il pattern esplosivo",
+      "exercises": [
+        {
+          "name": "Back Squat + Box Jump (contrast set)",
+          "sets": 5,
+          "reps": "5 coppie",
+          "restSeconds": 180,
+          "notes": "Contrast: la serie pesante attiva il sistema neuromuscolare, il salto che segue è più potente.",
+          "levels": {
+            "base": "4 × 5 @ 76% · standard, senza contrasto",
+            "advanced": "5 × (3 squat @ 83% + 5 box jump 65 cm) · 15\" tra squat e jump · rec. 3'"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Deadlift",
+          "sets": 3,
+          "reps": "3 × 5",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "3 × 4 @ 73%",
+            "advanced": "3 × 5 @ 82% · setup identico al test del Block 1"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Heels-Elevated Goblet Squat",
+          "sets": 4,
+          "reps": "4 × 12",
+          "restSeconds": 90,
+          "notes": "Sostituisce l'Hack Squat machine: talloni su un disco da 5 kg, manubrio al petto.",
+          "levels": {
+            "base": "3 × 10 con peso leggero",
+            "advanced": "4 × 12 con peso medio + pausa 2\" in buca"
+          }
+        },
+        {
+          "name": "Good Morning (bilanciere)",
+          "sets": 3,
+          "reps": "3 × 10",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 leggero · inclinazione moderata",
+            "advanced": "3 × 10 medio · schiena neutra · ROM massimo"
+          }
+        },
+        {
+          "name": "Hip Thrust + AMRAP finisher",
+          "sets": 4,
+          "reps": "4 × 10 + AMRAP",
+          "restSeconds": 90,
+          "notes": "AMRAP finisher: annota le ripetizioni.",
+          "levels": {
+            "base": "3 × 10 · carico moderato",
+            "advanced": "4 × 10 pesante + 1 serie AMRAP con lo stesso peso"
+          }
+        },
+        {
+          "name": "Ab Wheel / TRX Pike",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 60,
+          "notes": "Senza TRX: ab wheel da ginocchia fino alla posizione estesa, o pike su slider.",
+          "levels": {
+            "base": "3 × 10 ab wheel da ginocchia",
+            "advanced": "3 × 12 ab wheel esteso + hollow rock 30\" immediato"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B · Long run negative split",
+      "week": 2,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "50–70 min",
+      "preparation": "5' Z1",
+      "cooldown": "5' Z1",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z2–Z4)",
+          "sets": 1,
+          "reps": "35' Z2 continua · ultimi 5' @ Z3",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "35' Z2 continua · ultimi 5' @ Z3",
+            "advanced": "55' in progressione: 20' @ Z2 → 20' @ Z3 → 10' @ Z4 → 5' Z2 di scarico"
+          }
+        }
+      ]
+    },
+    {
+      "name": "C · Forza/ipertrofia upper",
+      "week": 2,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "70 min",
+      "preparation": "Il documento non indica il warm-up: usa quello upper della settimana 5 (10 band pull-apart · 10 face pull con elastico · 2 × 5 press leggero).",
+      "exercises": [
+        {
+          "name": "Military Press",
+          "sets": 5,
+          "reps": "5 × 5",
+          "restSeconds": 150,
+          "notes": "",
+          "levels": {
+            "base": "4 × 5 @ 72%",
+            "advanced": "5 × 5 @ 80%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Trazioni — descending pyramid",
+          "sets": 4,
+          "reps": "6-5-4-3",
+          "restSeconds": 120,
+          "notes": "Percentuale delle ripetizioni massime del test. Avanzato: zavorra crescente.",
+          "levels": {
+            "base": "4 serie @ 55% delle max reps (body row) · strict",
+            "advanced": "Serie 1: 6 reps · serie 2: 5 reps +2,5 kg · serie 3: 4 reps +5 kg · serie 4: 3 reps +7,5 kg · 5\" di dead hang dopo ogni serie"
+          }
+        },
+        {
+          "name": "Panca piana + drop set",
+          "sets": 4,
+          "reps": "4 × 8 + drop",
+          "restSeconds": 120,
+          "notes": "Percentuali sull'1RM stimato della panca (non è tra i test: registralo in Progressi). Drop set: dopo le 4 serie togli il 25% del peso e vai a cedimento senza recupero.",
+          "levels": {
+            "base": "3 × 8 @ 66% · standard",
+            "advanced": "4 × 8 @ 76% + drop set finale: –25% → max reps"
+          },
+          "lift": {
+            "name": "Panca piana"
+          }
+        },
+        {
+          "name": "Pendlay Row esplosivo",
+          "sets": 4,
+          "reps": "4 × 6",
+          "restSeconds": 90,
+          "notes": "Il documento indica «~68% stimato» senza dire di quale massimale: da chiarire con Giorgio.",
+          "levels": {
+            "base": "3 × 6 ritmo regolare",
+            "advanced": "4 × 6 trazione esplosiva · il bilanciere tocca il suolo a ogni rep"
+          }
+        },
+        {
+          "name": "Band Face Pull / DB Rear Delt Row",
+          "sets": 4,
+          "reps": "4 × 15",
+          "restSeconds": 60,
+          "notes": "Senza Cable Face Pull: Band Face Pull con elastico agganciato al rack, o DB Rear Delt Row.",
+          "levels": {
+            "base": "3 × 12",
+            "advanced": "4 × 15 + pausa 2\" con scapole retratte"
+          }
+        },
+        {
+          "name": "EZ Bar Curl",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (separato dal French press)",
+            "advanced": "3 × 12 in superset con il French press"
+          },
+          "group": "Superset (avanzato) · 3 giri · rec. 90\" dopo ogni coppia"
+        },
+        {
+          "name": "French Press",
+          "sets": 3,
+          "reps": "3 × 12",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 10 (separato dal curl)",
+            "advanced": "3 × 12 in superset con l'EZ curl"
+          },
+          "group": "Superset (avanzato) · 3 giri · rec. 90\" dopo ogni coppia"
+        }
+      ]
+    },
+    {
+      "name": "D · Corsa qualità (mile repeats)",
+      "week": 2,
+      "day": "Venerdì o Sabato",
+      "kind": "run",
+      "duration": "55–60 min",
+      "preparation": "10' easy",
+      "cooldown": "10' easy",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z3–Z4)",
+          "sets": 1,
+          "reps": "3 × 1000 m @ Z3–Z4 · rec. 3' cammino tra le ripetute",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "3 × 1000 m @ Z3–Z4 · rec. 3' cammino tra le ripetute",
+            "advanced": "4 × 1600 m @ Z3 sostenuta · rec. 3' jogging leggero · obiettivo: passo uniforme su tutte le ripetute"
+          }
+        }
+      ]
+    },
+    {
+      "name": "E · Ibrido barbell complex",
+      "week": 2,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "duration": "10' warm-up + 5 round",
+      "preparation": "10' rower leggero · mobilità spalle e anche",
+      "exercises": [
+        {
+          "name": "Deadlift",
+          "sets": 1,
+          "reps": "8 / 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps leggero",
+            "advanced": "6 reps medio"
+          },
+          "group": "Barbell complex · 5 round · rec. 90\" base / 60\" avanzato tra i round"
+        },
+        {
+          "name": "Hang Clean",
+          "sets": 1,
+          "reps": "8 / 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "6 reps potente"
+          },
+          "group": "Barbell complex · 5 round · rec. 90\" base / 60\" avanzato tra i round"
+        },
+        {
+          "name": "Front Squat",
+          "sets": 1,
+          "reps": "8 / 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "6 reps"
+          },
+          "group": "Barbell complex · 5 round · rec. 90\" base / 60\" avanzato tra i round"
+        },
+        {
+          "name": "Push Press",
+          "sets": 1,
+          "reps": "8 / 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "6 reps esplosivo"
+          },
+          "group": "Barbell complex · 5 round · rec. 90\" base / 60\" avanzato tra i round"
+        },
+        {
+          "name": "Back Squat",
+          "sets": 1,
+          "reps": "8 / 6",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "6 reps"
+          },
+          "group": "Barbell complex · 5 round · rec. 90\" base / 60\" avanzato tra i round"
+        }
+      ],
+      "guidance": "5 esercizi consecutivi con lo stesso bilanciere, che non tocca terra tra un esercizio e l'altro. Scegli il peso in base al movimento più limitante del round.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza/ipertrofia lower",
+      "week": 3,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "Il documento non indica il warm-up: usa quello lower della settimana 5 (5' bici · 10 hip circle per lato · 10 glute bridge · 2 × 5 squat con pausa 3\").",
+      "exercises": [
+        {
+          "name": "Back Squat + AMRAP finisher",
+          "sets": 5,
+          "reps": "5 × 5 + AMRAP",
+          "restSeconds": 180,
+          "notes": "Annota le ripetizioni dell'AMRAP ogni settimana.",
+          "levels": {
+            "base": "4 × 5 @ 76% · nessun AMRAP",
+            "advanced": "5 × 5 @ 85% + 1 AMRAP @ 78% · fermati al cedimento tecnico"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Deadlift",
+          "sets": 4,
+          "reps": "4 × 4",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "3 × 4 @ 76%",
+            "advanced": "4 × 4 @ 85% · reset completo del setup a ogni rep"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Reverse Lunge (bilanciere o manubri)",
+          "sets": 4,
+          "reps": "4 × 10 per gamba",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 8 per gamba leggero",
+            "advanced": "4 × 10 per gamba con carico · il ginocchio posteriore sfiora il suolo"
+          }
+        },
+        {
+          "name": "Nordic Curl + rest-pause finale",
+          "sets": 4,
+          "reps": "4 × 8",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "4 × 6 assistiti con elastico",
+            "advanced": "4 × 8 strict + ultima serie: 15\" → max reps aggiuntive"
+          }
+        },
+        {
+          "name": "Goblet Squat isometrico",
+          "sets": 3,
+          "reps": "3 × (8 + 30\")",
+          "restSeconds": 90,
+          "notes": "Sostituisce la Leg Press machine: manubrio al petto, piedi alla larghezza delle spalle.",
+          "levels": {
+            "base": "3 × 12 goblet squat normali",
+            "advanced": "3 × 8 reps + 30\" di tenuta isometrica in buca dopo l'ultima rep"
+          }
+        },
+        {
+          "name": "L-Sit / RKC Plank",
+          "sets": 3,
+          "reps": "3 × reps",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 25\" RKC plank (glutei e core in massima tensione)",
+            "advanced": "3 × 15\" L-sit alle parallele o 3 × 20\" a gambe piegate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B · Long run Z2 (picco del blocco)",
+      "week": 3,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "55–80 min",
+      "preparation": "5' Z1",
+      "cooldown": "5' Z1",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z2)",
+          "sets": 1,
+          "reps": "45' Z2 continua · nessuna variazione di ritmo",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "45' Z2 continua · nessuna variazione di ritmo",
+            "advanced": "70' Z2 continua (long run del blocco) · ultimi 5' @ Z3 per abituarti alla fatica finale"
+          }
+        }
+      ]
+    },
+    {
+      "name": "C · Forza/ipertrofia upper",
+      "week": 3,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "70–75 min",
+      "preparation": "Il documento non indica il warm-up: usa quello upper della settimana 5 (10 band pull-apart · 10 face pull con elastico · 2 × 5 press leggero).",
+      "exercises": [
+        {
+          "name": "Military Press",
+          "sets": 5,
+          "reps": "5 × 5",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "4 × 5 @ 76%",
+            "advanced": "5 × 5 @ 85%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Trazioni pesanti + rest-pause",
+          "sets": 5,
+          "reps": "5 serie",
+          "restSeconds": 120,
+          "notes": "Percentuale delle ripetizioni massime del test.",
+          "levels": {
+            "base": "4 × 60% delle max reps (body row)",
+            "advanced": "5 reps con zavorra → 15\" di pausa → max reps aggiuntive · ripeti per 5 serie"
+          }
+        },
+        {
+          "name": "Panca inclinata — cluster set",
+          "sets": 4,
+          "reps": "4 × (2.2.2)",
+          "restSeconds": 180,
+          "notes": "Il cluster permette di usare per 6 reps consecutive un carico superiore al tuo massimale su 6 ripetizioni. Il documento indica le percentuali della panca inclinata senza dire di quale massimale (panca piana o panca inclinata): da chiarire con Giorgio.",
+          "levels": {
+            "base": "4 × 6 @ 70% · standard",
+            "advanced": "4 × (2.2.2) @ 82% · 15\" intra-cluster · rec. 3' tra le serie"
+          }
+        },
+        {
+          "name": "Unilateral DB Row",
+          "sets": 4,
+          "reps": "4 × 10 per braccio",
+          "restSeconds": 90,
+          "notes": "Senza Cable Row machine: Unilateral DB Row su panca, o Pendlay Row bilaterale.",
+          "levels": {
+            "base": "3 × 10 bilaterale · cable row",
+            "advanced": "4 × 10 per braccio · busto parallelo al suolo · pausa 2\" al petto"
+          }
+        },
+        {
+          "name": "Push Press esplosivo",
+          "sets": 3,
+          "reps": "3 × 6",
+          "restSeconds": 120,
+          "notes": "Percentuali sull'1RM della Military Press. La colonna % del documento indica ~68%.",
+          "levels": {
+            "base": "3 × 6 leggero · spinta di gambe",
+            "advanced": "3 × 6 @ 70% · tripla estensione esplosiva"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Giant set · Push Press",
+          "sets": 3,
+          "reps": "3 giri",
+          "restSeconds": 0,
+          "notes": "Il Push Press compare sia come esercizio 5 sia nel giant set: se nel giant set va ripetuto o è un refuso, da chiarire con Giorgio.",
+          "levels": {
+            "base": "8 reps · peso leggero",
+            "advanced": "6 reps · peso medio-alto"
+          },
+          "group": "Giant set · 3 giri · nessun recupero tra gli esercizi · rec. 2' dopo il terzo"
+        },
+        {
+          "name": "Giant set · Hammer Curl",
+          "sets": 3,
+          "reps": "3 giri",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 reps · peso leggero",
+            "advanced": "12 reps · peso medio-alto"
+          },
+          "group": "Giant set · 3 giri · nessun recupero tra gli esercizi · rec. 2' dopo il terzo"
+        },
+        {
+          "name": "Giant set · Dip",
+          "sets": 3,
+          "reps": "3 giri",
+          "restSeconds": 120,
+          "notes": "",
+          "levels": {
+            "base": "8 reps",
+            "advanced": "10 reps"
+          },
+          "group": "Giant set · 3 giri · nessun recupero tra gli esercizi · rec. 2' dopo il terzo"
+        }
+      ]
+    },
+    {
+      "name": "D · Corsa qualità (cut-down intervals)",
+      "week": 3,
+      "day": "Venerdì o Sabato",
+      "kind": "run",
+      "duration": "55–60 min",
+      "preparation": "10' easy",
+      "cooldown": "10' easy",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z3–Z5)",
+          "sets": 1,
+          "reps": "6 × 600 m @ Z4 · rec. 2' cammino tra le ripetute",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "6 × 600 m @ Z4 · rec. 2' cammino tra le ripetute",
+            "advanced": "Cut-down: 5' @ Z3 → 4' @ Z4 → 3' @ Z4+ → 2' @ Z5 → 1' @ Z5 massimo · rec. 90\" jogging tra i blocchi · ogni blocco più veloce del precedente"
+          }
+        }
+      ]
+    },
+    {
+      "name": "E · Ibrido chipper",
+      "week": 3,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "duration": "10' warm-up + time cap 25' base / 20' avanzato",
+      "preparation": "10' leggero · mobilità",
+      "exercises": [
+        {
+          "name": "Rower",
+          "sets": 1,
+          "reps": "40 / 50 cal",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "40 cal",
+            "advanced": "50 cal"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "30 / 40",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "30 reps",
+            "advanced": "40 reps"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        },
+        {
+          "name": "Thruster (manubri)",
+          "sets": 1,
+          "reps": "25 / 20",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "25 reps leggero",
+            "advanced": "20 reps medio-pesante"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        },
+        {
+          "name": "Pull-up / Body Row",
+          "sets": 1,
+          "reps": "20 / 15",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "20 body row",
+            "advanced": "15 trazioni strict"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        },
+        {
+          "name": "Box Jump / Step-up",
+          "sets": 1,
+          "reps": "15",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "15 step-up per gamba",
+            "advanced": "15 box jump"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        },
+        {
+          "name": "KB Swing",
+          "sets": 1,
+          "reps": "20",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "20 reps leggero",
+            "advanced": "20 reps pesante"
+          },
+          "group": "Chipper for time · time cap 25' base / 20' avanzato · in ordine, senza fermarsi"
+        }
+      ],
+      "guidance": "Lista completata in sequenza una sola volta, per tempo, dall'alto verso il basso, senza ripetere gli esercizi. Annota il tempo nelle note.",
+      "optional": true
+    },
+    {
+      "name": "A · Forza lower (intensità massima)",
+      "week": 4,
+      "day": "Lunedì",
+      "kind": "strength",
+      "duration": "65 min",
+      "preparation": "Warm-up esteso 15': progressione graduale fino ai carichi di lavoro",
+      "exercises": [
+        {
+          "name": "Back Squat + singolo @ 90%",
+          "sets": 5,
+          "reps": "5 × 3 + 1",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "4 × 3 @ 80%",
+            "advanced": "5 × 3 @ 87% + 1 singolo @ 90% · rec. 5' prima del singolo"
+          },
+          "lift": {
+            "name": "Back Squat"
+          }
+        },
+        {
+          "name": "Deadlift + singolo @ 92%",
+          "sets": 5,
+          "reps": "5 × 3 + 1",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "3 × 3 @ 80%",
+            "advanced": "5 × 3 @ 87% + 1 singolo @ 92%"
+          },
+          "lift": {
+            "name": "Deadlift"
+          }
+        },
+        {
+          "name": "Bulgarian Split Squat — TUT",
+          "sets": 3,
+          "reps": "3 × 8 per gamba",
+          "restSeconds": 90,
+          "notes": "",
+          "levels": {
+            "base": "3 × 6 per gamba a corpo libero",
+            "advanced": "3 × 8 per gamba con carico · TUT 3-1-1 (lento in discesa)"
+          }
+        },
+        {
+          "name": "Swiss Ball Leg Curl / Slider Leg Curl",
+          "sets": 3,
+          "reps": "3 × 8",
+          "restSeconds": 90,
+          "notes": "Sostituisce la Leg Curl machine: schiena a terra e talloni sulla palla, o Slider Leg Curl su pavimento liscio.",
+          "levels": {
+            "base": "3 × 6",
+            "advanced": "3 × 8 + pausa 2\" con i fianchi in alto"
+          }
+        },
+        {
+          "name": "Dragon Flag / Hollow Body",
+          "sets": 3,
+          "reps": "3 × reps",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 25\" hollow body hold",
+            "advanced": "3 × 6 dragon flag · eccentrica 4\" controllata"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B · Corsa race simulation",
+      "week": 4,
+      "day": "Martedì",
+      "kind": "run",
+      "duration": "40–45 min",
+      "preparation": "5' Z1",
+      "cooldown": "5' Z1",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z2–Z5)",
+          "sets": 1,
+          "reps": "15' @ Z2 → 10' @ Z3 → 5' @ Z4",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "15' @ Z2 → 10' @ Z3 → 5' @ Z4",
+            "advanced": "5' @ Z2 → 10' @ Z3 → 10' @ Z4 → 5' @ Z5 sprint finale · negative split: ogni blocco più veloce"
+          }
+        }
+      ]
+    },
+    {
+      "name": "C · Forza upper (intensità massima)",
+      "week": 4,
+      "day": "Giovedì",
+      "kind": "strength",
+      "duration": "65 min",
+      "preparation": "Il documento non indica il warm-up: usa quello upper della settimana 5 (10 band pull-apart · 10 face pull con elastico · 2 × 5 press leggero).",
+      "exercises": [
+        {
+          "name": "Military Press + singolo @ 90%",
+          "sets": 5,
+          "reps": "5 × 3 + 1",
+          "restSeconds": 180,
+          "notes": "",
+          "levels": {
+            "base": "4 × 3 @ 80%",
+            "advanced": "5 × 3 @ 87% + 1 singolo @ 90%"
+          },
+          "lift": {
+            "name": "Military Press"
+          }
+        },
+        {
+          "name": "Trazioni con zavorra massima",
+          "sets": 5,
+          "reps": "5 × 3–4",
+          "restSeconds": 150,
+          "notes": "Percentuale delle ripetizioni massime del test.",
+          "levels": {
+            "base": "5 × 55% delle max reps (body row)",
+            "advanced": "5 × 3–4 trazioni con zavorra massima · ogni rep controllata"
+          }
+        },
+        {
+          "name": "Panca inclinata con pausa 1\"",
+          "sets": 5,
+          "reps": "5 × 3",
+          "restSeconds": 150,
+          "notes": "Il documento indica le percentuali della panca inclinata senza dire di quale massimale (panca piana o panca inclinata): da chiarire con Giorgio.",
+          "levels": {
+            "base": "3 × 5 @ 74%",
+            "advanced": "5 × 3 @ 82% · pausa 1\" sul petto"
+          }
+        },
+        {
+          "name": "Rematore con bilanciere pesante",
+          "sets": 4,
+          "reps": "4 × 5",
+          "restSeconds": 90,
+          "notes": "Il documento indica «~75% stimato» senza dire di quale massimale: da chiarire con Giorgio.",
+          "levels": {
+            "base": "3 × 5 moderato",
+            "advanced": "4 × 5 pesante · torso fermo · niente slancio"
+          }
+        },
+        {
+          "name": "Band Face Pull",
+          "sets": 3,
+          "reps": "3 × 15",
+          "restSeconds": 0,
+          "notes": "Senza Cable Face Pull: Band Face Pull con elastico sul rack, o DB Rear Delt Row prono su panca.",
+          "levels": {
+            "base": "3 × 12 (separato dal pull-apart)",
+            "advanced": "3 × 15 in superset con il band pull-apart"
+          },
+          "group": "Superset (avanzato) · 3 giri · nessun recupero tra i due"
+        },
+        {
+          "name": "Band Pull-Apart",
+          "sets": 3,
+          "reps": "3 × 15",
+          "restSeconds": 60,
+          "notes": "",
+          "levels": {
+            "base": "3 × 12 (separato dal face pull)",
+            "advanced": "3 × 15 in superset con il band face pull"
+          },
+          "group": "Superset (avanzato) · 3 giri · nessun recupero tra i due"
+        }
+      ]
+    },
+    {
+      "name": "D · Corsa qualità (sprint peak)",
+      "week": 4,
+      "day": "Venerdì o Sabato",
+      "kind": "run",
+      "duration": "50 min",
+      "preparation": "10' easy",
+      "cooldown": "10' easy",
+      "guidance": "",
+      "exercises": [
+        {
+          "name": "Lavoro principale (Z5)",
+          "sets": 1,
+          "reps": "10 × 200 m @ Z5 · rec. 75\" cammino",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "10 × 200 m @ Z5 · rec. 75\" cammino",
+            "advanced": "6 × 400 m @ Z5 (passo del 2 km TT) · massimo sforzo sostenibile su ogni ripetuta · rec. 2' jogging"
+          }
+        }
+      ]
+    },
+    {
+      "name": "E · Benchmark AMRAP 20'",
+      "week": 4,
+      "day": "Sabato o Domenica",
+      "kind": "strength",
+      "duration": "AMRAP 20' + warm-up",
+      "preparation": "Come nel benchmark del Block 1: 10 min con 500 m rower leggero · 10 jumping jack · 10 arm circle · 10 inchworm",
+      "exercises": [
+        {
+          "name": "Rower",
+          "sets": 1,
+          "reps": "250 / 300 m",
+          "restSeconds": 0,
+          "notes": "Il documento dice «stessa sessione della Sett. 8 del Block 1», ma il Block 1 ha 4 settimane: gli esercizi coincidono con il benchmark della sessione E della settimana 4 del Block 1 (da chiarire con Giorgio).",
+          "levels": {
+            "base": "250 m",
+            "advanced": "300 m"
+          },
+          "group": "AMRAP 20 minuti: più giri possibili"
+        },
+        {
+          "name": "Thruster (manubri o bilanciere)",
+          "sets": 1,
+          "reps": "8 / 10",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "8 reps leggero",
+            "advanced": "10 reps medio-pesante"
+          },
+          "group": "AMRAP 20 minuti: più giri possibili"
+        },
+        {
+          "name": "Burpees",
+          "sets": 1,
+          "reps": "6 / 12",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "6 reps",
+            "advanced": "12 reps"
+          },
+          "group": "AMRAP 20 minuti: più giri possibili"
+        },
+        {
+          "name": "Trazioni / Body Row",
+          "sets": 1,
+          "reps": "5 / 8",
+          "restSeconds": 0,
+          "notes": "",
+          "levels": {
+            "base": "5 reps",
+            "advanced": "8 reps strict"
+          },
+          "group": "AMRAP 20 minuti: più giri possibili"
+        }
+      ],
+      "guidance": "Stessa AMRAP del benchmark del Block 1: completa il circuito il maggior numero di volte possibile in 20', senza fermarti e senza saltare esercizi. Annota nelle note giri completi e ripetizioni del giro parziale e confrontali con il risultato del Block 1.",
+      "optional": true
+    }
+  ]
+}
