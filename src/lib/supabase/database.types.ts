@@ -184,6 +184,9 @@ export type Database = {
           client_id: string;
           created_at: string;
           id: string;
+          photo_height: number | null;
+          photo_path: string | null;
+          photo_width: number | null;
           seq: number;
           student_id: string;
         };
@@ -646,6 +649,7 @@ export type Database = {
           p_body: string;
           p_client: string;
           p_kind: string;
+          p_photo?: Json;
           p_recipients: string[];
           p_record: string;
           p_student: string;

@@ -22,8 +22,11 @@ export interface ChatMessage {
   authorRecord: string;
   /** Written by the account reading it. */
   mine: boolean;
+  /** May be empty when the message is a photo without a caption. */
   body: string;
   createdAt: string;
+  /** Size of the attached photo; the file is served by the chat API. */
+  photo?: { width: number; height: number };
 }
 export interface ChatReads {
   /** Read up to here by the account reading it. */
@@ -49,6 +52,7 @@ export interface ChatInboxEntry {
     authorRecord: string;
     mine: boolean;
     body: string;
+    photo?: boolean;
   } | null;
 }
 /** Active account that may be rung for a conversation. */
@@ -95,7 +99,11 @@ const unsafe = /[\u0000-\u0008\u000b-\u001f\u007f‪-‮⁦-⁩]/g;
 /** The text as it will be saved, or an error message for the person. */
 export function chatBody(
   value: unknown,
+  /** With a photo the text is an optional caption. */
+  { optional = false }: { optional?: boolean } = {},
 ): { ok: true; body: string } | { ok: false; error: string } {
+  if (optional && (value === undefined || value === null || value === ""))
+    return { ok: true, body: "" };
   if (typeof value !== "string")
     return { ok: false, error: "Scrivi un messaggio." };
   const body = value
@@ -104,13 +112,48 @@ export function chatBody(
     // At most two empty lines in a row.
     .replace(/\n{4,}/g, "\n\n\n")
     .trim();
-  if (!body) return { ok: false, error: "Scrivi un messaggio." };
+  if (!body && !optional) return { ok: false, error: "Scrivi un messaggio." };
   if (body.length > chatMaxLength)
     return {
       ok: false,
       error: `Il messaggio supera ${chatMaxLength.toLocaleString("it-IT")} caratteri.`,
     };
   return { ok: true, body };
+}
+
+/** Photos are resized in the browser to a JPEG of at most this side… */
+export const chatPhotoMaxSide = 1600;
+/** …and at most this size; the server refuses anything larger. */
+export const chatPhotoMaxBytes = 2 * 1024 * 1024;
+
+/**
+ * Where a chat photo is stored: the conversation's folder, one file per
+ * author and client ID. A retry overwrites its own file; another author
+ * can never reach it, since the path contains the author.
+ */
+export function chatPhotoPath(
+  studentId: string,
+  authorUserId: string,
+  clientId: string,
+) {
+  return `${studentId}/${authorUserId}-${clientId}.jpg`;
+}
+
+/** Width and height sent with a photo: whole pixels within the limits. */
+export function chatPhotoSize(
+  width: unknown,
+  height: unknown,
+): { width: number; height: number } | null {
+  const w = Number(width);
+  const h = Number(height);
+  const ok = (n: number) => Number.isInteger(n) && n >= 1 && n <= 4096;
+  return ok(w) && ok(h) ? { width: w, height: h } : null;
+}
+
+/** One line for lists: the text, or "Foto" for a photo without caption. */
+export function chatPreview(last: { body: string; photo?: boolean }) {
+  const text = last.body.replace(/\s+/g, " ").trim();
+  return last.photo ? (text ? `📷 ${text}` : "📷 Foto") : text;
 }
 
 /** A cursor from the query string: a non-negative integer, or undefined. */
