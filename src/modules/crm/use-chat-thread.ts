@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestJson, RequestError } from "@/lib/request-json";
 import {
+  chatPageSize,
   chatPollDelay,
   mergeChatMessages,
   type ChatAuthor,
@@ -49,6 +50,7 @@ export function useChatThread(studentId: string) {
   const [authors, setAuthors] = useState<Record<string, ChatAuthor>>({});
   const [loading, setLoading] = useState(true);
   const [olderLoading, setOlderLoading] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
   const [error, setError] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
   const lastSeq = useRef(0);
@@ -114,6 +116,7 @@ export function useChatThread(studentId: string) {
     ready.current = false;
     lastSeq.current = 0;
     setMessages([]);
+    setHasOlder(false);
     setOutgoing([]);
     setLoading(true);
     requestJson(base, {}, fetch, 15_000)
@@ -121,6 +124,10 @@ export function useChatThread(studentId: string) {
         if (cancelled) return;
         if (!isPage(page)) throw new Error("Risposta non leggibile.");
         apply(page);
+        // A full page may hide older messages; a shorter one is all there is.
+        setHasOlder(
+          page.messages.length >= chatPageSize && page.messages[0]!.seq > 1,
+        );
         ready.current = true;
         setError("");
       })
@@ -246,6 +253,9 @@ export function useChatThread(studentId: string) {
       );
       if (!isPage(page)) throw new Error("Risposta non leggibile.");
       setMessages((current) => mergeChatMessages(current, page.messages));
+      setHasOlder(
+        page.messages.length >= chatPageSize && page.messages[0]!.seq > 1,
+      );
       if (page.authors) setAuthors((a) => ({ ...a, ...page.authors }));
     } catch (e) {
       fail(e);
@@ -286,7 +296,7 @@ export function useChatThread(studentId: string) {
     authors,
     loading,
     olderLoading,
-    hasOlder: (messages[0]?.seq ?? 1) > 1,
+    hasOlder,
     error,
     authRequired,
     live,

@@ -60,7 +60,13 @@ function MessageText({ body }: { body: string }) {
   );
 }
 
-function Avatar({ author }: { author?: ChatAuthor }) {
+export function ChatAvatar({
+  author,
+  className,
+}: {
+  author?: ChatAuthor;
+  className?: string;
+}) {
   const name = author?.name ?? "";
   const initials =
     name
@@ -74,12 +80,15 @@ function Avatar({ author }: { author?: ChatAuthor }) {
     <img
       src={author.avatarUrl}
       alt=""
-      className="size-8 shrink-0 rounded-full object-cover"
+      className={cn("size-8 shrink-0 rounded-full object-cover", className)}
     />
   ) : (
     <span
       aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-[var(--workspace-accent)]"
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-[var(--workspace-accent)]",
+        className,
+      )}
     >
       {initials}
     </span>
@@ -175,7 +184,7 @@ export function ChatConversation({
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           if (stick.current) markRead();
         }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-5"
       >
         {thread.hasOlder && (
           <div className="mb-3 flex justify-center">
@@ -193,16 +202,17 @@ export function ChatConversation({
           </div>
         )}
         {thread.loading ? (
-          <p className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+          <p className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Caricamento della conversazione…
           </p>
         ) : !thread.messages.length && !thread.outgoing.length ? (
-          <p className="flex h-full items-center justify-center px-6 text-center text-sm text-balance text-muted-foreground">
+          <p className="flex flex-1 items-center justify-center px-6 text-center text-sm text-balance text-muted-foreground">
             {emptyText}
           </p>
         ) : (
-          <ol className="space-y-1.5">
+          // Few messages sit at the bottom, next to the composer.
+          <ol className="mt-auto space-y-1.5">
             {thread.messages.map((m, i) => (
               <MessageRow
                 key={m.seq}
@@ -341,7 +351,7 @@ function MessageRow({
       >
         {!m.mine && (
           <span className={cn(sameAuthor && "invisible")}>
-            <Avatar author={author} />
+            <ChatAvatar author={author} />
           </span>
         )}
         <div
@@ -418,7 +428,8 @@ function Composer({
   };
   const form = (
     <form
-      className="flex items-end gap-2 p-2.5 sm:p-3"
+      // Above the home indicator when the app runs full screen.
+      className="flex items-end gap-2 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
         submit();

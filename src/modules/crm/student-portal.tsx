@@ -42,6 +42,7 @@ import {
 } from "./cycle-feedback-view";
 import type { PlanAssignment } from "./fitness-model";
 import { ChatProvider } from "./chat-provider";
+import { cn } from "@/lib/utils";
 import { StudentChat, StudentChatButton } from "./student-chat";
 const views: Record<string, StudentView> = {
   "/area-studente/piano": "piano",
@@ -260,7 +261,13 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
         </div>
       }
     >
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+      <header
+        className={cn(
+          "mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6",
+          // The full-screen chat has its own header on phones.
+          view === "chat" && "hidden sm:flex",
+        )}
+      >
         <div className="min-w-0">
           {view === "home" && (
             <p className="mb-1.5 text-sm text-muted-foreground first-letter:uppercase">
@@ -340,7 +347,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
         </Button>
       )}
       {view === "chat" && (
-        <StudentChat studentId={data.student.id} coachName={data.coach?.name} />
+        <StudentChat studentId={data.student.id} coach={data.coach} />
       )}
       {view === "prenotazioni" &&
         (data.services.lessons || data.lessons.length > 0) && (
