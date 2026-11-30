@@ -30,6 +30,7 @@ export default async function StudentAreaLayout({
   return (
     <>
       <StudentPortal
+        chatUserId={identity.user.id}
         initial={studentProjection(
           scope.state,
           identity.access.record_id,

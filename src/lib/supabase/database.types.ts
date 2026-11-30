@@ -175,6 +175,111 @@ export type Database = {
           },
         ];
       };
+      crm_chat_messages: {
+        Row: {
+          author_kind: string;
+          author_record: string;
+          author_user_id: string;
+          body: string;
+          client_id: string;
+          created_at: string;
+          id: string;
+          seq: number;
+          student_id: string;
+        };
+        Insert: {
+          author_kind: string;
+          author_record: string;
+          author_user_id: string;
+          body: string;
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          seq: number;
+          student_id: string;
+        };
+        Update: {
+          author_kind?: string;
+          author_record?: string;
+          author_user_id?: string;
+          body?: string;
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          seq?: number;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_chat_messages_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_chat_threads";
+            referencedColumns: ["student_id"];
+          },
+        ];
+      };
+      crm_chat_reads: {
+        Row: {
+          last_read_seq: number;
+          reader_kind: string;
+          student_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          last_read_seq?: number;
+          reader_kind: string;
+          student_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          last_read_seq?: number;
+          reader_kind?: string;
+          student_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_chat_reads_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_chat_threads";
+            referencedColumns: ["student_id"];
+          },
+        ];
+      };
+      crm_chat_threads: {
+        Row: {
+          created_at: string;
+          last_message_at: string | null;
+          last_seq: number;
+          student_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          last_message_at?: string | null;
+          last_seq?: number;
+          student_id: string;
+        };
+        Update: {
+          created_at?: string;
+          last_message_at?: string | null;
+          last_seq?: number;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_chat_threads_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: true;
+            referencedRelation: "crm_students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       crm_events: {
         Row: {
           id: string;
@@ -503,6 +608,59 @@ export type Database = {
         Returns: Json;
       };
       crm_apply: { Args: { p_actor: string; p_changes: Json }; Returns: Json };
+      crm_chat_context: { Args: { p_student: string }; Returns: Json };
+      crm_chat_inbox: {
+        Args: { p_students: string[]; p_user: string };
+        Returns: Json;
+      };
+      crm_chat_mark_read: {
+        Args: {
+          p_kind: string;
+          p_recipients: string[];
+          p_seq: number;
+          p_student: string;
+          p_user: string;
+        };
+        Returns: number;
+      };
+      crm_chat_message_json: {
+        Args: {
+          m: Database["public"]["Tables"]["crm_chat_messages"]["Row"];
+          p_user: string;
+        };
+        Returns: Json;
+      };
+      crm_chat_page: {
+        Args: {
+          p_after?: number;
+          p_before?: number;
+          p_limit?: number;
+          p_student: string;
+          p_user: string;
+        };
+        Returns: Json;
+      };
+      crm_chat_post: {
+        Args: {
+          p_author: string;
+          p_body: string;
+          p_client: string;
+          p_kind: string;
+          p_recipients: string[];
+          p_record: string;
+          p_student: string;
+        };
+        Returns: Json;
+      };
+      crm_chat_ring: {
+        Args: {
+          p_event: string;
+          p_recipients: string[];
+          p_seq: number;
+          p_student: string;
+        };
+        Returns: undefined;
+      };
       crm_link_access_v2: {
         Args: {
           p_actor: string;

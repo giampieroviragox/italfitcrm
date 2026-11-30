@@ -12,6 +12,7 @@ export const navigation = [
     label: "Coaching online",
     icon: "coaching",
   },
+  { href: "/admin/chat", label: "Chat", icon: "chat" },
   {
     href: "/admin/programmi-guidati",
     label: "Programmi guidati",

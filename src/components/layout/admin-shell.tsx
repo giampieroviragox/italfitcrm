@@ -14,6 +14,7 @@ import {
   Home,
   Laptop,
   LogOut,
+  MessageCircle,
   PanelLeft,
   Calculator,
   CalendarClock,
@@ -45,6 +46,7 @@ import { signOut } from "@/modules/auth/actions";
 import { CommandSearch } from "./command-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SyncNotice } from "./sync-notice";
+import { useChatInbox } from "@/modules/crm/chat-provider";
 const icons = {
   overview: Home,
   students: Users,
@@ -54,6 +56,7 @@ const icons = {
   payments: Receipt,
   accounting: Calculator,
   agenda: CalendarClock,
+  chat: MessageCircle,
 };
 const footerLinks = [
   { href: "/admin/impostazioni", label: "Impostazioni", icon: Settings2 },
@@ -75,6 +78,7 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
   const can = useCan();
+  const chat = useChatInbox();
   return (
     <div className="flex h-full flex-col bg-sidebar">
       <Link
@@ -94,24 +98,40 @@ function SidebarContent({
       >
         {navigation
           .filter((item) => !("permission" in item) || can(item.permission))
+          .filter((item) => item.icon !== "chat" || chat.enabled)
           .map((item) => {
             const Icon = icons[item.icon],
               active =
                 item.href === "/admin"
                   ? pathname === item.href
                   : pathname.startsWith(item.href);
+            const unread = item.icon === "chat" ? chat.unread : 0;
+            const label = unread
+              ? `${item.label}, ${unread} ${unread === 1 ? "messaggio non letto" : "messaggi non letti"}`
+              : item.label;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
-                title={collapsed ? item.label : undefined}
-                aria-label={collapsed ? item.label : undefined}
+                title={collapsed ? label : undefined}
+                aria-label={collapsed || unread ? label : undefined}
                 aria-current={active ? "page" : undefined}
-                className={itemClass(active, collapsed)}
+                className={cn(itemClass(active, collapsed), "relative")}
               >
                 <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
                 {!collapsed && item.label}
+                {unread > 0 && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground tabular-nums",
+                      collapsed ? "absolute -top-1 -right-1" : "ml-auto",
+                    )}
+                  >
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -200,7 +220,7 @@ function breadcrumbs(pathname: string, state: CrmState) {
             const s = state.students.find((x) => x.id === id);
             return s ? `${s.firstName} ${s.lastName}` : "Scheda";
           })()
-        : section.icon === "coaching"
+        : section.icon === "coaching" || section.icon === "chat"
           ? (() => {
               const s = state.students.find((x) => x.id === id);
               return s ? `${s.firstName} ${s.lastName}` : "Cliente";

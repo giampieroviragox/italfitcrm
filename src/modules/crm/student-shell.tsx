@@ -6,6 +6,7 @@ import {
   Dumbbell,
   Home,
   Layers,
+  MessageCircle,
   TrendingUp,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -25,15 +26,18 @@ const icons = {
   progressi: TrendingUp,
   prenotazioni: CalendarDays,
   profilo: CircleUser,
+  chat: MessageCircle,
 };
-const paths = {
+export const studentPaths = {
   home: "/area-studente",
   piano: "/area-studente/piano",
   programma: "/area-studente/programma-guidato",
   progressi: "/area-studente/progressi",
   prenotazioni: "/area-studente/prenotazioni",
   profilo: "/area-studente/profilo",
+  chat: "/area-studente/chat",
 };
+const paths = studentPaths;
 
 /** Student area frame: top navigation on desktop, tab bar on phones. */
 export function StudentShell({
@@ -48,9 +52,17 @@ export function StudentShell({
   children: React.ReactNode;
 }) {
   const href = (item: StudentNavItem) => paths[item.view];
+  // On phones the chat takes the whole screen, with its own header: no
+  // app header and no tab bar, like a messaging app.
+  const immersive = view === "chat";
   return (
     <div className="student-area min-h-dvh min-w-0 bg-background">
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
+      <header
+        className={cn(
+          "sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md",
+          immersive && "hidden sm:block",
+        )}
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:h-[72px] sm:px-8">
           <Link href={paths.home} aria-label="Team Italfit, Home">
             <Brand className="[&>span:first-child]:ring-foreground/15" />
@@ -84,7 +96,7 @@ export function StudentShell({
       <main className="mx-auto min-w-0 max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-9 sm:pb-14">
         {children}
       </main>
-      {items.length > 1 && (
+      {items.length > 1 && !immersive && (
         <nav
           aria-label="Area studente"
           className="fixed inset-x-0 bottom-0 z-20 grid border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"

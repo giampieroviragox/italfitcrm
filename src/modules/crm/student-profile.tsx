@@ -32,6 +32,9 @@ import { FeedbackHistory, RacesPanel } from "./cycle-feedback-view";
 import { todayRome } from "./fitness-logic";
 import { assignmentPeriod } from "./plan-cycles";
 import { OnlineCoachingPanel, PlanCoachSelect } from "./online-coaching-view";
+import { MessageCircle } from "lucide-react";
+import { useChatInbox } from "./chat-provider";
+import { chatPath } from "./staff-chat";
 const profileTabs = [
   "overview",
   "properties",
@@ -65,6 +68,7 @@ export function StudentProfile({
     hydrated = useHydrated();
   const request = useNavigationRequest();
   const can = useCan();
+  const chatEnabled = useChatInbox().enabled;
   const visibleTabs = profileTabs.filter(
     (t) => !["packages", "payments"].includes(t) || can("payments"),
   );
@@ -130,6 +134,14 @@ export function StudentProfile({
             />
             {studentAccessLabel(student)}
           </span>
+          {chatEnabled && !student.archived && (
+            <Button asChild variant="outline">
+              <Link href={chatPath(student.id)}>
+                <MessageCircle aria-hidden />
+                Chat
+              </Link>
+            </Button>
+          )}
           {can("students.edit") && <StudentAccessControl student={student} />}
         </div>
       </div>
