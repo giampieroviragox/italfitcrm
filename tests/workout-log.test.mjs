@@ -9,6 +9,7 @@ import {
   loggedSessions,
   maxCommand,
   setLabel,
+  workoutLoadSeries,
 } from "../src/modules/crm/workout-log.ts";
 import { todayRome } from "../src/modules/crm/fitness-logic.ts";
 import {
@@ -101,6 +102,43 @@ const input = (extra = {}) => ({
   completed: true,
   notes: "Gambe pesanti",
   ...extra,
+});
+
+test("il grafico raggruppa lo stesso esercizio tra sessioni e usa il carico più alto, anche se zero", () => {
+  const entries = [
+    {
+      ...input(),
+      performedOn: "2026-11-13",
+      updatedAt: "2026-11-14T08:00:00Z",
+      exercises: [
+        {
+          exerciseId: "squat",
+          sets: [{ reps: 5, kg: 90 }, { reps: 3, kg: 97.5 }, { reps: 8 }],
+        },
+        { exerciseId: "bench", sets: [{ reps: 10 }] },
+      ],
+    },
+    {
+      ...input({ sessionId: "day-b" }),
+      updatedAt: "2026-11-09T23:30:00Z",
+      exercises: [{ exerciseId: "squat-b", sets: [{ reps: 10, kg: 0 }] }],
+    },
+    {
+      ...input({ sessionId: "day-b", completed: false }),
+      updatedAt: "2026-11-14T08:00:00Z",
+      exercises: [{ exerciseId: "squat-b", sets: [{ reps: 5, kg: 200 }] }],
+    },
+  ];
+  assert.deepEqual(workoutLoadSeries(loggedSessions([assignment], entries)), [
+    {
+      id: "squat",
+      exercise: "squat",
+      points: [
+        { id: "a:day-b", date: "2026-11-10", kg: 0 },
+        { id: "a:day-a", date: "2026-11-13", kg: 97.5 },
+      ],
+    },
+  ]);
 });
 
 test("il registro salva serie, carichi, data effettiva e fatica, scartando le serie vuote", () => {

@@ -26,7 +26,7 @@ import {
   type StudentPortalData,
 } from "./student-portal-model";
 import { LessonWalletView } from "./lesson-wallet-view";
-import { MaxesPanel, WorkoutHistory } from "./workout-log-view";
+import { StudentProgress } from "./student-progress";
 import { loggedSessions, type MaxCommand } from "./workout-log";
 import {
   feedbackFor,
@@ -35,11 +35,7 @@ import {
   type FeedbackCommand,
   type RaceCommand,
 } from "./cycle-feedback";
-import {
-  FeedbackPrompt,
-  FeedbackWizard,
-  RacesPanel,
-} from "./cycle-feedback-view";
+import { FeedbackPrompt, FeedbackWizard } from "./cycle-feedback-view";
 import type { PlanAssignment } from "./fitness-model";
 import { ChatProvider } from "./chat-provider";
 import { cn } from "@/lib/utils";
@@ -342,10 +338,6 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
               ? `${guidedLabel(guidedPlan.guidedCategory)}${guidedPlan.blockNumber ? ` · Blocco ${guidedPlan.blockNumber}` : ""}`
               : undefined
           }
-          hasBookings={
-            Boolean(data.lessonWallet) ||
-            data.lessons.some((lesson) => lesson.enrolled)
-          }
         />
       )}
       {view === "home" && data.coaching && (
@@ -430,26 +422,14 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
         </>
       )}
       {view === "progressi" && data.services.plans && (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,38%)]">
-          <WorkoutHistory
-            assignments={data.assignments}
-            entries={data.workoutEntries ?? []}
-          />
-          <div className="space-y-8">
-            <RacesPanel
-              title="Le mie gare"
-              races={data.races ?? []}
-              today={today}
-              onCommand={saveRace}
-            />
-            <MaxesPanel
-              maxes={data.maxes ?? []}
-              exerciseNames={exerciseNames}
-              today={today}
-              onCommand={saveMax}
-            />
-          </div>
-        </div>
+        <StudentProgress
+          data={data}
+          history={history}
+          exerciseNames={exerciseNames}
+          today={today}
+          onRace={saveRace}
+          onMax={saveMax}
+        />
       )}
       {feedbackPlan && (
         <FeedbackWizard

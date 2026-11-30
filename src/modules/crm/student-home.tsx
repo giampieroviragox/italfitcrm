@@ -1,6 +1,13 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Dumbbell, Layers } from "lucide-react";
+import {
+  CalendarDays,
+  Dumbbell,
+  Layers,
+  Lock,
+  MoveUpRight,
+} from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { TierAccess } from "./model";
 import {
   daysBetween,
@@ -23,83 +30,99 @@ export type StudentView =
 
 export function StudentHome({
   services,
-  hasBookings,
   planTitle,
   guidedTitle,
 }: {
   services: TierAccess;
-  hasBookings: boolean;
   /** Coaching online plan running today. */
   planTitle?: string;
   /** Guided program block running today, e.g. "Hybrid · Blocco 1". */
   guidedTitle?: string;
 }) {
-  const links = [
-    ...((services.coaching ?? services.plans)
-      ? [
-          {
-            href: "/area-studente/piano",
-            label: "Coaching online",
-            title: planTitle ?? "Nessun piano in corso",
-            icon: Dumbbell,
-          },
-        ]
-      : []),
-    ...((services.guided ?? services.plans)
-      ? [
-          {
-            href: "/area-studente/programma-guidato",
-            label: "Programma guidato",
-            title: guidedTitle ?? "Nessun programma",
-            icon: Layers,
-          },
-        ]
-      : []),
-    ...(services.lessons || hasBookings
-      ? [
-          {
-            href: "/area-studente/prenotazioni",
-            label: "Allenamento in sede",
-            title: services.lessons ? "Prenota le lezioni" : "Le mie lezioni",
-            icon: CalendarDays,
-          },
-        ]
-      : []),
+  const cards = [
+    {
+      href: "/area-studente/piano",
+      label: "Coaching online",
+      title: planTitle ?? "Nessun piano in corso",
+      icon: Dumbbell,
+      enabled: services.coaching ?? services.plans,
+    },
+    {
+      href: "/area-studente/programma-guidato",
+      label: "Programma guidato",
+      title: guidedTitle ?? "Nessun programma",
+      icon: Layers,
+      enabled: services.guided ?? services.plans,
+    },
+    {
+      href: "/area-studente/prenotazioni",
+      label: "Allenamento in sede",
+      title: "Prenota le lezioni",
+      icon: CalendarDays,
+      enabled: services.lessons,
+    },
   ];
+  const cardClass =
+    "flex min-h-44 min-w-0 flex-col gap-6 rounded-3xl border p-5 sm:min-h-56 lg:p-7";
 
-  return links.length ? (
+  return (
     <div className="grid gap-3 md:grid-cols-3">
-      {links.map(({ href, label, title, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          className="group flex min-h-44 flex-col justify-between gap-6 rounded-3xl border bg-card p-5 transition-colors hover:border-primary/60 sm:min-h-56 sm:p-7"
-        >
-          <div className="flex items-start justify-between">
-            <span className="grid size-11 place-items-center rounded-full border border-foreground/15">
-              <Icon
-                className="size-5 text-[var(--workspace-accent)]"
-                aria-hidden
-              />
-            </span>
-            <ArrowUpRight
-              className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden
-            />
+      {cards.map(({ href, label, title, icon: Icon, enabled }) => {
+        const content = (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full border border-foreground/15">
+                <Icon
+                  className={cn(
+                    "size-5",
+                    enabled
+                      ? "text-[var(--workspace-accent)]"
+                      : "text-muted-foreground",
+                  )}
+                  aria-hidden
+                />
+              </span>
+              <span className="flex items-center gap-2 text-sm/5 text-muted-foreground">
+                {enabled ? (
+                  <MoveUpRight className="size-5 shrink-0" aria-hidden />
+                ) : (
+                  <>
+                    Non incluso
+                    <Lock className="size-5 shrink-0" aria-hidden />
+                  </>
+                )}
+              </span>
+            </div>
+            <div>
+              <h2 className="text-xl/7 font-semibold tracking-tight md:text-lg/7 lg:text-2xl/8">
+                {label}
+              </h2>
+              {enabled && (
+                <p className="mt-1 text-base wrap-break-word text-muted-foreground">
+                  {title}
+                </p>
+              )}
+            </div>
+          </>
+        );
+        return enabled ? (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              cardClass,
+              "bg-card transition-colors hover:border-primary/60",
+            )}
+          >
+            {content}
+          </Link>
+        ) : (
+          <div key={href} className={cn(cardClass, "bg-muted/40")}>
+            {content}
           </div>
-          <div>
-            <p className="mb-1 text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {title}
-            </p>
-          </div>
-        </Link>
-      ))}
+        );
+      })}
     </div>
-  ) : (
-    <p className="rounded-2xl border bg-card p-6 text-sm text-muted-foreground">
-      Il team non ha ancora abilitato servizi per il tuo percorso.
-    </p>
   );
 }
 

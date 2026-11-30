@@ -127,6 +127,37 @@ export function loggedSessions(
     );
 }
 
+/** One peak recorded load per exercise and completed session, oldest first. */
+export function workoutLoadSeries(history: LoggedSession[]) {
+  const series = new Map<
+    string,
+    { exercise: string; points: { id: string; date: string; kg: number }[] }
+  >();
+  for (const { entry, session, date } of history.toReversed()) {
+    const id = `${entry.assignmentId}:${session.id}`;
+    for (const log of entry.exercises ?? []) {
+      const exercise = session.exercises.find(
+        (item) => item.id === log.exerciseId,
+      );
+      if (!exercise) continue;
+      const name = normalize(exercise.name);
+      const kg = Math.max(...log.sets.map((set) => set.kg ?? -1));
+      if (kg < 0) continue;
+      const track = series.get(name) ?? {
+        exercise: exercise.name.trim(),
+        points: [],
+      };
+      const last = track.points.at(-1);
+      if (last?.id === id) last.kg = Math.max(last.kg, kg);
+      else track.points.push({ id, date, kg });
+      series.set(name, track);
+    }
+  }
+  return [...series]
+    .map(([id, track]) => ({ id, ...track }))
+    .sort((a, b) => a.exercise.localeCompare(b.exercise, "it"));
+}
+
 /** The most recent logged sets for an exercise name, to show "last time". */
 export function lastLoggedSets(
   history: LoggedSession[],

@@ -1,6 +1,13 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   AlertCircle,
   ArrowUp,
@@ -261,12 +268,13 @@ export function ChatConversation({
     viewer === "student" ? thread.reads.team : thread.reads.student;
 
   return (
-    <section
-      aria-label="Conversazione"
-      className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card",
-        className,
-      )}
+    <ConversationBody
+      className={className}
+      disabled={thread.loading}
+      onSend={(text, photo) => {
+        stick.current = true;
+        void thread.send(text, photo);
+      }}
     >
       <div
         ref={list}
@@ -400,17 +408,10 @@ export function ChatConversation({
           )}
         </p>
       )}
-      <Composer
-        disabled={thread.loading}
-        onSend={(text, photo) => {
-          stick.current = true;
-          void thread.send(text, photo);
-        }}
-      />
       {viewing && (
         <PhotoViewer src={viewing} onClose={() => setViewing(null)} />
       )}
-    </section>
+    </ConversationBody>
   );
 }
 
@@ -524,10 +525,14 @@ function MessageRow({
   );
 }
 
-function Composer({
+function ConversationBody({
+  children,
+  className,
   disabled,
   onSend,
 }: {
+  children: ReactNode;
+  className?: string;
   disabled: boolean;
   onSend: (text: string, photo?: ChatPhotoDraft) => void;
 }) {
@@ -535,11 +540,24 @@ function Composer({
   const [photo, setPhoto] = useState<ChatPhotoDraft | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [photoError, setPhotoError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
+  const draftRef = useRef<ChatPhotoDraft | null>(null);
+  const preparation = useRef<symbol | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const trimmed = text.trim();
   const tooLong = trimmed.length > chatMaxLength;
-  const canSend = (Boolean(trimmed) || Boolean(photo)) && !tooLong && !disabled;
+  const canSend =
+    (Boolean(trimmed) || Boolean(photo)) && !tooLong && !disabled && !preparing;
+  useEffect(
+    () => () => {
+      preparation.current = null;
+      if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
+      draftRef.current = null;
+    },
+    [],
+  );
   useLayoutEffect(() => {
     const el = area.current;
     if (!el) return;
@@ -547,32 +565,40 @@ function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [text]);
   const choose = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || disabled || preparation.current) return;
+    const attempt = Symbol();
+    preparation.current = attempt;
     setPhotoError("");
     setPreparing(true);
     try {
       const draft = await prepareChatPhoto(file);
-      setPhoto((previous) => {
-        if (previous) URL.revokeObjectURL(previous.url);
-        return draft;
-      });
+      if (preparation.current !== attempt) {
+        URL.revokeObjectURL(draft.url);
+        return;
+      }
+      if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
+      draftRef.current = draft;
+      setPhoto(draft);
       area.current?.focus();
     } catch (e) {
-      setPhotoError((e as Error).message);
+      if (preparation.current === attempt) setPhotoError((e as Error).message);
     } finally {
-      setPreparing(false);
-      // The same file can be chosen again after removing it.
-      if (picker.current) picker.current.value = "";
+      if (preparation.current === attempt) {
+        preparation.current = null;
+        setPreparing(false);
+      }
     }
   };
   const removePhoto = () => {
-    if (photo) URL.revokeObjectURL(photo.url);
+    if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
+    draftRef.current = null;
     setPhoto(null);
   };
   const submit = () => {
     if (!canSend) return;
     // The thread owns the preview from here and releases it when sent.
     onSend(trimmed, photo ?? undefined);
+    draftRef.current = null;
     setText("");
     setPhoto(null);
     area.current?.focus();
@@ -593,7 +619,11 @@ function Composer({
         className="sr-only"
         tabIndex={-1}
         aria-hidden
-        onChange={(e) => void choose(e.target.files?.[0])}
+        onChange={(e) => {
+          void choose(e.target.files?.[0]);
+          // The same file can be chosen again after removing it.
+          e.target.value = "";
+        }}
       />
       <Button
         type="button"
@@ -658,7 +688,7 @@ function Composer({
       </Button>
     </form>
   );
-  return (
+  const footer = (
     <div className="border-t bg-card">
       {photo && (
         <div className="flex items-center gap-3 px-3 pt-3 sm:px-4">
@@ -704,5 +734,54 @@ function Composer({
       )}
       {form}
     </div>
+  );
+  return (
+    <section
+      aria-label="Conversazione"
+      className={cn(
+        "relative flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card",
+        className,
+      )}
+      onDragEnter={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        dragDepth.current += 1;
+        setDragging(true);
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = disabled || preparing ? "none" : "copy";
+      }}
+      onDragLeave={() => {
+        if (dragDepth.current > 0 && --dragDepth.current === 0)
+          setDragging(false);
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        dragDepth.current = 0;
+        setDragging(false);
+        if (disabled || preparation.current) return;
+        const files = event.dataTransfer.files;
+        if (files.length > 1) {
+          setPhotoError("Trascina una sola foto alla volta.");
+          return;
+        }
+        void choose(files[0]);
+      }}
+    >
+      {children}
+      {footer}
+      {dragging && !disabled && !preparing && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-background/95 p-4 text-center text-sm font-semibold text-foreground"
+        >
+          <ImagePlus className="size-8 text-primary" />
+          Rilascia qui la foto
+        </div>
+      )}
+    </section>
   );
 }

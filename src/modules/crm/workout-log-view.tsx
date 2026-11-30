@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { Copy, History, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { RadioGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { formatDate } from "@/lib/format";
@@ -13,6 +14,7 @@ import type {
   WorkoutExercise,
 } from "./fitness-model";
 import { normalize } from "./model";
+import { ExercisePicker } from "./exercise-picker";
 import { Field, FormError, control } from "./ui";
 import {
   currentMaxes,
@@ -417,7 +419,6 @@ export function MaxesPanel({
   /** Staff may remove every record; students only their own. */
   staff?: boolean;
 }) {
-  const listId = useId();
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -472,7 +473,11 @@ export function MaxesPanel({
           </p>
         </div>
         {onCommand && !adding && (
-          <Button size="sm" onClick={() => setAdding(true)}>
+          <Button
+            size="sm"
+            className={cn(!staff && "max-sm:h-11")}
+            onClick={() => setAdding(true)}
+          >
             <Plus className="size-4" /> Nuovo massimale
           </Button>
         )}
@@ -486,51 +491,45 @@ export function MaxesPanel({
           <FormError message={error} />
           <fieldset disabled={pending} className="space-y-3">
             <Field label="Esercizio">
-              <input
-                required
-                list={listId}
-                maxLength={100}
-                className={`${control} text-base sm:text-sm`}
-                placeholder="Es. Squat"
+              <ExercisePicker
                 value={exercise}
-                onChange={(e) => setExercise(e.target.value)}
+                onChange={setExercise}
+                options={[
+                  ...exerciseNames,
+                  ...groups.map((group) => group.exercise),
+                ]}
+                disabled={pending}
+                student={!staff}
               />
             </Field>
-            <datalist id={listId}>
-              {exerciseNames.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            <div
-              role="radiogroup"
+            <RadioGroup.Root
               aria-label="Tipo di massimale"
+              value={String(reps)}
+              onValueChange={(value) => {
+                const selected = maxRepetitions.find(
+                  (n) => String(n) === value,
+                );
+                if (selected) setReps(selected);
+              }}
               className="grid grid-cols-3 gap-2"
             >
               {maxRepetitions.map((n) => (
-                <button
+                <RadioGroup.Item
                   key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={reps === n}
-                  onClick={() => setReps(n)}
-                  className={cn(
-                    "h-11 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-                    reps === n
-                      ? "border-foreground bg-muted"
-                      : "hover:bg-muted",
-                  )}
+                  value={String(n)}
+                  className="h-11 rounded-xl border text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary data-[state=checked]:border-foreground data-[state=checked]:bg-muted"
                 >
                   {n}RM
-                </button>
+                </RadioGroup.Item>
               ))}
-            </div>
+            </RadioGroup.Root>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Carico (kg)">
                 <input
                   required
                   inputMode="decimal"
                   maxLength={7}
-                  className={`${control} text-base tabular-nums sm:text-sm`}
+                  className={`${control} h-11 text-base tabular-nums sm:text-sm`}
                   value={kg}
                   onChange={(e) =>
                     setKg(e.target.value.replace(/[^\d.,]/g, ""))
@@ -543,17 +542,23 @@ export function MaxesPanel({
                   max={today}
                   value={date}
                   onChange={setDate}
+                  className="h-11"
                 />
               </Field>
             </div>
             <div className="flex gap-2">
-              <Button type="submit" size="sm">
+              <Button
+                type="submit"
+                size="sm"
+                className={cn(!staff && "max-sm:h-11")}
+              >
                 {pending ? "Salvataggio…" : "Salva massimale"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className={cn(!staff && "max-sm:h-11")}
                 onClick={() => {
                   setAdding(false);
                   setError("");
