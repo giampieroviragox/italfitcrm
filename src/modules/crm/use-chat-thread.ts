@@ -190,7 +190,11 @@ export function useChatThread(studentId: string) {
         let init: RequestInit;
         if (photo) {
           const form = new FormData();
-          form.set("file", photo.blob, "foto.jpg");
+          form.set(
+            "file",
+            photo.blob,
+            photo.blob.type === "image/webp" ? "foto.webp" : "foto.jpg",
+          );
           form.set("clientId", clientId);
           form.set("text", body);
           form.set("width", String(photo.width));

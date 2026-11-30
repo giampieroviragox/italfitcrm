@@ -1,4 +1,5 @@
 import { errorResponse, HttpError } from "@/modules/crm/server/auth";
+import { chatPhotoContentType } from "@/modules/crm/chat";
 import { requireChatAccess } from "@/modules/crm/server/chat-access";
 import {
   chatPhotoOf,
@@ -18,12 +19,11 @@ export async function GET(_request: Request, { params }: Context) {
     if (!uuid.test(messageId))
       throw new HttpError(404, "Foto non disponibile.");
     await requireChatAccess(studentId);
-    const file = await downloadChatPhoto(
-      await chatPhotoOf(studentId, messageId),
-    );
+    const path = await chatPhotoOf(studentId, messageId);
+    const file = await downloadChatPhoto(path);
     return new Response(file, {
       headers: {
-        "Content-Type": "image/jpeg",
+        "Content-Type": chatPhotoContentType(path),
         // A message's photo never changes; only this browser may keep it.
         "Cache-Control": "private, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",

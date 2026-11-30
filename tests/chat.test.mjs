@@ -6,6 +6,8 @@ import {
   chatAuthorKey,
   chatAuthors,
   chatBody,
+  chatPhotoContentType,
+  chatPhotoFormat,
   chatPhotoPath,
   chatPhotoSize,
   chatPollDelay,
@@ -401,7 +403,9 @@ test("photo routes check access before reading the file", () => {
       post.indexOf("request.formData()"),
   );
   // Path and author come from the session and the conversation.
-  assert.match(post, /chatPhotoPath\(studentId, user\.id, clientId\)/);
+  // The format comes from the file's bytes, checked by the server.
+  assert.match(post, /const format = await checkChatPhoto\(file\)/);
+  assert.match(post, /chatPhotoPath\(studentId, user\.id, clientId, format\)/);
   assert.match(
     post,
     /author: \{ userId: user\.id, kind, recordId: access\.record_id \}/,
@@ -437,4 +441,47 @@ test("a stored photo never stays without its message", () => {
     /chatMessageSaved\(stored\.studentId, stored\.clientId\)/,
   );
   assert.match(failure, /removeChatPhoto\(stored\.path\)/);
+});
+
+test("chat photos may be WebP: recognised by bytes, stored and served as such", () => {
+  const webp = new Uint8Array([
+    ...Buffer.from("RIFF"),
+    0x10,
+    0,
+    0,
+    0,
+    ...Buffer.from("WEBP"),
+  ]);
+  assert.equal(chatPhotoFormat(webp), "webp");
+  assert.equal(
+    chatPhotoFormat(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])),
+    "jpg",
+  );
+  // PNG, GIF, HEIC and anything else are refused.
+  assert.equal(chatPhotoFormat(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null);
+  assert.equal(chatPhotoFormat(Buffer.from("GIF89a......")), null);
+  assert.equal(chatPhotoFormat(new Uint8Array(2)), null);
+  const author = crypto.randomUUID();
+  const client = crypto.randomUUID();
+  const path = chatPhotoPath("anna", author, client, "webp");
+  assert.equal(path, `anna/${author}-${client}.webp`);
+  assert.equal(chatPhotoContentType(path), "image/webp");
+  assert.equal(
+    chatPhotoContentType(chatPhotoPath("anna", author, client)),
+    "image/jpeg",
+  );
+  const migration = readFileSync(
+    new URL(
+      "../supabase/migrations/20261130160000_italfit_chat_photo_webp.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const allowed = new RegExp(
+    migration.match(/photo_path ~ '([^']+)'/)[1].replaceAll("\\\\", "\\"),
+  );
+  assert.ok(allowed.test(path));
+  assert.ok(allowed.test(chatPhotoPath("anna", author, client)));
+  assert.ok(!allowed.test(`anna/${author}-${client}.png`));
+  assert.match(migration, /split_part\(photo_path, '\/', 1\) = student_id/);
 });

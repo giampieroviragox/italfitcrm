@@ -135,9 +135,31 @@ export function chatPhotoPath(
   studentId: string,
   authorUserId: string,
   clientId: string,
+  format: ChatPhotoFormat = "jpg",
 ) {
-  return `${studentId}/${authorUserId}-${clientId}.jpg`;
+  return `${studentId}/${authorUserId}-${clientId}.${format}`;
 }
+
+/** Chat photos are WebP where the browser can write it, JPEG otherwise. */
+export type ChatPhotoFormat = "jpg" | "webp";
+export const chatPhotoTypes: Record<ChatPhotoFormat, string> = {
+  jpg: "image/jpeg",
+  webp: "image/webp",
+};
+
+/** The format, from the first bytes of the file; null for anything else. */
+export function chatPhotoFormat(head: Uint8Array): ChatPhotoFormat | null {
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpg";
+  const ascii = (from: number, to: number) =>
+    String.fromCharCode(...head.subarray(from, to));
+  if (head.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP")
+    return "webp";
+  return null;
+}
+
+/** Content type of a stored photo, from its file name. */
+export const chatPhotoContentType = (path: string) =>
+  path.endsWith(".webp") ? chatPhotoTypes.webp : chatPhotoTypes.jpg;
 
 /** Width and height sent with a photo: whole pixels within the limits. */
 export function chatPhotoSize(
