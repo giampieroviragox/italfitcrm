@@ -6,6 +6,7 @@ import {
 import { requireChatAccess } from "@/modules/crm/server/chat-access";
 import { postChatMessage } from "@/modules/crm/server/chat-store";
 import {
+  chatMessageSaved,
   checkChatPhoto,
   removeChatPhoto,
   uploadChatPhoto,
@@ -27,7 +28,7 @@ type Context = { params: Promise<{ studentId: string }> };
  * file and returns the message already saved: never a duplicate.
  */
 export async function POST(request: Request, { params }: Context) {
-  let stored: string | undefined;
+  let stored: { path: string; studentId: string; clientId: string } | undefined;
   try {
     checkOrigin(request);
     const { studentId } = await params;
@@ -56,7 +57,7 @@ export async function POST(request: Request, { params }: Context) {
     // Author and conversation come from the session, never from the form.
     const path = chatPhotoPath(studentId, user.id, clientId);
     await uploadChatPhoto(path, file);
-    stored = path;
+    stored = { path, studentId, clientId };
     const message = await postChatMessage({
       studentId,
       author: { userId: user.id, kind, recordId: access.record_id },
@@ -74,14 +75,19 @@ export async function POST(request: Request, { params }: Context) {
       },
     );
   } catch (error) {
-    // Refused for sure (invalid, too many, gone): the file has no message.
-    // On a 503 the message may have been saved, so the file stays.
-    if (
-      stored &&
-      error instanceof HttpError &&
-      [400, 404, 409, 429].includes(error.status)
-    )
-      await removeChatPhoto(stored).catch(() => undefined);
+    // A stored file without its message is removed: right away when the
+    // message was refused for sure, otherwise after checking it was not
+    // saved (a timeout may hide a message that did go through).
+    if (stored) {
+      const refused =
+        error instanceof HttpError &&
+        [400, 404, 409, 429].includes(error.status);
+      if (
+        refused ||
+        !(await chatMessageSaved(stored.studentId, stored.clientId))
+      )
+        await removeChatPhoto(stored.path).catch(() => undefined);
+    }
     return errorResponse(error);
   }
 }

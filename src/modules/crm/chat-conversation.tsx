@@ -21,6 +21,7 @@ import {
 } from "./chat";
 import type { ChatThread } from "./use-chat-thread";
 import { prepareChatPhoto, type ChatPhotoDraft } from "./chat-photo";
+import { photoAccept } from "@/lib/image-format";
 
 const zone = "Europe/Rome";
 const dayKey = (iso: string) =>
@@ -588,7 +589,7 @@ function Composer({
       <input
         ref={picker}
         type="file"
-        accept="image/*"
+        accept={photoAccept}
         className="sr-only"
         tabIndex={-1}
         aria-hidden
@@ -622,8 +623,9 @@ function Composer({
         onChange={(e) => setText(e.target.value)}
         onPaste={(e) => {
           // A screenshot pasted from the clipboard becomes the photo.
-          const file = [...e.clipboardData.files].find((f) =>
-            f.type.startsWith("image/"),
+          const file = [...e.clipboardData.files].find(
+            (f) =>
+              f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name),
           );
           if (file) {
             e.preventDefault();

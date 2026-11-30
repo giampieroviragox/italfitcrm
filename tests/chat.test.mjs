@@ -411,3 +411,30 @@ test("photo routes check access before reading the file", () => {
   assert.match(read, /chatPhotoOf\(studentId, messageId\)/);
   assert.match(read, /"Cache-Control": "private/);
 });
+
+test("conversation list previews the latest message that still exists", () => {
+  const inbox = readFileSync(
+    new URL(
+      "../supabase/migrations/20261130140000_italfit_chat_inbox_last.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(inbox, /order by m\.seq desc limit 1\)\)/);
+  assert.doesNotMatch(inbox, /m\.seq = t\.last_seq/);
+  assert.match(
+    inbox,
+    /grant execute on function public\.crm_chat_inbox\(uuid, text\[\]\) to service_role/,
+  );
+  assert.doesNotMatch(inbox, /to (anon|authenticated)/);
+});
+
+test("a stored photo never stays without its message", () => {
+  const send = route("[studentId]/foto/route.ts");
+  const failure = send.slice(send.indexOf("} catch (error) {"));
+  assert.match(
+    failure,
+    /chatMessageSaved\(stored\.studentId, stored\.clientId\)/,
+  );
+  assert.match(failure, /removeChatPhoto\(stored\.path\)/);
+});

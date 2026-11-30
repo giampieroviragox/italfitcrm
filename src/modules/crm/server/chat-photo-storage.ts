@@ -60,6 +60,19 @@ export async function downloadChatPhoto(path: string) {
   return data;
 }
 
+/** Whether a message with this client ID was saved in the conversation. */
+export async function chatMessageSaved(studentId: string, clientId: string) {
+  const { data, error } = await createAdminClient()
+    .from("crm_chat_messages")
+    .select("id")
+    .eq("student_id", studentId)
+    .eq("client_id", clientId)
+    .maybeSingle();
+  // When unsure, keep the file: a photo without message is better than a
+  // message without photo.
+  return error ? true : Boolean(data);
+}
+
 /** Path of a message's photo, only within the given conversation. */
 export async function chatPhotoOf(studentId: string, messageId: string) {
   const { data, error } = await createAdminClient()

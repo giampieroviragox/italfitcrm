@@ -5,6 +5,7 @@ import { FileText, Paperclip, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { formatDate } from "@/lib/format";
+import { heicToJpeg } from "@/lib/decode-image";
 import { cn } from "@/lib/utils";
 import { todayRome } from "./fitness-logic";
 import {
@@ -46,7 +47,10 @@ const toCents = (value: string) => {
 
 /** Phone photos are resized to JPEG so they fit the upload limit. */
 async function prepareFile(file: File): Promise<File> {
-  if (file.type === "application/pdf" || file.size <= 1_500_000) return file;
+  if (file.type === "application/pdf") return file;
+  // HEIC cannot be opened in most browsers: the team gets a JPEG instead.
+  file = await heicToJpeg(file).catch(() => file);
+  if (file.size <= 1_500_000) return file;
   if (!file.type.startsWith("image/")) return file;
   try {
     const bitmap = await createImageBitmap(file);

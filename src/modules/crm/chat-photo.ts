@@ -1,5 +1,6 @@
 "use client";
 import { chatPhotoMaxBytes, chatPhotoMaxSide } from "./chat";
+import { decodeImage } from "@/lib/decode-image";
 
 export interface ChatPhotoDraft {
   blob: Blob;
@@ -15,13 +16,10 @@ export interface ChatPhotoDraft {
  * such as the location of the shot does not survive the redraw.
  */
 export async function prepareChatPhoto(file: File): Promise<ChatPhotoDraft> {
-  if (!file.type.startsWith("image/")) throw new Error("Scegli un’immagine.");
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    throw new Error("Formato non supportato: scegli una foto JPG o PNG.");
-  }
+  // HEIC files may come with an empty type: the decoder checks the bytes.
+  if (file.type && !file.type.startsWith("image/"))
+    throw new Error("Scegli un’immagine.");
+  const bitmap = await decodeImage(file);
   const scale = Math.min(
     1,
     chatPhotoMaxSide / Math.max(bitmap.width, bitmap.height),

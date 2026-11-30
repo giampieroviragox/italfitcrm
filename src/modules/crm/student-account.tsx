@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { cn } from "@/lib/utils";
 import { getInitials } from "@/lib/format";
+import { decodeImage } from "@/lib/decode-image";
+import { photoAccept } from "@/lib/image-format";
 import { maxPhotoBytes, photoSize, photoSrc } from "./student-photo";
 import type { StudentPortalData } from "./student-portal-model";
 import { minBirthDate } from "./student-birth-date";
@@ -58,12 +60,7 @@ export function StudentAvatar({
 
 /** Centre square, resized to a small JPEG, with the phone's orientation applied. */
 async function squareJpeg(file: File) {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    throw new Error("Formato non supportato: scegli una foto JPG o PNG.");
-  }
+  const bitmap = await decodeImage(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const size = Math.min(photoSize, side);
   const canvas = document.createElement("canvas");
@@ -187,7 +184,7 @@ export function StudentAccount({
         <input
           ref={input}
           type="file"
-          accept="image/*"
+          accept={photoAccept}
           className="sr-only"
           tabIndex={-1}
           aria-hidden

@@ -48,8 +48,20 @@ Progetto della chat tra uno studente e il team che lo segue, sulla branch
   «📷 Foto». Verificato con studente e coach: foto con didascalia, foto
   verticale senza didascalia (arrivata in ~1,3 s), apertura a schermo intero,
   chiusura con Esc o tocco fuori. File e messaggi di prova cancellati.
-- Da sapere: HEIC non si apre su Chrome desktop («Formato non supportato»); se
-  uno studente viene eliminato i file delle sue foto restano nell’archivio.
+- **HEIC (30 novembre 2026)**: dove il browser non legge l’HEIC (Chrome e
+  Firefox fuori dai dispositivi Apple) la foto è convertita nel browser con
+  `heic-to` (libheif, licenza LGPL-3.0), caricato solo per quei file. Vale per
+  chat, foto profilo e ricevute (che diventano JPEG, così lo staff le apre).
+  Provato su Chromium con un HEIC dal nome `IMG_0001.HEIC` e tipo vuoto:
+  anteprima pronta in meno di un secondo.
+- **File senza messaggio**: se l’invio fallisce dopo il caricamento, il server
+  verifica se il messaggio è stato salvato e altrimenti cancella il file. Gli
+  studenti non si eliminano dall’app (si archiviano: chat e foto restano come
+  storico).
+- **Anteprima nell’elenco**: `20261130140000_italfit_chat_inbox_last` usa
+  l’ultimo messaggio esistente invece del numero `last_seq`, così una
+  conversazione non resta senza anteprima se l’ultimo messaggio viene tolto.
+  Da applicare in produzione.
 
 ## Decisioni dell’utente (30 novembre 2026)
 
