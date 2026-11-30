@@ -41,13 +41,30 @@ import {
   RacesPanel,
 } from "./cycle-feedback-view";
 import type { PlanAssignment } from "./fitness-model";
+import { ChatProvider } from "./chat-provider";
+import { StudentChat, StudentChatButton } from "./student-chat";
 const views: Record<string, StudentView> = {
   "/area-studente/piano": "piano",
   "/area-studente/programma-guidato": "programma",
   "/area-studente/progressi": "progressi",
   "/area-studente/prenotazioni": "prenotazioni",
+  "/area-studente/chat": "chat",
 };
-export function StudentPortal({ initial }: { initial: StudentPortalData }) {
+export function StudentPortal({
+  initial,
+  chatUserId,
+}: {
+  initial: StudentPortalData;
+  /** Auth user of the session, for the chat doorbell. */
+  chatUserId?: string;
+}) {
+  return (
+    <ChatProvider userId={chatUserId}>
+      <StudentPortalContent initial={initial} />
+    </ChatProvider>
+  );
+}
+function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
   const view = views[usePathname().replace(/\/$/, "")] ?? "home";
   const [data, setData] = useState(initial),
     [planId, setPlanId] = useState(""),
@@ -216,6 +233,7 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
     programma: "Programma guidato",
     progressi: "I miei progressi",
     prenotazioni: "Allenamento in sede",
+    chat: "Chat con il coach",
   };
   const history = loggedSessions(data.assignments, data.workoutEntries ?? []);
   const exerciseNames = [
@@ -235,7 +253,12 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
         Boolean(data.lessonWallet) ||
           data.lessons.some((lesson) => lesson.enrolled),
       )}
-      actions={<StudentAccountMenu student={data.student} />}
+      actions={
+        <div className="flex items-center gap-2">
+          <StudentChatButton active={view === "chat"} />
+          <StudentAccountMenu student={data.student} />
+        </div>
+      }
     >
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
         <div className="min-w-0">
@@ -315,6 +338,9 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
         <Button asChild className="mt-3 mb-5">
           <Link href="/login">Accedi di nuovo</Link>
         </Button>
+      )}
+      {view === "chat" && (
+        <StudentChat studentId={data.student.id} coachName={data.coach?.name} />
       )}
       {view === "prenotazioni" &&
         (data.services.lessons || data.lessons.length > 0) && (

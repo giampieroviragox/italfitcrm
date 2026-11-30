@@ -6,6 +6,7 @@ import { readCrm } from "@/modules/crm/server/repository";
 import { RemoteCrmProvider } from "@/modules/crm/remote-store";
 import { allPermissions, staffScope } from "@/modules/crm/permissions";
 import { visibleEnvelope } from "@/modules/crm/server/commands";
+import { ChatProvider } from "@/modules/crm/chat-provider";
 export default async function AdminLayout({
   children,
 }: {
@@ -31,7 +32,9 @@ export default async function AdminLayout({
         permissions: allPermissions.filter(scope.can),
       }}
     >
-      <AdminShell>{children}</AdminShell>
+      <ChatProvider userId={identity.user.id}>
+        <AdminShell>{children}</AdminShell>
+      </ChatProvider>
     </RemoteCrmProvider>
   );
 }

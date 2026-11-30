@@ -15,7 +15,20 @@ Progetto della chat tra uno studente e il team che lo segue, sulla branch
   `after`, non letti, «letto» mai all’indietro e limitato all’ultimo
   messaggio, limite di 20 messaggi al minuto (`PT429`), campanelli accodati in
   `realtime.messages` con il solo `{studentId, seq}`.
-- Da fare: fase 2 (client e interfaccia) e fase 3 (verifica con due browser).
+- **Fase 2 completata il 30 novembre 2026**: `ChatProvider` (un canale per
+  account, badge, rilettura dopo la riconnessione), `useChatThread`,
+  `ChatConversation`; area studente `/area-studente/chat` con icona e badge
+  nell’intestazione; team `/admin/chat` con elenco, ricerca e badge nella
+  barra laterale, pulsante «Chat» nella scheda studente.
+- Verifica sul database reale con la sessione studente (messaggi `[TEST chat]`
+  poi cancellati): invio dall’interfaccia, risposta del team visibile dopo
+  ~0,4 s (campanello ~80 ms, il resto è la lettura dal dev server), «Letto»
+  sotto il messaggio dello studente, lettura sincronizzata tra due schede.
+  Con il WebSocket chiuso a forza l’avviso compare e la conversazione legge
+  ogni 4 s: un messaggio è comparso dopo 2,6 s (caso peggiore ~4,3 s); tolto il
+  blocco il canale torna in ~0,2 s.
+- Da verificare: la vista del team nel browser con un account admin (non
+  provata: serve un accesso admin nel browser).
 
 ## Decisioni dell’utente (30 novembre 2026)
 

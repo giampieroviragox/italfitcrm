@@ -1,6 +1,7 @@
 import type { AdminMember, CrmState, CrmStudent } from "./model.ts";
 import type { PlanAssignment } from "./fitness-model.ts";
 import { seesStudent, staffScope } from "./permissions.ts";
+import { teamMemberCoach } from "./student-coach.ts";
 
 /**
  * Chat between a student and the team that follows them (docs/chat.md).
@@ -157,4 +158,56 @@ export function chatAudience(context: ChatContext): string[] {
       users.add(account.userId);
   }
   return [...users].sort();
+}
+
+/** Messages by number, without duplicates: a later copy replaces an earlier one. */
+export function mergeChatMessages(
+  current: ChatMessage[],
+  incoming: ChatMessage[],
+): ChatMessage[] {
+  if (!incoming.length) return current;
+  const bySeq = new Map(current.map((m) => [m.seq, m]));
+  for (const m of incoming) bySeq.set(m.seq, m);
+  return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+}
+
+/**
+ * How often an open conversation re-reads. With the doorbell connected a
+ * slow safety net; without it, often enough to stay under five seconds.
+ */
+export const chatPollDelay = (live: boolean) => (live ? 60_000 : 4_000);
+
+/** Name and photo shown next to a message. */
+export interface ChatAuthor {
+  name: string;
+  avatarUrl?: string;
+}
+export const chatAuthorKey = (kind: ChatAuthorKind, record: string) =>
+  `${kind}:${record}`;
+
+/**
+ * Names and photos of the authors of these messages only: a student never
+ * receives the whole team list, only who wrote in their conversation.
+ */
+export function chatAuthors(
+  context: ChatContext,
+  messages: Pick<ChatMessage, "authorKind" | "authorRecord">[],
+): Record<string, ChatAuthor> {
+  const state = contextState(context);
+  const authors: Record<string, ChatAuthor> = {};
+  for (const m of messages) {
+    const key = chatAuthorKey(m.authorKind, m.authorRecord);
+    if (authors[key]) continue;
+    const s = context.student;
+    authors[key] =
+      m.authorKind === "student"
+        ? {
+            name:
+              s && s.id === m.authorRecord
+                ? `${s.firstName} ${s.lastName}`.trim()
+                : "Studente",
+          }
+        : (teamMemberCoach(state, m.authorRecord) ?? { name: "Team Italfit" });
+  }
+  return authors;
 }

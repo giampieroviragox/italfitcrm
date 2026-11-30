@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   chatAudience,
+  chatAuthorKey,
+  chatAuthors,
   chatBody,
+  chatPollDelay,
+  mergeChatMessages,
   chatCursor,
   chatInboxTopic,
   isChatClientId,
@@ -132,6 +136,57 @@ test("team members outside the student's scope cannot open the conversation", ()
     ),
   };
   assert.equal(staffSeesChat(narrowed, "annalisa"), false);
+});
+
+const msg = (seq, extra = {}) => ({
+  id: `m${seq}`,
+  seq,
+  clientId: `c${seq}`,
+  authorKind: "student",
+  authorRecord: "anna",
+  mine: false,
+  body: `Messaggio ${seq}`,
+  createdAt: "2026-11-30T10:00:00.000Z",
+  ...extra,
+});
+test("messages merge by number, in order, without duplicates", () => {
+  const merged = mergeChatMessages(
+    [msg(1), msg(3)],
+    [msg(2), msg(3, { body: "aggiornato" })],
+  );
+  assert.deepEqual(
+    merged.map((m) => m.seq),
+    [1, 2, 3],
+  );
+  assert.equal(merged[2].body, "aggiornato");
+  const same = [msg(1)];
+  assert.equal(mergeChatMessages(same, []), same);
+  // Without the doorbell the conversation re-reads within five seconds.
+  assert.ok(chatPollDelay(false) < 5000);
+  assert.ok(chatPollDelay(true) > chatPollDelay(false));
+});
+
+test("authors are only those who wrote, with the team member's name", () => {
+  const authors = chatAuthors(context(), [
+    msg(1),
+    msg(2, { authorKind: "staff", authorRecord: "marta" }),
+    msg(3, { authorKind: "staff", authorRecord: "giorgio" }),
+    msg(4, { authorKind: "staff", authorRecord: "gone" }),
+  ]);
+  assert.deepEqual(Object.keys(authors).sort(), [
+    "staff:giorgio",
+    "staff:gone",
+    "staff:marta",
+    "student:anna",
+  ]);
+  assert.equal(authors["student:anna"].name, "Anna Test");
+  assert.equal(authors["staff:marta"].name, "Marta");
+  assert.equal(authors["staff:giorgio"].name, "Giorgio Galbiati");
+  assert.ok(authors["staff:giorgio"].avatarUrl);
+  assert.equal(authors["staff:gone"].name, "Team Italfit");
+  // Never the team members who did not write.
+  assert.equal(authors["staff:annalisa"], undefined);
+  assert.equal(chatAuthorKey("staff", "x"), "staff:x");
 });
 
 test("archived or disabled students are not rung", () => {

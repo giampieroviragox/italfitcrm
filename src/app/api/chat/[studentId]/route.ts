@@ -7,6 +7,7 @@ import {
 import { requireChatAccess } from "@/modules/crm/server/chat-access";
 import { postChatMessage, readChatPage } from "@/modules/crm/server/chat-store";
 import {
+  chatAuthors,
   chatBody,
   chatCursor,
   chatPageSize,
@@ -32,13 +33,16 @@ export async function GET(request: Request, { params }: Context) {
     } catch {
       throw new HttpError(400, "Richiesta non valida.");
     }
-    const { user } = await requireChatAccess(studentId);
+    const { user, context } = await requireChatAccess(studentId);
     const page = await readChatPage(studentId, user.id, {
       after,
       before,
       limit: after === undefined ? chatPageSize : 200,
     });
-    return Response.json(page, noStore);
+    return Response.json(
+      { ...page, authors: chatAuthors(context, page.messages) },
+      noStore,
+    );
   } catch (error) {
     return errorResponse(error);
   }
@@ -66,7 +70,7 @@ export async function POST(request: Request, { params }: Context) {
       recipients: audience(),
     });
     return Response.json(
-      { message },
+      { message, authors: chatAuthors(context, [message]) },
       { status: message.duplicate ? 200 : 201, ...noStore },
     );
   } catch (error) {
