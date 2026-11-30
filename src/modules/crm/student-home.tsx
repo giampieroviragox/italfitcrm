@@ -29,7 +29,7 @@ export function StudentHome({
   guidedTitle?: string;
 }) {
   const links = [
-    ...(services.plans
+    ...((services.coaching ?? services.plans)
       ? [
           {
             href: "/area-studente/piano",
@@ -37,6 +37,10 @@ export function StudentHome({
             title: planTitle ?? "Nessun piano in corso",
             icon: Dumbbell,
           },
+        ]
+      : []),
+    ...((services.guided ?? services.plans)
+      ? [
           {
             href: "/area-studente/programma-guidato",
             label: "Programma guidato",

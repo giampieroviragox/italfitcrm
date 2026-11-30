@@ -365,7 +365,9 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
             />
           </div>
         )}
-      {(view === "piano" || view === "programma") && data.services.plans && (
+      {((view === "piano" && (data.services.coaching ?? data.services.plans)) ||
+        (view === "programma" &&
+          (data.services.guided ?? data.services.plans))) && (
         <>
           {assignment &&
             !feedbackFor({ cycleFeedback: data.cycleFeedback }, assignment) &&
@@ -441,7 +443,11 @@ export function StudentPortal({ initial }: { initial: StudentPortalData }) {
         />
       )}
       {view !== "home" &&
-        (((view === "piano" || view === "progressi") && !data.services.plans) ||
+        ((view === "progressi" && !data.services.plans) ||
+          (view === "piano" &&
+            !(data.services.coaching ?? data.services.plans)) ||
+          (view === "programma" &&
+            !(data.services.guided ?? data.services.plans)) ||
           (view === "prenotazioni" &&
             !data.services.lessons &&
             !data.lessons.length &&

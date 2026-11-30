@@ -8,6 +8,8 @@ export function isTierAccess(value: unknown): value is TierAccess {
   return (
     typeof access.plans === "boolean" &&
     typeof access.lessons === "boolean" &&
+    (access.guided === undefined || typeof access.guided === "boolean") &&
+    (access.coaching === undefined || typeof access.coaching === "boolean") &&
     (access.monthlyBookingLimit === null ||
       (typeof access.monthlyBookingLimit === "number" &&
         Number.isInteger(access.monthlyBookingLimit) &&
@@ -24,7 +26,13 @@ export function studentAccess(
     state.tiers.filter((t) => t.id === id && !t.archived),
   );
   if (!tiers.length || student.archived)
-    return { plans: false, lessons: false, monthlyBookingLimit: null };
+    return {
+      plans: false,
+      lessons: false,
+      monthlyBookingLimit: null,
+      coaching: false,
+      guided: false,
+    };
   // Compatibility for stored tiers; new tiers always save an explicit policy.
   const policies = tiers.map(
     (tier) =>
@@ -32,11 +40,17 @@ export function studentAccess(
         plans: true,
         lessons: true,
         monthlyBookingLimit: null,
+        guided: true,
       },
   );
   const lessons = policies.filter((policy) => policy.lessons);
+  const coaching = policies.some((policy) => policy.plans);
+  const guided = policies.some((policy) => policy.guided === true);
   return {
-    plans: policies.some((policy) => policy.plans),
+    // Workouts, maxes and races belong to any training plan.
+    plans: coaching || guided,
+    coaching,
+    guided,
     lessons: lessons.length > 0,
     monthlyBookingLimit:
       !lessons.length ||

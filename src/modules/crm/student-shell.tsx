@@ -123,17 +123,24 @@ export function StudentShell({
 }
 
 export function studentNavItems(
-  services: { plans: boolean; lessons: boolean },
+  services: {
+    plans: boolean;
+    lessons: boolean;
+    coaching?: boolean;
+    guided?: boolean;
+  },
   hasBookings: boolean,
 ): StudentNavItem[] {
   return [
     { view: "home", label: "Home" },
+    ...((services.coaching ?? services.plans)
+      ? [{ view: "piano" as const, label: "Coaching" }]
+      : []),
+    ...((services.guided ?? services.plans)
+      ? [{ view: "programma" as const, label: "Programma" }]
+      : []),
     ...(services.plans
-      ? [
-          { view: "piano" as const, label: "Coaching" },
-          { view: "programma" as const, label: "Programma" },
-          { view: "progressi" as const, label: "Progressi" },
-        ]
+      ? [{ view: "progressi" as const, label: "Progressi" }]
       : []),
     ...(services.lessons || hasBookings
       ? [{ view: "prenotazioni" as const, label: "In sede" }]
