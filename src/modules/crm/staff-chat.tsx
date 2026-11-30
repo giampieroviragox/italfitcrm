@@ -10,7 +10,9 @@ import { ChatAvatar } from "./chat-conversation";
 import { ChatPanel } from "./chat-panel";
 import { useChatThread } from "./use-chat-thread";
 import { unreadLabel } from "./student-chat";
-import type { ChatInboxEntry } from "./chat";
+import type { ChatAuthor, ChatInboxEntry } from "./chat";
+import { photoSrc } from "./student-photo";
+import type { CrmStudent } from "./model";
 
 export const chatPath = (studentId: string) =>
   `/admin/chat/${encodeURIComponent(studentId)}`;
@@ -35,6 +37,11 @@ function when(iso: string | null) {
 }
 const fullName = (s?: { firstName: string; lastName: string }) =>
   s ? `${s.firstName} ${s.lastName}`.trim() : "Studente";
+/** Name and profile photo of a student, as the chat shows them. */
+function studentPerson(s?: CrmStudent): ChatAuthor {
+  const avatarUrl = s ? photoSrc(s) : undefined;
+  return { name: fullName(s), ...(avatarUrl ? { avatarUrl } : {}) };
+}
 
 /**
  * Conversations of the students the member sees in the CRM. The list comes
@@ -141,7 +148,7 @@ function ConversationList({
               <ConversationItem
                 key={c.studentId}
                 entry={c}
-                name={fullName(students.get(c.studentId))}
+                person={studentPerson(students.get(c.studentId))}
                 active={c.studentId === selected}
               />
             ))}
@@ -161,7 +168,7 @@ function ConversationList({
                   )}
                 >
                   <ChatAvatar
-                    author={{ name: fullName(s) }}
+                    author={studentPerson(s)}
                     className={cn(
                       "size-11 text-[13px]",
                       s.id === selected && "bg-background",
@@ -188,11 +195,11 @@ function ConversationList({
 
 function ConversationItem({
   entry,
-  name,
+  person,
   active,
 }: {
   entry: ChatInboxEntry;
-  name: string;
+  person: ChatAuthor;
   active: boolean;
 }) {
   const last = entry.last;
@@ -210,7 +217,7 @@ function ConversationItem({
         )}
       >
         <ChatAvatar
-          author={{ name }}
+          author={person}
           className={cn("size-11 text-[13px]", active && "bg-background")}
         />
         <span className="min-w-0 flex-1">
@@ -221,7 +228,7 @@ function ConversationItem({
                 entry.unread ? "font-bold" : "font-semibold",
               )}
             >
-              {name}
+              {person.name}
             </span>
             <span
               className={cn(
@@ -260,12 +267,12 @@ function StaffThread({ studentId }: { studentId: string }) {
   const state = useCrm();
   const student = state.students.find((s) => s.id === studentId);
   const thread = useChatThread(studentId);
-  const name = fullName(student);
+  const person = studentPerson(student);
   return (
     <ChatPanel
       thread={thread}
       viewer="staff"
-      person={{ name }}
+      person={person}
       subtitle="Studente · Apri la scheda"
       personHref={
         student

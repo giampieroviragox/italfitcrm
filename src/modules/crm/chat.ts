@@ -2,6 +2,7 @@ import type { AdminMember, CrmState, CrmStudent } from "./model.ts";
 import type { PlanAssignment } from "./fitness-model.ts";
 import { seesStudent, staffScope } from "./permissions.ts";
 import { teamMemberCoach } from "./student-coach.ts";
+import { photoSrc } from "./student-photo.ts";
 
 /**
  * Chat between a student and the team that follows them (docs/chat.md).
@@ -199,6 +200,9 @@ export function chatAuthors(
     const key = chatAuthorKey(m.authorKind, m.authorRecord);
     if (authors[key]) continue;
     const s = context.student;
+    // The student's photo is served by /api/foto with the same access rules
+    // as the conversation: the student and the team that follows them.
+    const avatarUrl = s && s.id === m.authorRecord ? photoSrc(s) : undefined;
     authors[key] =
       m.authorKind === "student"
         ? {
@@ -206,6 +210,7 @@ export function chatAuthors(
               s && s.id === m.authorRecord
                 ? `${s.firstName} ${s.lastName}`.trim()
                 : "Studente",
+            ...(avatarUrl ? { avatarUrl } : {}),
           }
         : (teamMemberCoach(state, m.authorRecord) ?? { name: "Team Italfit" });
   }

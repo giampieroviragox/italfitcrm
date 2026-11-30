@@ -187,6 +187,18 @@ test("authors are only those who wrote, with the team member's name", () => {
   // Never the team members who did not write.
   assert.equal(authors["staff:annalisa"], undefined);
   assert.equal(chatAuthorKey("staff", "x"), "staff:x");
+  // No photo uploaded: initials only.
+  assert.equal(authors["student:anna"].avatarUrl, undefined);
+});
+
+test("the student's profile photo goes with their messages", () => {
+  const withPhoto = context({
+    photo: { path: "anna/f1.jpg", updatedAt: "2026-11-30T10:00:00.000Z" },
+  });
+  const authors = chatAuthors(withPhoto, [msg(1)]);
+  // Served by /api/foto with the conversation's own access rules; the
+  // version in the URL changes with every upload.
+  assert.equal(authors["student:anna"].avatarUrl, "/api/foto/anna?v=f1");
 });
 
 test("archived or disabled students are not rung", () => {
