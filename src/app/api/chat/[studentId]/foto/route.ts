@@ -6,15 +6,18 @@ import {
 import { requireChatAccess } from "@/modules/crm/server/chat-access";
 import { postChatMessage } from "@/modules/crm/server/chat-store";
 import {
-  chatMessageSaved,
   checkChatPhoto,
-  removeChatPhoto,
+  removeChatPhotos,
+  savedChatPhotoPaths,
   uploadChatPhoto,
 } from "@/modules/crm/server/chat-photo-storage";
 import {
   chatAuthors,
   chatBody,
-  chatPhotoMaxBytes,
+  chatPhotoBatchMaxBytes,
+  chatPhotoBatchSizeError,
+  chatPhotoCountError,
+  chatPhotoMaxCount,
   chatPhotoPath,
   chatPhotoSize,
   isChatClientId,
@@ -23,18 +26,18 @@ import {
 type Context = { params: Promise<{ studentId: string }> };
 
 /**
- * Sends a photo, with an optional caption. The browser has already resized
- * it to a small JPEG. Retrying with the same `clientId` overwrites the same
- * file and returns the message already saved: never a duplicate.
+ * Stores all photos before publishing a single message with one optional
+ * caption. Each attempt owns its files, while clientId identifies the message.
  */
 export async function POST(request: Request, { params }: Context) {
-  let stored: { path: string; studentId: string; clientId: string } | undefined;
+  let uploaded: string[] = [];
+  let posting: { studentId: string; clientId: string } | undefined;
   try {
     checkOrigin(request);
     const { studentId } = await params;
     const length = Number(request.headers.get("content-length") ?? 0);
-    if (length > chatPhotoMaxBytes + 20_000)
-      throw new HttpError(413, "La foto è troppo grande.");
+    if (length > chatPhotoBatchMaxBytes + 20_000)
+      throw new HttpError(413, chatPhotoBatchSizeError);
     // Access first: nobody else gets to upload anything.
     const { user, access, kind, context, audience } =
       await requireChatAccess(studentId);
@@ -46,27 +49,58 @@ export async function POST(request: Request, { params }: Context) {
     } catch {
       throw new HttpError(400, "Richiesta non valida.");
     }
-    const file = form.get("file");
+    const files = form.getAll("file");
+    const widths = form.getAll("width");
+    const heights = form.getAll("height");
     const clientId = form.get("clientId");
-    const size = chatPhotoSize(form.get("width"), form.get("height"));
-    if (!(file instanceof File) || !isChatClientId(clientId) || !size)
+    if (files.length > chatPhotoMaxCount)
+      throw new HttpError(400, chatPhotoCountError);
+    if (
+      !isChatClientId(clientId) ||
+      !files.length ||
+      files.length !== widths.length ||
+      files.length !== heights.length ||
+      !files.every((file) => file instanceof File)
+    )
       throw new HttpError(400, "Richiesta non valida.");
+    if (
+      files.reduce((bytes, file) => bytes + file.size, 0) >
+      chatPhotoBatchMaxBytes
+    )
+      throw new HttpError(413, chatPhotoBatchSizeError);
     const caption = chatBody(form.get("text") ?? "", { optional: true });
     if (!caption.ok) throw new HttpError(400, caption.error);
-    const format = await checkChatPhoto(file);
-    // Author and conversation come from the session, never from the form.
-    const path = chatPhotoPath(studentId, user.id, clientId, format);
-    await uploadChatPhoto(path, file);
-    stored = { path, studentId, clientId };
+    const attempt = crypto.randomUUID();
+    const photos = await Promise.all(
+      files.map(async (file, index) => {
+        const size = chatPhotoSize(widths[index], heights[index]);
+        if (!size)
+          throw new HttpError(400, "Dimensioni della foto non valide.");
+        const format = await checkChatPhoto(file);
+        const path = chatPhotoPath(studentId, user.id, clientId, format, {
+          attempt,
+          index,
+        });
+        return { path, ...size };
+      }),
+    );
+    uploaded = photos.map((photo) => photo.path);
+    const uploads = await Promise.allSettled(
+      photos.map((photo, index) => uploadChatPhoto(photo.path, files[index]!)),
+    );
+    const failed = uploads.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
+    posting = { studentId, clientId };
     const message = await postChatMessage({
       studentId,
       author: { userId: user.id, kind, recordId: access.record_id },
       clientId,
       body: caption.body,
       recipients: audience(),
-      photo: { path, ...size },
+      photos,
     });
-    stored = undefined;
+    if (message.duplicate)
+      await removeChatPhotos(uploaded).catch(() => undefined);
     return Response.json(
       { message, authors: chatAuthors(context, [message]) },
       {
@@ -75,18 +109,23 @@ export async function POST(request: Request, { params }: Context) {
       },
     );
   } catch (error) {
-    // A stored file without its message is removed: right away when the
-    // message was refused for sure, otherwise after checking it was not
-    // saved (a timeout may hide a message that did go through).
-    if (stored) {
+    if (uploaded.length) {
       const refused =
         error instanceof HttpError &&
         [400, 404, 409, 429].includes(error.status);
-      if (
-        refused ||
-        !(await chatMessageSaved(stored.studentId, stored.clientId))
-      )
-        await removeChatPhoto(stored.path).catch(() => undefined);
+      // A timeout can hide a commit. Keep the files if we cannot yet tell
+      // which attempt, if any, was published.
+      const saved =
+        posting && !refused
+          ? await savedChatPhotoPaths(
+              posting.studentId,
+              posting.clientId,
+            ).catch(() => null)
+          : new Set<string>();
+      if (saved)
+        await removeChatPhotos(
+          uploaded.filter((path) => !saved.has(path)),
+        ).catch(() => undefined);
     }
     return errorResponse(error);
   }

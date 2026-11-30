@@ -60,8 +60,7 @@ export async function checkChatPhoto(file: File): Promise<ChatPhotoFormat> {
 }
 
 /**
- * Stores the photo; a retry of the same message overwrites its own file,
- * so a send repeated after a timeout never leaves a second copy.
+ * Stores a photo at the unique path of this upload attempt.
  */
 export async function uploadChatPhoto(path: string, file: File) {
   await ensureBucket();
@@ -69,14 +68,15 @@ export async function uploadChatPhoto(path: string, file: File) {
     .storage.from(bucket)
     .upload(path, file, {
       contentType: chatPhotoContentType(path),
-      upsert: true,
+      upsert: false,
     });
   if (error)
     throw new HttpError(503, "Invio della foto non riuscito. Riprova.");
 }
 
-export async function removeChatPhoto(path: string) {
-  await createAdminClient().storage.from(bucket).remove([path]);
+export async function removeChatPhotos(paths: string[]) {
+  if (paths.length)
+    await createAdminClient().storage.from(bucket).remove(paths);
 }
 
 export async function downloadChatPhoto(path: string) {
@@ -87,29 +87,49 @@ export async function downloadChatPhoto(path: string) {
   return data;
 }
 
-/** Whether a message with this client ID was saved in the conversation. */
-export async function chatMessageSaved(studentId: string, clientId: string) {
+function galleryPath(gallery: unknown, index: number) {
+  if (!Array.isArray(gallery)) return undefined;
+  const path = (gallery[index] as { path?: unknown } | undefined)?.path;
+  return typeof path === "string" ? path : undefined;
+}
+
+/** After an uncertain write, only discard files that a confirmed message does not use. */
+export async function savedChatPhotoPaths(studentId: string, clientId: string) {
   const { data, error } = await createAdminClient()
     .from("crm_chat_messages")
-    .select("id")
+    .select("photo_path,photo_gallery")
     .eq("student_id", studentId)
     .eq("client_id", clientId)
     .maybeSingle();
-  // When unsure, keep the file: a photo without message is better than a
-  // message without photo.
-  return error ? true : Boolean(data);
+  if (error || !data) return null;
+  return new Set([
+    data.photo_path,
+    ...(Array.isArray(data.photo_gallery)
+      ? data.photo_gallery.map((_, index) =>
+          galleryPath(data.photo_gallery, index),
+        )
+      : []),
+  ]);
 }
 
 /** Path of a message's photo, only within the given conversation. */
-export async function chatPhotoOf(studentId: string, messageId: string) {
+export async function chatPhotoOf(
+  studentId: string,
+  messageId: string,
+  index: number,
+) {
   const { data, error } = await createAdminClient()
     .from("crm_chat_messages")
-    .select("photo_path")
+    .select(index === 0 ? "photo_path" : "photo_gallery")
     .eq("id", messageId)
     .eq("student_id", studentId)
     .maybeSingle();
   if (error) throw new HttpError(503, "Foto non disponibile. Riprova.");
-  const path = (data as { photo_path?: string | null } | null)?.photo_path;
+  const path =
+    data &&
+    (index === 0
+      ? "photo_path" in data && data.photo_path
+      : "photo_gallery" in data && galleryPath(data.photo_gallery, index));
   if (!path) throw new HttpError(404, "Foto non disponibile.");
   return path;
 }

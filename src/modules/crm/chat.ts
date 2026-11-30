@@ -13,6 +13,10 @@ export const chatMaxLength = 4000;
 export const chatPageSize = 50;
 
 export type ChatAuthorKind = "student" | "staff";
+export type ChatPhotoSize = {
+  width: number;
+  height: number;
+};
 export interface ChatMessage {
   id: string;
   seq: number;
@@ -25,8 +29,20 @@ export interface ChatMessage {
   /** May be empty when the message is a photo without a caption. */
   body: string;
   createdAt: string;
-  /** Size of the attached photo; the file is served by the chat API. */
-  photo?: { width: number; height: number };
+  /** The first attachment, also present on messages sent before galleries. */
+  photo?: ChatPhotoSize;
+  /** All attachment sizes in display order, when there is more than one. */
+  photos?: ChatPhotoSize[];
+}
+
+export function chatMessagePhotos(
+  message: Pick<ChatMessage, "photo" | "photos">,
+) {
+  return message.photos?.length
+    ? message.photos
+    : message.photo
+      ? [message.photo]
+      : [];
 }
 export interface ChatReads {
   /** Read up to here by the account reading it. */
@@ -121,23 +137,30 @@ export function chatBody(
   return { ok: true, body };
 }
 
-/** Photos are resized in the browser to a JPEG of at most this side… */
+/** Photos are resized in the browser to at most this side. */
 export const chatPhotoMaxSide = 1600;
-/** …and at most this size; the server refuses anything larger. */
 export const chatPhotoMaxBytes = 2 * 1024 * 1024;
+export const chatPhotoMaxCount = 6;
+/** Combined image bytes, leaving room for the multipart envelope. */
+export const chatPhotoBatchMaxBytes = 4 * 1024 * 1024;
+export const chatPhotoCountError = `Puoi allegare fino a ${chatPhotoMaxCount} foto per messaggio.`;
+export const chatPhotoBatchSizeError =
+  "Le foto insieme superano 4 MB. Rimuovi una foto e riprova.";
 
 /**
  * Where a chat photo is stored: the conversation's folder, one file per
- * author and client ID. A retry overwrites its own file; another author
- * can never reach it, since the path contains the author.
+ * author and client ID. New uploads add an attempt ID and attachment index,
+ * so a retry can clean up its own files without touching a saved message.
  */
 export function chatPhotoPath(
   studentId: string,
   authorUserId: string,
   clientId: string,
   format: ChatPhotoFormat = "jpg",
+  attachment?: { attempt: string; index: number },
 ) {
-  return `${studentId}/${authorUserId}-${clientId}.${format}`;
+  const suffix = attachment ? `-${attachment.attempt}-${attachment.index}` : "";
+  return `${studentId}/${authorUserId}-${clientId}${suffix}.${format}`;
 }
 
 /** Chat photos are WebP where the browser can write it, JPEG otherwise. */
@@ -165,11 +188,19 @@ export const chatPhotoContentType = (path: string) =>
 export function chatPhotoSize(
   width: unknown,
   height: unknown,
-): { width: number; height: number } | null {
+): ChatPhotoSize | null {
   const w = Number(width);
   const h = Number(height);
   const ok = (n: number) => Number.isInteger(n) && n >= 1 && n <= 4096;
   return ok(w) && ok(h) ? { width: w, height: h } : null;
+}
+
+/** Omitted index is the legacy URL for the first attachment. */
+export function chatPhotoIndex(value: string | null): number | null {
+  if (value === null) return 0;
+  if (!/^[0-9]$/.test(value)) return null;
+  const index = Number(value);
+  return index < chatPhotoMaxCount ? index : null;
 }
 
 /** One line for lists: the text, or "Foto" for a photo without caption. */

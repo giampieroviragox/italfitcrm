@@ -6,8 +6,11 @@ import {
   chatAuthorKey,
   chatAuthors,
   chatBody,
+  chatMessagePhotos,
   chatPhotoContentType,
   chatPhotoFormat,
+  chatPhotoIndex,
+  chatPhotoMaxCount,
   chatPhotoPath,
   chatPhotoSize,
   chatPollDelay,
@@ -405,14 +408,17 @@ test("photo routes check access before reading the file", () => {
   // Path and author come from the session and the conversation.
   // The format comes from the file's bytes, checked by the server.
   assert.match(post, /const format = await checkChatPhoto\(file\)/);
-  assert.match(post, /chatPhotoPath\(studentId, user\.id, clientId, format\)/);
+  assert.match(
+    post,
+    /chatPhotoPath\(\s*studentId,\s*user\.id,\s*clientId,\s*format,\s*\{/,
+  );
   assert.match(
     post,
     /author: \{ userId: user\.id, kind, recordId: access\.record_id \}/,
   );
   const read = route("[studentId]/foto/[messageId]/route.ts");
   assert.match(read, /requireChatAccess\(studentId\)/);
-  assert.match(read, /chatPhotoOf\(studentId, messageId\)/);
+  assert.match(read, /chatPhotoOf\(studentId, messageId, index\)/);
   assert.match(read, /"Cache-Control": "private/);
 });
 
@@ -433,14 +439,47 @@ test("conversation list previews the latest message that still exists", () => {
   assert.doesNotMatch(inbox, /to (anon|authenticated)/);
 });
 
-test("a stored photo never stays without its message", () => {
+test("a failed or duplicate album attempt only removes its unused uploads", () => {
   const send = route("[studentId]/foto/route.ts");
   const failure = send.slice(send.indexOf("} catch (error) {"));
+  assert.match(send, /await Promise\.allSettled/);
+  assert.match(
+    send,
+    /if \(message\.duplicate\)\s*await removeChatPhotos\(uploaded\)/,
+  );
   assert.match(
     failure,
-    /chatMessageSaved\(stored\.studentId, stored\.clientId\)/,
+    /savedChatPhotoPaths\(\s*posting\.studentId,\s*posting\.clientId,?\s*\)/,
   );
-  assert.match(failure, /removeChatPhoto\(stored\.path\)/);
+  assert.match(
+    failure,
+    /removeChatPhotos\(\s*uploaded\.filter\(\(path\) => !saved\.has\(path\)\)/,
+  );
+});
+
+test("chat albums keep attachment order and read legacy messages", () => {
+  const portrait = { width: 600, height: 800 };
+  const landscape = { width: 1000, height: 600 };
+  assert.deepEqual(chatMessagePhotos({}), []);
+  assert.deepEqual(chatMessagePhotos({ photo: portrait }), [portrait]);
+  assert.deepEqual(
+    chatMessagePhotos({ photo: portrait, photos: [portrait, landscape] }),
+    [portrait, landscape],
+  );
+  assert.equal(chatPhotoIndex(null), 0);
+  assert.equal(
+    chatPhotoIndex(String(chatPhotoMaxCount - 1)),
+    chatPhotoMaxCount - 1,
+  );
+  for (const value of ["", "-1", "1.0", "01", String(chatPhotoMaxCount)])
+    assert.equal(chatPhotoIndex(value), null);
+  const author = crypto.randomUUID();
+  const client = crypto.randomUUID();
+  const attempt = crypto.randomUUID();
+  assert.equal(
+    chatPhotoPath("anna", author, client, "webp", { attempt, index: 1 }),
+    `anna/${author}-${client}-${attempt}-1.webp`,
+  );
 });
 
 test("chat photos may be WebP: recognised by bytes, stored and served as such", () => {

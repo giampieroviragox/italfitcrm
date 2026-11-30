@@ -6,6 +6,7 @@ import type {
   ChatInboxEntry,
   ChatMessage,
   ChatPage,
+  ChatPhotoSize,
 } from "../chat";
 import { HttpError } from "./errors";
 
@@ -65,7 +66,7 @@ export interface ChatPost {
   body: string;
   recipients: string[];
   /** Already stored in the "chat-foto" bucket by the route. */
-  photo?: { path: string; width: number; height: number };
+  photos?: (ChatPhotoSize & { path: string })[];
 }
 export async function postChatMessage(
   post: ChatPost,
@@ -79,10 +80,19 @@ export async function postChatMessage(
       p_client: post.clientId,
       p_body: post.body,
       p_recipients: post.recipients,
-      ...(post.photo ? { p_photo: post.photo } : {}),
+      ...(post.photos?.length
+        ? post.photos.length === 1
+          ? { p_photo: post.photos[0] }
+          : { p_gallery: post.photos }
+        : {}),
     })
     // The browser retries with the same client ID: never a duplicate.
     .retry(false);
+  if (error?.code === "PGRST202" && (post.photos?.length ?? 0) > 1)
+    throw new HttpError(
+      409,
+      "L’invio di più foto non è disponibile. Riprova tra poco.",
+    );
   if (error) throw chatWriteError(error);
   return data as unknown as ChatMessage & { duplicate: boolean };
 }

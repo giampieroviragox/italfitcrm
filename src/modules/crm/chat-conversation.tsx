@@ -22,13 +22,17 @@ import { cn } from "@/lib/utils";
 import {
   chatAuthorKey,
   chatMaxLength,
+  chatMessagePhotos,
+  chatPhotoCountError,
+  chatPhotoMaxCount,
   type ChatAuthor,
   type ChatAuthorKind,
   type ChatMessage,
+  type ChatPhotoSize,
 } from "./chat";
 import type { ChatThread } from "./use-chat-thread";
 import { prepareChatPhoto, type ChatPhotoDraft } from "./chat-photo";
-import { photoAccept } from "@/lib/image-format";
+import { looksHeicByName, photoAccept } from "@/lib/image-format";
 
 const zone = "Europe/Rome";
 const dayKey = (iso: string) =>
@@ -117,6 +121,58 @@ function BubblePhoto({
     </button>
   ) : (
     image
+  );
+}
+
+type DisplayPhoto = ChatPhotoSize & { src: string };
+
+function BubblePhotos({
+  photos,
+  onOpen,
+}: {
+  photos: DisplayPhoto[];
+  onOpen?: (src: string) => void;
+}) {
+  const first = photos[0];
+  if (!first) return null;
+  if (photos.length === 1)
+    return (
+      <BubblePhoto
+        {...first}
+        onOpen={onOpen ? () => onOpen(first.src) : undefined}
+      />
+    );
+
+  return (
+    <div className="grid grid-cols-2 gap-1">
+      {photos.map(({ src, width, height }, index) => {
+        const image = (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            width={width}
+            height={height}
+            alt={onOpen ? "" : `Foto ${index + 1}`}
+            loading="lazy"
+            draggable={false}
+            className="block aspect-square h-auto w-full rounded-lg object-cover"
+          />
+        );
+        return onOpen ? (
+          <button
+            key={src}
+            type="button"
+            aria-label={`Apri la foto ${index + 1} di ${photos.length}`}
+            onClick={() => onOpen(src)}
+            className="overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:outline-none"
+          >
+            {image}
+          </button>
+        ) : (
+          <Fragment key={src}>{image}</Fragment>
+        );
+      })}
+    </div>
   );
 }
 
@@ -271,9 +327,9 @@ export function ChatConversation({
     <ConversationBody
       className={className}
       disabled={thread.loading}
-      onSend={(text, photo) => {
+      onSend={(text, photos) => {
         stick.current = true;
-        void thread.send(text, photo);
+        void thread.send(text, photos);
       }}
     >
       <div
@@ -320,7 +376,10 @@ export function ChatConversation({
                 author={
                   thread.authors[chatAuthorKey(m.authorKind, m.authorRecord)]
                 }
-                photoSrc={m.photo ? thread.photoUrl(m.id) : undefined}
+                photos={chatMessagePhotos(m).map((photo, index) => ({
+                  ...photo,
+                  src: thread.photoUrl(m.id, index),
+                }))}
                 onOpenPhoto={setViewing}
                 receipt={
                   m === lastMine
@@ -338,21 +397,22 @@ export function ChatConversation({
                 <div
                   className={cn(
                     "max-w-[85%] rounded-2xl rounded-br-md text-[15px] leading-snug break-words whitespace-pre-wrap sm:max-w-[70%]",
-                    o.photo ? photoBubble : "px-3.5 py-2",
+                    o.photos.length ? photoBubble : "px-3.5 py-2",
                     o.status === "failed"
                       ? "border border-destructive/40 bg-destructive/10"
                       : "bg-primary/70 text-primary-foreground",
                   )}
                 >
-                  {o.photo && (
-                    <BubblePhoto
-                      src={o.photo.url}
-                      width={o.photo.width}
-                      height={o.photo.height}
-                    />
-                  )}
+                  <BubblePhotos
+                    photos={o.photos.map((photo) => ({
+                      ...photo,
+                      src: photo.url,
+                    }))}
+                  />
                   {o.body && (
-                    <div className={cn(o.photo && "px-2.5 pt-1 pb-1")}>
+                    <div
+                      className={cn(o.photos.length > 0 && "px-2.5 pt-1 pb-1")}
+                    >
                       <MessageText body={o.body} />
                     </div>
                   )}
@@ -419,14 +479,14 @@ function MessageRow({
   message: m,
   previous,
   author,
-  photoSrc,
+  photos,
   onOpenPhoto,
   receipt,
 }: {
   message: ChatMessage;
   previous?: ChatMessage;
   author?: ChatAuthor;
-  photoSrc?: string;
+  photos: DisplayPhoto[];
   onOpenPhoto: (src: string) => void;
   receipt?: string;
 }) {
@@ -441,6 +501,7 @@ function MessageRow({
   // name or photo. Team members do, since more than one can write.
   const team = !m.mine && m.authorKind === "staff";
   const showName = team && !sameAuthor;
+  const hasPhotos = photos.length > 0;
   return (
     <li>
       {newDay && (
@@ -474,24 +535,17 @@ function MessageRow({
           <div
             className={cn(
               "rounded-2xl text-[15px] leading-snug break-words whitespace-pre-wrap",
-              photoSrc ? photoBubble : "px-3.5 py-2",
+              hasPhotos ? photoBubble : "px-3.5 py-2",
               m.mine
                 ? "rounded-br-md bg-primary text-primary-foreground"
                 : "rounded-bl-md bg-muted text-foreground",
             )}
           >
-            {photoSrc && m.photo && (
-              <BubblePhoto
-                src={photoSrc}
-                width={m.photo.width}
-                height={m.photo.height}
-                onOpen={() => onOpenPhoto(photoSrc)}
-              />
-            )}
+            <BubblePhotos photos={photos} onOpen={onOpenPhoto} />
             <div
               className={cn(
-                photoSrc && "px-2.5 pt-1 pb-0.5",
-                photoSrc && !m.body && "text-right",
+                hasPhotos && "px-2.5 pt-1 pb-0.5",
+                hasPhotos && !m.body && "text-right",
               )}
             >
               <MessageText body={m.body} />
@@ -534,27 +588,29 @@ function ConversationBody({
   children: ReactNode;
   className?: string;
   disabled: boolean;
-  onSend: (text: string, photo?: ChatPhotoDraft) => void;
+  onSend: (text: string, photos: ChatPhotoDraft[]) => void;
 }) {
   const [text, setText] = useState("");
-  const [photo, setPhoto] = useState<ChatPhotoDraft | null>(null);
+  const [photos, setPhotos] = useState<ChatPhotoDraft[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
-  const draftRef = useRef<ChatPhotoDraft | null>(null);
-  const preparation = useRef<symbol | null>(null);
+  const draftRef = useRef<ChatPhotoDraft[]>([]);
+  const preparation = useRef(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const trimmed = text.trim();
   const tooLong = trimmed.length > chatMaxLength;
+  const hasPhotos = photos.length > 0;
+  const manyPhotos = photos.length > 1;
   const canSend =
-    (Boolean(trimmed) || Boolean(photo)) && !tooLong && !disabled && !preparing;
+    (Boolean(trimmed) || hasPhotos) && !tooLong && !disabled && !preparing;
   useEffect(
     () => () => {
-      preparation.current = null;
-      if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
-      draftRef.current = null;
+      preparation.current = false;
+      for (const photo of draftRef.current) URL.revokeObjectURL(photo.url);
+      draftRef.current = [];
     },
     [],
   );
@@ -563,46 +619,82 @@ function ConversationBody({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [text]);
-  const choose = async (file: File | undefined) => {
-    if (!file || disabled || preparation.current) return;
-    const attempt = Symbol();
-    preparation.current = attempt;
+  }, [text, photos]);
+  const choose = async (files: File[]) => {
+    if (!files.length || disabled || preparation.current) return;
+    const available = chatPhotoMaxCount - draftRef.current.length;
+    if (available === 0) {
+      setPhotoError(chatPhotoCountError);
+      return;
+    }
+    preparation.current = true;
     setPhotoError("");
     setPreparing(true);
-    try {
-      const draft = await prepareChatPhoto(file);
-      if (preparation.current !== attempt) {
-        URL.revokeObjectURL(draft.url);
-        return;
+    let error = "";
+    // Decode one at a time to keep memory bounded for camera photos.
+    for (const file of files) {
+      if (draftRef.current.length === chatPhotoMaxCount) {
+        error = [error, chatPhotoCountError].filter(Boolean).join(" ");
+        break;
       }
-      if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
-      draftRef.current = draft;
-      setPhoto(draft);
-      area.current?.focus();
-    } catch (e) {
-      if (preparation.current === attempt) setPhotoError((e as Error).message);
-    } finally {
-      if (preparation.current === attempt) {
-        preparation.current = null;
-        setPreparing(false);
+      try {
+        const draft = await prepareChatPhoto(file);
+        if (!preparation.current) {
+          URL.revokeObjectURL(draft.url);
+          return;
+        }
+        draftRef.current = [...draftRef.current, draft];
+        setPhotos(draftRef.current);
+      } catch (e) {
+        if (!preparation.current) return;
+        error ||= (e as Error).message;
       }
     }
-  };
-  const removePhoto = () => {
-    if (draftRef.current) URL.revokeObjectURL(draftRef.current.url);
-    draftRef.current = null;
-    setPhoto(null);
-  };
-  const submit = () => {
-    if (!canSend) return;
-    // The thread owns the preview from here and releases it when sent.
-    onSend(trimmed, photo ?? undefined);
-    draftRef.current = null;
-    setText("");
-    setPhoto(null);
+    preparation.current = false;
+    setPreparing(false);
+    setPhotoError(error);
     area.current?.focus();
   };
+  const removePhoto = (url: string) => {
+    URL.revokeObjectURL(url);
+    draftRef.current = draftRef.current.filter((photo) => photo.url !== url);
+    setPhotoError("");
+    setPhotos(draftRef.current);
+    area.current?.focus();
+  };
+  const submit = () => {
+    if (!canSend || preparation.current) return;
+    // The thread owns the preview from here and releases it when sent.
+    onSend(trimmed, draftRef.current);
+    draftRef.current = [];
+    setText("");
+    setPhotos([]);
+    setPhotoError("");
+    area.current?.focus();
+  };
+  const attachButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={hasPhotos ? "Allega altre foto" : "Allega foto"}
+      title={hasPhotos ? "Allega altre foto" : "Allega foto"}
+      disabled={disabled || preparing || photos.length === chatPhotoMaxCount}
+      onClick={() => picker.current?.click()}
+      className={cn(
+        "size-11 shrink-0 text-muted-foreground hover:text-foreground",
+        hasPhotos
+          ? "rounded-[10px] border border-dashed border-input"
+          : "rounded-full",
+      )}
+    >
+      {preparing ? (
+        <Loader2 className="size-5 animate-spin" aria-hidden />
+      ) : (
+        <ImagePlus className="size-5" aria-hidden />
+      )}
+    </Button>
+  );
   const form = (
     <form
       // Above the home indicator when the app runs full screen.
@@ -616,103 +708,114 @@ function ConversationBody({
         ref={picker}
         type="file"
         accept={photoAccept}
+        multiple
         className="sr-only"
         tabIndex={-1}
         aria-hidden
         onChange={(e) => {
-          void choose(e.target.files?.[0]);
+          void choose(Array.from(e.target.files ?? []));
           // The same file can be chosen again after removing it.
           e.target.value = "";
         }}
       />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Invia una foto"
-        disabled={disabled || preparing}
-        onClick={() => picker.current?.click()}
-        className="size-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-      >
-        {preparing ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-        ) : (
-          <ImagePlus className="size-[22px]" aria-hidden />
+      {!hasPhotos && attachButton}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1",
+          hasPhotos &&
+            "gap-1.5 rounded-2xl border border-input bg-background p-1.5 focus-within:border-[var(--border-focus)]",
+          hasPhotos && (manyPhotos ? "flex-col" : "items-center"),
         )}
-      </Button>
-      <label className="sr-only" htmlFor="chat-message">
-        {photo ? "Didascalia" : "Messaggio"}
-      </label>
-      <textarea
-        ref={area}
-        id="chat-message"
-        rows={1}
-        value={text}
-        maxLength={chatMaxLength + 200}
-        placeholder={photo ? "Aggiungi una didascalia" : "Scrivi un messaggio"}
-        onChange={(e) => setText(e.target.value)}
-        onPaste={(e) => {
-          // A screenshot pasted from the clipboard becomes the photo.
-          const file = [...e.clipboardData.files].find(
-            (f) =>
-              f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name),
-          );
-          if (file) {
-            e.preventDefault();
-            void choose(file);
-          }
-        }}
-        onKeyDown={(e) => {
-          // On touch keyboards Invio is a new line; the button sends.
-          if (
-            e.key === "Enter" &&
-            !e.shiftKey &&
-            !e.nativeEvent.isComposing &&
-            !window.matchMedia("(pointer: coarse)").matches
-          ) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-        aria-describedby={tooLong ? "chat-message-error" : undefined}
-        className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-[15px] leading-snug outline-none placeholder:text-muted-foreground focus-visible:border-[var(--border-focus)]"
-      />
+      >
+        {hasPhotos && (
+          <div
+            role="group"
+            aria-label="Foto allegate"
+            className="flex min-w-0 items-center gap-1.5"
+          >
+            <div className="flex min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain">
+              {photos.map((photo, index) => (
+                <div
+                  key={photo.url}
+                  className="relative size-12 shrink-0 overflow-hidden rounded-[10px]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.url}
+                    alt={`Foto ${index + 1} da inviare`}
+                    draggable={false}
+                    className="block size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Rimuovi la foto ${index + 1}`}
+                    onClick={() => removePhoto(photo.url)}
+                    className="absolute top-0 right-0 flex size-11 justify-end p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                  >
+                    <span className="grid size-5 place-items-center rounded-full bg-black/75 text-white">
+                      <X className="size-3.5" aria-hidden />
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+            {attachButton}
+          </div>
+        )}
+        <label className="sr-only" htmlFor="chat-message">
+          {hasPhotos ? "Didascalia facoltativa" : "Messaggio"}
+        </label>
+        <textarea
+          ref={area}
+          id="chat-message"
+          rows={1}
+          value={text}
+          maxLength={chatMaxLength + 200}
+          placeholder={hasPhotos ? "Didascalia…" : "Scrivi un messaggio"}
+          onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files].filter(
+              (f) => f.type.startsWith("image/") || looksHeicByName(f),
+            );
+            if (files.length) {
+              e.preventDefault();
+              void choose(files);
+            }
+          }}
+          onKeyDown={(e) => {
+            // On touch keyboards Invio is a new line; the button sends.
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing &&
+              !window.matchMedia("(pointer: coarse)").matches
+            ) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          aria-describedby={tooLong ? "chat-message-error" : undefined}
+          className={cn(
+            "max-h-40 min-w-0 flex-1 resize-none text-base leading-snug outline-none placeholder:text-muted-foreground sm:text-[15px]",
+            hasPhotos
+              ? "min-h-12 bg-transparent px-2 py-3.5"
+              : "min-h-11 rounded-xl border border-input bg-background px-3.5 py-2.5 focus-visible:border-[var(--border-focus)]",
+          )}
+        />
+      </div>
       <Button
         type="submit"
         size="icon"
         aria-label="Invia"
         disabled={!canSend}
-        className="size-11 shrink-0 rounded-full"
+        className={cn("size-11 shrink-0 rounded-full", hasPhotos && "mb-2")}
       >
         <ArrowUp className="size-5" />
       </Button>
     </form>
   );
   const footer = (
-    <div className="border-t bg-card">
-      {photo && (
-        <div className="flex items-center gap-3 px-3 pt-3 sm:px-4">
-          <span className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo.url}
-              alt="Foto da inviare"
-              className="size-20 rounded-xl object-cover"
-            />
-            <button
-              type="button"
-              onClick={removePhoto}
-              aria-label="Togli la foto"
-              className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border bg-card text-foreground shadow-sm"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </span>
-          <span className="text-[13px] text-muted-foreground">
-            Foto pronta: aggiungi una didascalia o premi invia.
-          </span>
-        </div>
-      )}
+    <div className="shrink-0 border-t bg-card">
       {photoError && (
         <p role="alert" className="px-4 pt-2 text-[12px] text-destructive">
           {photoError}
@@ -763,12 +866,7 @@ function ConversationBody({
         dragDepth.current = 0;
         setDragging(false);
         if (disabled || preparation.current) return;
-        const files = event.dataTransfer.files;
-        if (files.length > 1) {
-          setPhotoError("Trascina una sola foto alla volta.");
-          return;
-        }
-        void choose(files[0]);
+        void choose(Array.from(event.dataTransfer.files));
       }}
     >
       {children}
@@ -779,7 +877,7 @@ function ConversationBody({
           className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-background/95 p-4 text-center text-sm font-semibold text-foreground"
         >
           <ImagePlus className="size-8 text-primary" />
-          Rilascia qui la foto
+          Rilascia qui le foto
         </div>
       )}
     </section>

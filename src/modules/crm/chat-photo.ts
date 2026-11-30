@@ -1,7 +1,12 @@
 "use client";
-import { chatPhotoMaxBytes, chatPhotoMaxSide } from "./chat";
+import {
+  chatPhotoBatchMaxBytes,
+  chatPhotoMaxBytes,
+  chatPhotoMaxSide,
+} from "./chat";
 import { decodeImage } from "@/lib/decode-image";
 import { encodeCanvas } from "@/lib/encode-image";
+import { looksHeicByName } from "@/lib/image-format";
 
 export interface ChatPhotoDraft {
   blob: Blob;
@@ -17,31 +22,62 @@ export interface ChatPhotoDraft {
  * such as the location of the shot does not survive the redraw.
  */
 export async function prepareChatPhoto(file: File): Promise<ChatPhotoDraft> {
-  // HEIC files may come with an empty type: the decoder checks the bytes.
-  if (file.type && !file.type.startsWith("image/"))
+  if (file.type && !file.type.startsWith("image/") && !looksHeicByName(file))
     throw new Error("Scegli un’immagine.");
+  const photo = await encodeChatPhoto(file, chatPhotoMaxBytes);
+  return { ...photo, url: URL.createObjectURL(photo.blob) };
+}
+
+async function encodeChatPhoto(file: File, maxBytes: number) {
   const bitmap = await decodeImage(file);
-  const scale = Math.min(
-    1,
-    chatPhotoMaxSide / Math.max(bitmap.width, bitmap.height),
-  );
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Impossibile preparare la foto.");
-  // Transparent PNGs become white, not black, in a JPEG.
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, width, height);
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  // WebP where the browser can write it, JPEG otherwise; 80% looks the same
-  // as the original on a phone screen.
-  const blob = await encodeCanvas(canvas, {
-    quality: 0.8,
-    maxBytes: chatPhotoMaxBytes,
-  });
-  return { blob, width, height, url: URL.createObjectURL(blob) };
+  const longSide = Math.max(bitmap.width, bitmap.height);
+  try {
+    for (const side of new Set(
+      [chatPhotoMaxSide, 1100, 720].map((size) => Math.min(size, longSide)),
+    )) {
+      const scale = side / longSide;
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Impossibile preparare la foto.");
+      // Transparent PNGs become white, not black, in a JPEG.
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(bitmap, 0, 0, width, height);
+      try {
+        const blob = await encodeCanvas(canvas, { quality: 0.8, maxBytes });
+        return { blob, width, height };
+      } catch {
+        // Retry at a smaller size only when the encoded file exceeds its budget.
+      }
+    }
+    throw new Error("La foto è troppo grande. Scegline un’altra.");
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** Keep normal quality unless the photos together need to fit a smaller upload. */
+export async function fitChatPhotoBatch(photos: ChatPhotoDraft[]) {
+  if (
+    photos.reduce((bytes, photo) => bytes + photo.blob.size, 0) <=
+    chatPhotoBatchMaxBytes
+  )
+    return photos;
+  const maxBytes = Math.floor(chatPhotoBatchMaxBytes / photos.length);
+  const batch: ChatPhotoDraft[] = [];
+  for (const photo of photos) {
+    const resized =
+      photo.blob.size > maxBytes
+        ? await encodeChatPhoto(
+            new File([photo.blob], "foto", { type: photo.blob.type }),
+            maxBytes,
+          )
+        : photo;
+    batch.push({ ...resized, url: photo.url });
+  }
+  return batch;
 }
