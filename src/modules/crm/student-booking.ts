@@ -1,7 +1,7 @@
 import type { CrmState } from "./model.ts";
 import {
   availabilityLessons,
-  withAvailabilityCapacity,
+  withPublishedAvailability,
 } from "./availability-lessons.ts";
 import { prepareTransition } from "./transition.ts";
 
@@ -46,7 +46,7 @@ export function prepareStudentBooking(
   if (changing && bookingWindowClosed(lesson.startsAt, now))
     throw new Error(cancelled ? cancelClosedMessage : bookingClosedMessage);
   if (changing && !cancelled && occupancy) {
-    const capacity = withAvailabilityCapacity(state, lesson).capacity;
+    const capacity = withPublishedAvailability(state, lesson).capacity;
     if ((occupancy[lessonId] ?? 0) >= capacity)
       throw new Error("La lezione è al completo.");
   }

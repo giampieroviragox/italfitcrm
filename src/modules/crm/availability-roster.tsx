@@ -14,10 +14,13 @@ import {
 import {
   availabilityLessonId,
   availabilityLessons,
-  withAvailabilityCapacity,
+  withPublishedAvailability,
 } from "./availability-lessons";
 import { bookableStudents, staffBooking } from "./lesson-booking";
 import { NewStudentButton } from "./lesson-students";
+import { normalize } from "./model";
+import type { LessonVenue } from "./lesson-wallet";
+import { trainingVenues } from "./training-venues";
 
 /**
  * Who is enrolled in a published period, and a way to enrol a student who
@@ -26,13 +29,16 @@ import { NewStudentButton } from "./lesson-students";
 export function SlotRoster({
   adminId,
   slot,
+  venue,
 }: {
   adminId: string;
   slot: AvailabilitySlot;
+  venue?: LessonVenue;
 }) {
   const state = useCrm(),
     now = useClock();
   const [studentId, setStudentId] = useState(""),
+    [query, setQuery] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const id = availabilityLessonId(
@@ -42,22 +48,45 @@ export function SlotRoster({
   );
   const saved = state.lessons?.find((lesson) => lesson.id === id);
   const lesson = saved
-    ? withAvailabilityCapacity(state, saved)
+    ? withPublishedAvailability(state, saved)
     : availabilityLessons(state, now).find((item) => item.id === id);
   const enrolled = (state.bookings ?? []).filter(
     (b) => b.lessonId === id && !b.cancelled,
   );
   const capacity = availabilityCapacity(slot);
   const free = Math.max(0, capacity - enrolled.length);
+  const venueChanged = venue !== slot.venue;
   const closed =
-    !lesson || lesson.cancelled || Boolean(lesson.settlement) || free === 0;
-  const candidates = lesson
-    ? bookableStudents(
-        state,
-        lesson,
-        enrolled.map((b) => b.studentId),
-      )
-    : [];
+    !venue ||
+    venueChanged ||
+    !lesson ||
+    lesson.cancelled ||
+    Boolean(lesson.settlement) ||
+    free === 0;
+  const candidates =
+    lesson && venue
+      ? bookableStudents(
+          state,
+          lesson,
+          enrolled.map((b) => b.studentId),
+          venue,
+        )
+      : [];
+  const search = normalize(query);
+  const matches = candidates
+    .filter((student) =>
+      [
+        `${student.firstName} ${student.lastName}`,
+        `${student.lastName} ${student.firstName}`,
+        student.email,
+      ].some((value) => normalize(value).includes(search)),
+    )
+    .sort(
+      (a, b) =>
+        a.lastName.localeCompare(b.lastName, "it") ||
+        a.firstName.localeCompare(b.firstName, "it"),
+    );
+  const selected = matches.some((s) => s.id === studentId) ? studentId : "";
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -73,6 +102,7 @@ export function SlotRoster({
     run(async () => {
       await updateCrm((s) => staffBooking(s, id, student, false));
       setStudentId("");
+      setQuery("");
     });
   const name = (student: string) => {
     const s = state.students.find((x) => x.id === student);
@@ -129,42 +159,81 @@ export function SlotRoster({
           nessuno finché l’orario è occupato.
         </p>
       )}
-      {lesson && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-48 flex-1">
-            <Field label="Iscrivi uno studente">
-              <SelectControl
+      {lesson && !venue && (
+        <p className="text-sm text-muted-foreground">
+          Scegli Milano o Monza per trovare gli studenti della sede.
+        </p>
+      )}
+      {lesson && venue && (
+        <div className="space-y-3">
+          {venueChanged && (
+            <p className="text-sm text-muted-foreground">
+              Salva la nuova sede nel calendario per iscrivere gli studenti.
+            </p>
+          )}
+          {candidates.length === 0 && free > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Nessuno studente abilitato per {trainingVenues[venue]}. Controlla
+              la Sede principale nella scheda studente.
+            </p>
+          )}
+          {candidates.length > 0 && (
+            <Field label={`Cerca studenti a ${trainingVenues[venue]}`}>
+              <input
+                type="search"
                 className={control}
-                value={studentId}
-                disabled={closed || busy}
-                onChange={(e) => setStudentId(e.target.value)}
-              >
-                <option value="">
-                  {free === 0
-                    ? "Posti esauriti"
-                    : candidates.length
-                      ? "Scegli uno studente…"
-                      : "Nessuno studente disponibile"}
-                </option>
-                {candidates.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.firstName} {s.lastName}
-                  </option>
-                ))}
-              </SelectControl>
+                placeholder="Nome, cognome o email"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setStudentId("");
+                }}
+              />
             </Field>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 basis-48">
+              <Field label="Iscrivi uno studente">
+                <SelectControl
+                  className={control}
+                  value={selected}
+                  disabled={busy || !matches.length || free === 0}
+                  onChange={(e) => setStudentId(e.target.value)}
+                >
+                  <option value="">
+                    {free === 0
+                      ? "Posti esauriti"
+                      : matches.length
+                        ? "Scegli uno studente…"
+                        : query.trim()
+                          ? "Nessun risultato"
+                          : "Nessuno studente disponibile"}
+                  </option>
+                  {matches.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.firstName} {s.lastName}
+                    </option>
+                  ))}
+                </SelectControl>
+              </Field>
+            </div>
+            <Button
+              type="button"
+              disabled={closed || busy || !selected}
+              onClick={() => void enrol(selected)}
+            >
+              Iscrivi
+            </Button>
+            {!closed && (
+              <NewStudentButton
+                venue={venue}
+                onCreated={(id) => {
+                  setQuery("");
+                  setStudentId(id);
+                }}
+              />
+            )}
           </div>
-          <Button
-            type="button"
-            disabled={closed || busy || !studentId}
-            onClick={() => void enrol(studentId)}
-          >
-            Iscrivi
-          </Button>
-          <NewStudentButton
-            className={free === 0 ? "hidden" : undefined}
-            onCreated={setStudentId}
-          />
         </div>
       )}
       <FormError message={error} />

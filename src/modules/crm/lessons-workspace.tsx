@@ -20,8 +20,10 @@ import { todayRome, addDays, romeLocal, romeToIso } from "./fitness-logic";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { Lesson } from "./fitness-model";
 import { coachName, defaultCoachName } from "./student-coach";
-import { withAvailabilityCapacity } from "./availability-lessons";
-import { bookingRestriction } from "./tier-access";
+import {
+  publishedAvailability,
+  withPublishedAvailability,
+} from "./availability-lessons";
 import { AvailabilityCalendar } from "./availability-calendar";
 import { lessonHasEnded } from "./lesson-wallet";
 import { LessonWalletSettlement } from "./lesson-wallet-settlement";
@@ -342,7 +344,7 @@ export function LessonDetail({ id }: { id: string }) {
     [error, setError] = useState(""),
     [studentId, setStudentId] = useState("");
   const savedLesson = state.lessons?.find((l) => l.id === id);
-  const lesson = savedLesson && withAvailabilityCapacity(state, savedLesson);
+  const lesson = savedLesson && withPublishedAvailability(state, savedLesson);
   if (!hydrated) return <p role="status">Caricamento lezione…</p>;
   if (!lesson)
     return (
@@ -461,18 +463,15 @@ export function LessonDetail({ id }: { id: string }) {
                 onChange={(e) => setStudentId(e.target.value)}
               >
                 <option value="">Seleziona uno studente…</option>
-                {state.students
-                  .filter(
-                    (s) =>
-                      !s.archived &&
-                      !bookingRestriction(state, s.id, id) &&
-                      !bookings.some((b) => b.studentId === s.id),
-                  )
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.firstName} {s.lastName}
-                    </option>
-                  ))}
+                {bookableStudents(
+                  state,
+                  lesson,
+                  bookings.map((booking) => booking.studentId),
+                ).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.firstName} {s.lastName}
+                  </option>
+                ))}
               </SelectControl>
             </Field>
           </div>
@@ -487,7 +486,10 @@ export function LessonDetail({ id }: { id: string }) {
           >
             Iscrivi
           </Button>
-          <NewStudentButton onCreated={setStudentId} />
+          <NewStudentButton
+            onCreated={setStudentId}
+            venue={publishedAvailability(state, lesson)?.venue}
+          />
         </form>
         <div className="divide-y rounded-xl border px-4 empty:hidden">
           {bookings.map((b) => {

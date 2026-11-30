@@ -1,12 +1,15 @@
 import { lessonSettlement } from "./lesson-wallet.ts";
 import {
   availabilityLessonId,
-  publishedAvailabilityCapacity,
-  withAvailabilityCapacity,
+  publishedAvailability,
+  withPublishedAvailability,
   availabilityBlocksTime,
 } from "./availability-lessons.ts";
 import { coachName } from "./student-coach.ts";
-import { maxAvailabilityCapacity } from "./availability.ts";
+import {
+  availabilityCapacity,
+  maxAvailabilityCapacity,
+} from "./availability.ts";
 import { normalize, validDate, type CrmState } from "./model.ts";
 import type { WorkoutPlan, Lesson } from "./fitness-model.ts";
 import { studentAccess, bookingRestriction } from "./tier-access.ts";
@@ -297,7 +300,7 @@ export function validateSessions(
 export function reconcileFitness(s: CrmState): CrmState {
   return {
     ...s,
-    lessons: s.lessons?.map((lesson) => withAvailabilityCapacity(s, lesson)),
+    lessons: s.lessons?.map((lesson) => withPublishedAvailability(s, lesson)),
     bookings: (s.bookings ?? []).map((b) =>
       !b.cancelled &&
       s.students.some(
@@ -440,6 +443,7 @@ export function assertFitnessTransition(
       throw new Error(
         "L’origine della fascia prenotata non può essere modificata.",
       );
+    const period = publishedAvailability(next, l);
     if (
       l.availability &&
       (!old ||
@@ -447,7 +451,8 @@ export function assertFitnessTransition(
         old.durationMinutes !== l.durationMinutes ||
         old.capacity !== l.capacity ||
         (old.cancelled && !l.cancelled)) &&
-      (l.capacity !== publishedAvailabilityCapacity(next, l) ||
+      (!period ||
+        l.capacity !== availabilityCapacity(period) ||
         (!old &&
           l.id !==
             availabilityLessonId(

@@ -5,6 +5,7 @@ import {
   availabilityDurationMinutes,
 } from "./availability.ts";
 import { coachName } from "./student-coach.ts";
+import { trainingVenues } from "./training-venues.ts";
 
 export function availabilityLessonId(
   adminId: string,
@@ -15,36 +16,39 @@ export function availabilityLessonId(
 }
 
 /** Existing appointments are bookable only if they cover a published period exactly. */
-export function publishedAvailabilityCapacity(state: CrmState, lesson: Lesson) {
+export function publishedAvailability(state: CrmState, lesson: Lesson) {
   if (!lesson.availability) return undefined;
   const admin = state.admins.find(
     (item) =>
       item.id === lesson.availability?.adminId && item.status === "active",
   );
   const start = Date.parse(lesson.startsAt);
-  const period = admin?.availability?.find(
+  return admin?.availability?.find(
     (item) =>
       Date.parse(item.start) === start &&
       availabilityDurationMinutes(item) === lesson.durationMinutes,
   );
-  return period ? availabilityCapacity(period) : undefined;
 }
 
-export function withAvailabilityCapacity(
+export function withPublishedAvailability(
   state: CrmState,
   lesson: Lesson,
 ): Lesson {
   if (lesson.settlement) return lesson;
-  const capacity = publishedAvailabilityCapacity(state, lesson);
-  return capacity === undefined || capacity === lesson.capacity
+  const period = publishedAvailability(state, lesson);
+  if (!period) return lesson;
+  const capacity = availabilityCapacity(period);
+  const location = period.venue
+    ? trainingVenues[period.venue]
+    : lesson.location;
+  return capacity === lesson.capacity && location === lesson.location
     ? lesson
-    : { ...lesson, capacity };
+    : { ...lesson, capacity, location };
 }
 
 export function availabilityIsPublished(state: CrmState, lesson: Lesson) {
   return (
-    !lesson.availability ||
-    publishedAvailabilityCapacity(state, lesson) !== undefined
+    !lesson.availability || publishedAvailability(state, lesson) !== undefined
   );
 }
 
@@ -95,7 +99,9 @@ export function availabilityLessons(
         durationMinutes,
         capacity: availabilityCapacity(period),
         coach: coachName(admin.name),
-        location: "Sala principale",
+        location: period.venue
+          ? trainingVenues[period.venue]
+          : "Sala principale",
         cancelled: false,
         availability: { adminId: admin.id },
       };

@@ -1,5 +1,5 @@
 import type { CrmState, CrmStudent } from "./model.ts";
-import { withAvailabilityCapacity } from "./availability-lessons.ts";
+import { withPublishedAvailability } from "./availability-lessons.ts";
 
 /**
  * Record-level sync. The state is a set of collections of records, each with
@@ -238,7 +238,7 @@ export function diffState(
     if (saved)
       guards.push({
         lesson,
-        max: withAvailabilityCapacity(next, saved).capacity,
+        max: withPublishedAvailability(next, saved).capacity,
       });
   }
   if (guards.length) changes.capacity = guards;

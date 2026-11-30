@@ -1,8 +1,12 @@
+import type { LessonVenue } from "./lesson-wallet.ts";
+import { isTrainingVenue } from "./training-venues.ts";
+
 export interface AvailabilitySlot {
   start: string;
   end: string;
   /** Stored as slotCount for compatibility. Each place covers the full period. */
   slotCount?: number;
+  venue?: LessonVenue;
 }
 const minuteMs = 60000;
 export const maxAvailabilityCapacity = 1440;
@@ -21,8 +25,9 @@ export function isAvailability(value: unknown): value is AvailabilitySlot[] {
   let totalSlots = 0;
   for (const slot of value) {
     if (typeof slot !== "object" || slot === null) return false;
-    const { start, end, slotCount } = slot as Record<string, unknown>;
+    const { start, end, slotCount, venue } = slot as Record<string, unknown>;
     if (typeof start !== "string" || typeof end !== "string") return false;
+    if (venue !== undefined && !isTrainingVenue(venue)) return false;
     const from = Date.parse(start),
       to = Date.parse(end);
     if (
@@ -52,8 +57,9 @@ export function createAvailability(
   start: string,
   end: string,
   slotCount: number,
+  venue?: LessonVenue,
 ): AvailabilitySlot {
-  const slot = { start, end, slotCount };
+  const slot = { start, end, slotCount, ...(venue ? { venue } : {}) };
   if (!isAvailability([slot]))
     throw new Error(
       `Scegli una fascia oraria valida e un numero di posti da 1 a ${maxAvailabilityCapacity}.`,

@@ -1,5 +1,6 @@
 "use client";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
+import { SelectControl } from "@/components/ui/select-control";
 import { useState, type ReactNode } from "react";
 import { useClock } from "./use-clock";
 import {
@@ -16,6 +17,8 @@ import {
   maxAvailabilityCapacity,
   type AvailabilitySlot,
 } from "./availability";
+import type { LessonVenue } from "./lesson-wallet";
+import { isTrainingVenue, trainingVenues } from "./training-venues";
 
 export function AvailabilityEditor({
   selection,
@@ -25,7 +28,7 @@ export function AvailabilityEditor({
 }: {
   selection: AvailabilitySelection;
   /** Enrolled students of a published period, shown under the form. */
-  roster?: ReactNode;
+  roster?: (venue: LessonVenue | undefined) => ReactNode;
   close: () => void;
   apply: (
     next: AvailabilitySlot | undefined,
@@ -37,7 +40,8 @@ export function AvailabilityEditor({
     date: selection.date,
     start: selection.start,
     end: selection.end,
-    count: String(
+    venue: selection.existing?.venue ?? ("" as const),
+    capacity: String(
       selection.existing ? availabilityCapacity(selection.existing) : 1,
     ),
   };
@@ -50,11 +54,13 @@ export function AvailabilityEditor({
       values.date,
       values.start,
       values.end,
-      Number(values.count),
+      Number(values.capacity),
+      values.venue || undefined,
     );
   } catch (e) {
     validation = (e as Error).message;
   }
+  const capacity = period ? availabilityCapacity(period) : 0;
   const update = (key: "date" | "start" | "end", value: string) => {
     setValues((current) => ({ ...current, [key]: value }));
     setError("");
@@ -77,8 +83,8 @@ export function AvailabilityEditor({
       }
       description={
         selection.existing
-          ? "Cambia orario e posti, oppure iscrivi tu uno studente che non si è prenotato."
-          : "Imposta l’orario e quanti studenti possono prenotarsi da soli per l’intera fascia."
+          ? "Modifica l’orario condiviso e la capienza, oppure iscrivi uno studente."
+          : "Imposta un orario condiviso e il numero massimo di studenti che possono prenotarlo."
       }
       dirty={JSON.stringify(values) !== JSON.stringify(defaults)}
       close={close}
@@ -89,6 +95,10 @@ export function AvailabilityEditor({
           event.preventDefault();
           if (!period) {
             setError(validation);
+            return;
+          }
+          if (!values.venue) {
+            setError("Seleziona la sede della fascia.");
             return;
           }
           submit(period);
@@ -117,9 +127,27 @@ export function AvailabilityEditor({
             />
           </Field>
         </div>
+        <Field label="Sede">
+          <SelectControl
+            required
+            value={values.venue}
+            onChange={(event) => {
+              const venue = event.target.value;
+              setValues({
+                ...values,
+                venue: isTrainingVenue(venue) ? venue : "",
+              });
+              setError("");
+            }}
+          >
+            <option value="">Seleziona la sede</option>
+            <option value="milano">{trainingVenues.milano}</option>
+            <option value="monza">{trainingVenues.monza}</option>
+          </SelectControl>
+        </Field>
         <Field
-          label="Posti disponibili"
-          hint="Tutti gli iscritti hanno lo stesso orario di inizio e fine."
+          label="Capienza della fascia"
+          hint="Ogni prenotazione copre tutto l’orario selezionato."
         >
           <input
             className={control}
@@ -128,9 +156,9 @@ export function AvailabilityEditor({
             max={maxAvailabilityCapacity}
             step={1}
             required
-            value={values.count}
+            value={values.capacity}
             onChange={(e) => {
-              setValues({ ...values, count: e.target.value });
+              setValues({ ...values, capacity: e.target.value });
               setError("");
             }}
           />
@@ -139,16 +167,18 @@ export function AvailabilityEditor({
           className="flex items-start gap-3 rounded-xl bg-muted px-4 py-3.5"
           aria-live="polite"
         >
-          <Clock3 className="mt-0.5 size-4 shrink-0" />
+          <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div>
             <p className="text-sm font-medium">
               {period
-                ? `${availabilityCapacity(period)} ${availabilityCapacity(period) === 1 ? "posto" : "posti"} nella stessa fascia`
+                ? `${values.start}–${values.end} · ${durationLabel(availabilityDurationMinutes(period))}`
                 : "Controlla orario e numero di posti"}
             </p>
             <p className="mt-1 text-xs leading-5">
               {period
-                ? `${values.start}–${values.end} · ${durationLabel(availabilityDurationMinutes(period))} complessive · Europe/Rome`
+                ? capacity === 1
+                  ? "1 studente per l’intera fascia."
+                  : `Fino a ${capacity} studenti in contemporanea.`
                 : validation}
             </p>
           </div>
@@ -172,7 +202,7 @@ export function AvailabilityEditor({
           </Button>
         </div>
       </form>
-      {roster}
+      {roster?.(values.venue || undefined)}
     </Editor>
   );
 }

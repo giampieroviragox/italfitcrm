@@ -1,5 +1,6 @@
 import { addDays, romeLocal, romeToIso } from "./fitness-logic.ts";
 import { createAvailability, type AvailabilitySlot } from "./availability.ts";
+import type { LessonVenue } from "./lesson-wallet.ts";
 export function clockLabel(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
@@ -14,12 +15,14 @@ export function periodFromFields(
   date: string,
   start: string,
   end: string,
-  count: number,
+  capacity: number,
+  venue?: LessonVenue,
 ) {
   return createAvailability(
     romeToIso(`${date}T${start}`),
     romeToIso(end === "24:00" ? `${addDays(date, 1)}T00:00` : `${date}T${end}`),
-    count,
+    capacity,
+    venue,
   );
 }
 export interface AvailabilitySelection {

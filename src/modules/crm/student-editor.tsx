@@ -17,6 +17,8 @@ import { PropertyField } from "./property-fields";
 import { InviteDialog } from "./invite-button";
 import { PhoneField } from "./phone-field";
 import { formatDate } from "@/lib/format";
+import type { LessonVenue } from "./lesson-wallet";
+import { studentVenuePropertyId, trainingVenues } from "./training-venues";
 const recordOnly = "Solo scheda",
   recordWithAccess = "Scheda e accesso";
 const today = () =>
@@ -26,25 +28,48 @@ const today = () =>
 export function StudentCreateDialog({
   close,
   saved,
+  venue,
 }: {
   close: () => void;
   saved?: (id: string, accessRequested: boolean) => void;
+  venue?: LessonVenue;
 }) {
   const state = useCrm(),
     remote = useRemoteMode();
+  const venueProperty =
+    venue &&
+    state.properties.find(
+      (property) =>
+        property.id === studentVenuePropertyId &&
+        !property.archived &&
+        validPropertyValue(property, trainingVenues[venue]),
+    );
   const [firstName, setFirstName] = useState(""),
     [lastName, setLastName] = useState(""),
     [email, setEmail] = useState(""),
     [phone, setPhone] = useState(""),
     [coach, setCoach] = useState(defaultCoachName),
-    [tierIds, setTierIds] = useState<string[]>([]),
+    [tierIds, setTierIds] = useState<string[]>(() => {
+      const tiers = venue
+        ? state.tiers.filter(
+            (tier) => !tier.archived && tier.entitlements?.lessons,
+          )
+        : [];
+      return tiers.length === 1 ? [tiers[0]!.id] : [];
+    }),
     [joinedAt] = useState(today),
-    [properties, setProperties] = useState<Record<string, PropertyValue>>({}),
+    [properties, setProperties] = useState((): Record<string, PropertyValue> =>
+      venue && venueProperty
+        ? { [studentVenuePropertyId]: trainingVenues[venue] }
+        : {},
+    ),
     [accessChoice, setAccessChoice] = useState(recordOnly),
     [error, setError] = useState(""),
     [created, setCreated] = useState<{ id: string; name: string } | null>(null);
   const giveAccess = remote && accessChoice === recordWithAccess;
-  const required = state.properties.filter((p) => p.required && !p.archived);
+  const shownProperties = state.properties.filter(
+    (p) => !p.archived && (p.required || p === venueProperty),
+  );
   if (created)
     return (
       <InviteDialog
@@ -159,7 +184,7 @@ export function StudentCreateDialog({
         <PhoneField value={phone} onChange={setPhone} />
         <CoachSelect value={coach} onChange={setCoach} />
         <TierPicker tiers={state.tiers} value={tierIds} onChange={setTierIds} />
-        {required.map((p) => (
+        {shownProperties.map((p) => (
           <PropertyField
             key={p.id}
             property={p}

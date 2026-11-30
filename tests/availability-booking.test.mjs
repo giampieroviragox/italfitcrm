@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createAvailability } from "../src/modules/crm/availability.ts";
+import { periodFromFields } from "../src/modules/crm/availability-time.ts";
 import {
   availabilityLessonId,
   availabilityLessons,
@@ -8,6 +9,7 @@ import {
 import { prepareStudentBooking } from "../src/modules/crm/student-booking.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
+import { romeLocal } from "../src/modules/crm/fitness-logic.ts";
 
 import { applyWalletCommand } from "../src/modules/crm/lesson-wallet.ts";
 
@@ -66,13 +68,16 @@ test("gli studenti vedono una fascia intera con capienza quattro e nessun contat
 test("otto persone prenotano lo stesso orario, la nona resta fuori e un annullamento libera un posto", () => {
   const initial = state();
   initial.admins[0].availability = [
-    createAvailability(start, "2090-11-06T07:00:00.000Z", 8),
+    periodFromFields("2090-11-06", "07:00", "08:00", 8),
   ];
   initial.students = Array.from({ length: 9 }, (_, i) =>
     student(String(i + 1)),
   );
-  const [lesson] = availabilityLessons(initial);
+  const slots = availabilityLessons(initial);
+  assert.equal(slots.length, 1);
+  const [lesson] = slots;
   assert.equal(lesson.durationMinutes, 60);
+  assert.equal(lesson.capacity, 8);
   const booked = initial.students
     .slice(0, 8)
     .reduce(
@@ -81,8 +86,17 @@ test("otto persone prenotano lo stesso orario, la nona resta fuori e un annullam
     );
   assert.equal(booked.lessons.length, 1);
   assert.equal(booked.bookings.length, 8);
-  assert.equal(studentProjection(booked, "2").lessons[0].occupied, 8);
-  assert.equal(studentProjection(booked, "2").lessons[0].enrolled, true);
+  for (const s of initial.students.slice(0, 8)) {
+    const [shared] = studentProjection(booked, s.id).lessons;
+    assert.equal(shared.id, lesson.id);
+    assert.equal(shared.occupied, 8);
+    assert.equal(shared.enrolled, true);
+    assert.equal(romeLocal(shared.startsAt), "2090-11-06T07:00");
+    const endsAt = new Date(
+      Date.parse(shared.startsAt) + shared.durationMinutes * 60_000,
+    ).toISOString();
+    assert.equal(romeLocal(endsAt), "2090-11-06T08:00");
+  }
   assert.throws(
     () => prepareStudentBooking(booked, "9", lesson.id, false),
     /capienza/,

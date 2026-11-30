@@ -3,6 +3,7 @@ import type { CrmState } from "../model.ts";
 import { prepareTransition } from "../transition.ts";
 import type { Access } from "./auth";
 import { HttpError } from "./errors.ts";
+import { staffBookingVenueRestriction } from "../lesson-booking.ts";
 export function validateStaffUpdate(
   current: CrmState,
   proposed: CrmState,
@@ -140,6 +141,31 @@ export function validateStaffUpdate(
     }),
   };
   try {
+    const previousBookings = new Map(
+      (current.bookings ?? []).map((booking) => [booking.id, booking]),
+    );
+    const lessonsById = new Map(
+      (lessons ?? []).map((lesson) => [lesson.id, lesson]),
+    );
+    for (const booking of cleaned.bookings ?? []) {
+      const before = previousBookings.get(booking.id);
+      if (
+        booking.cancelled ||
+        (before &&
+          !before.cancelled &&
+          before.lessonId === booking.lessonId &&
+          before.studentId === booking.studentId)
+      )
+        continue;
+      const lesson = lessonsById.get(booking.lessonId);
+      if (!lesson) continue;
+      const restriction = staffBookingVenueRestriction(
+        cleaned,
+        lesson,
+        booking.studentId,
+      );
+      if (restriction) throw new Error(restriction);
+    }
     return prepareTransition(current, cleaned, actor);
   } catch (error) {
     throw new HttpError(400, (error as Error).message);

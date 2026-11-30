@@ -414,7 +414,9 @@ export function StudentCalendar({
                           ? bookingWindowClosed(selected.startsAt)
                             ? "Prenotazioni chiuse"
                             : "Non disponibile per il percorso"
-                          : "Conferma prenotazione"}
+                          : selected.availability
+                            ? `Prenota ${lessonTimeLabel(selected)}`
+                            : "Conferma prenotazione"}
               </Button>
             </div>
           </SheetContent>

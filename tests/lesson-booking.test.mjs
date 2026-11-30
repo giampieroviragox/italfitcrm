@@ -7,6 +7,7 @@ import {
   staffBooking,
 } from "../src/modules/crm/lesson-booking.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
+import { validateStaffUpdate } from "../src/modules/crm/server/validation.ts";
 
 const start = "2090-11-06T06:00:00.000Z",
   end = "2090-11-06T07:00:00.000Z";
@@ -128,5 +129,60 @@ test("gli studenti proposti sono solo quelli con le lezioni nel tier, senza gli 
     () =>
       prepareTransition(state(), staffBooking(state(), lesson.id, "c", false)),
     /non sono incluse/,
+  );
+});
+
+test("l’iscrizione da calendario usa il tier e la sede principale e la verifica anche sul server", () => {
+  const initial = state();
+  initial.properties.push({
+    id: "sede-principale",
+    name: "Sede principale",
+    type: "select",
+    description: "",
+    group: "Anagrafica",
+    required: false,
+    options: ["Milano", "Monza"],
+    archived: false,
+  });
+  initial.admins[0].availability = [
+    createAvailability(start, end, 8, "milano"),
+  ];
+  initial.students[0].properties["sede-principale"] = "Milano";
+  initial.students[1].properties["sede-principale"] = "Monza";
+  initial.students[2].properties["sede-principale"] = "Milano";
+  initial.students.push(student("sede-vuota"));
+  const [lesson] = availabilityLessons(initial);
+  assert.equal(lesson.location, "Milano");
+  assert.deepEqual(
+    bookableStudents(initial, lesson).map((s) => s.id),
+    ["a"],
+  );
+  assert.deepEqual(
+    bookableStudents(initial, lesson, [], "monza").map((s) => s.id),
+    ["b"],
+  );
+  assert.throws(
+    () => staffBooking(initial, lesson.id, "b", false),
+    /Milano come sede principale/,
+  );
+  const actor = {
+    user_id: "staff",
+    record_id: "owner",
+    role: "owner",
+    active: true,
+    accepted_at: start,
+  };
+  const valid = staffBooking(initial, lesson.id, "a", false);
+  const forged = {
+    ...valid,
+    bookings: valid.bookings.map((booking) => ({ ...booking, studentId: "b" })),
+  };
+  assert.throws(
+    () => validateStaffUpdate(initial, forged, actor),
+    /Milano come sede principale/,
+  );
+  assert.equal(
+    validateStaffUpdate(initial, valid, actor).lessons[0].location,
+    "Milano",
   );
 });

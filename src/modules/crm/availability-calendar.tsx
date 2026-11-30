@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useUnsavedChanges } from "./use-unsaved-changes";
 import { ConfirmDialog } from "./confirm-dialog";
 import { useCrm, updateCrm, useViewer } from "./store";
-import { withAvailabilityCapacity } from "./availability-lessons";
+import { withPublishedAvailability } from "./availability-lessons";
 import { useClock } from "./use-clock";
 import {
   addDays,
@@ -28,6 +28,7 @@ import { clockLabel, type AvailabilitySelection } from "./availability-time";
 import { AvailabilityGrid } from "./availability-grid";
 import { WeekNavigation } from "./week-navigation";
 import { Editor, FormError } from "./ui";
+import { trainingVenues } from "./training-venues";
 interface Draft {
   original: string;
   slots: AvailabilitySlot[];
@@ -39,7 +40,7 @@ const slotDescription = (slot: AvailabilitySlot) => {
     month: "short",
   }).format(new Date(slot.start));
   const capacity = availabilityCapacity(slot);
-  return `${day}, ${romeLocal(slot.start).slice(11)}–${romeLocal(slot.end).slice(11)}: ${capacity} ${capacity === 1 ? "posto" : "posti"}`;
+  return `${day}, ${romeLocal(slot.start).slice(11)}–${romeLocal(slot.end).slice(11)}${slot.venue ? ` · ${trainingVenues[slot.venue]}` : ""} · ${capacity} ${capacity === 1 ? "posto" : "posti"}`;
 };
 const slotLabel = (selection: AvailabilitySelection) => {
   const day = new Intl.DateTimeFormat("it-IT", {
@@ -78,6 +79,11 @@ export function AvailabilityCalendar({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const saved = member?.availability ?? [];
+  const editedSlot =
+    editing?.existing &&
+    saved.find(
+      (slot) => JSON.stringify(slot) === JSON.stringify(editing.existing),
+    );
   const slots = draft?.slots ?? saved;
   const dirty = draft !== null;
   useUnsavedChanges(dirty, () => setDraft(null));
@@ -160,7 +166,7 @@ export function AvailabilityCalendar({
         Date.parse(lesson.startsAt) + lesson.durationMinutes * 60_000 >
           weekStartsAt,
     )
-    .map((lesson) => withAvailabilityCapacity(state, lesson))
+    .map((lesson) => withPublishedAvailability(state, lesson))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   if (!member)
     return (
@@ -343,8 +349,8 @@ export function AvailabilityCalendar({
               <Users className="size-5" aria-hidden />
               <span className="text-sm font-semibold">Disponibilità</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
-                Una fascia con un numero di posti: gli studenti si prenotano da
-                soli.
+                Gli studenti prenotano tutti lo stesso orario, fino a
+                esaurimento dei posti.
               </span>
             </button>
             <button
@@ -371,13 +377,16 @@ export function AvailabilityCalendar({
           close={() => setEditing(null)}
           apply={apply}
           roster={
-            editing.existing &&
-            saved.some(
-              (item) =>
-                JSON.stringify(item) === JSON.stringify(editing.existing),
-            ) ? (
-              <SlotRoster adminId={member.id} slot={editing.existing} />
-            ) : undefined
+            editedSlot
+              ? (venue) => (
+                  <SlotRoster
+                    key={venue}
+                    adminId={member.id}
+                    slot={editedSlot}
+                    venue={venue}
+                  />
+                )
+              : undefined
           }
         />
       )}

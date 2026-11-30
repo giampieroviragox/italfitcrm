@@ -9,7 +9,7 @@ import { isWorkoutEntries } from "./workout-entry-schema.ts";
 import {
   availabilityIsPublished,
   availabilityLessons,
-  withAvailabilityCapacity,
+  withPublishedAvailability,
 } from "./availability-lessons.ts";
 import type { PlanAssignment, Lesson } from "./fitness-model.ts";
 import { validDate, type CrmState, type TierAccess } from "./model.ts";
@@ -175,7 +175,7 @@ export function studentProjection(
     ...state,
     lessons: [
       ...(state.lessons ?? []).map((lesson) =>
-        withAvailabilityCapacity(state, lesson),
+        withPublishedAvailability(state, lesson),
       ),
       ...(services.lessons ? availabilityLessons(state) : []),
     ],

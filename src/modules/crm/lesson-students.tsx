@@ -7,6 +7,7 @@ import { useCrm } from "./store";
 import { control } from "./ui";
 import { StudentCreateDialog } from "./student-editor";
 import type { CrmStudent } from "./model";
+import type { LessonVenue } from "./lesson-wallet";
 
 const fullName = (s: Pick<CrmStudent, "firstName" | "lastName">) =>
   `${s.firstName} ${s.lastName}`.trim();
@@ -15,9 +16,11 @@ const fullName = (s: Pick<CrmStudent, "firstName" | "lastName">) =>
 export function NewStudentButton({
   onCreated,
   className,
+  venue,
 }: {
   onCreated: (id: string) => void;
   className?: string;
+  venue?: LessonVenue;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -38,6 +41,7 @@ export function NewStudentButton({
           <StudentCreateDialog
             close={() => setOpen(false)}
             saved={(id) => onCreated(id)}
+            venue={venue}
           />
         </div>
       )}

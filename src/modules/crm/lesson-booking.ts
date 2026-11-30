@@ -1,7 +1,27 @@
 import type { CrmState } from "./model.ts";
 import type { Lesson } from "./fitness-model.ts";
-import { availabilityLessons } from "./availability-lessons.ts";
+import {
+  availabilityLessons,
+  publishedAvailability,
+} from "./availability-lessons.ts";
 import { bookingRestriction } from "./tier-access.ts";
+import type { LessonVenue } from "./lesson-wallet.ts";
+import {
+  studentMatchesTrainingVenue,
+  trainingVenues,
+} from "./training-venues.ts";
+
+export function staffBookingVenueRestriction(
+  state: CrmState,
+  lesson: Lesson,
+  studentId: string,
+) {
+  const venue = publishedAvailability(state, lesson)?.venue;
+  const student = state.students.find((item) => item.id === studentId);
+  return venue && student && !studentMatchesTrainingVenue(student, venue)
+    ? `Lo studente deve avere ${trainingVenues[venue]} come sede principale.`
+    : "";
+}
 
 /**
  * A team member enrols or removes a student. A bookable period that nobody
@@ -30,6 +50,10 @@ export function staffBooking(
     (booking) =>
       booking.lessonId === lessonId && booking.studentId === studentId,
   );
+  if (!cancelled && (!old || old.cancelled)) {
+    const restriction = staffBookingVenueRestriction(state, lesson, studentId);
+    if (restriction) throw new Error(restriction);
+  }
   const booking = {
     id: old?.id ?? crypto.randomUUID(),
     lessonId,
@@ -53,6 +77,7 @@ export function bookableStudents(
   state: CrmState,
   lesson: Lesson,
   alreadyEnrolled: readonly string[] = [],
+  venue: LessonVenue | undefined = publishedAvailability(state, lesson)?.venue,
 ) {
   const known = state.lessons?.some((item) => item.id === lesson.id);
   const withLesson = known
@@ -62,6 +87,7 @@ export function bookableStudents(
     (student) =>
       !student.archived &&
       !alreadyEnrolled.includes(student.id) &&
+      (!venue || studentMatchesTrainingVenue(student, venue)) &&
       !bookingRestriction(withLesson, student.id, lesson.id),
   );
 }

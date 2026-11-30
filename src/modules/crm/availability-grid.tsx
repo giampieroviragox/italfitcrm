@@ -11,6 +11,7 @@ import {
 import type { Lesson, LessonBooking } from "./fitness-model";
 import Link from "next/link";
 import { placeCalendarItems } from "./calendar-layout";
+import { trainingVenues } from "./training-venues";
 
 export const calendarDayLabel = (
   day: string,
@@ -288,7 +289,10 @@ export function AvailabilityGrid({
                   const { slot } = item;
                   const count = availabilityCapacity(slot);
                   const places = `${count} ${count === 1 ? "posto" : "posti"}`;
-                  const label = `${time}, ${places}`;
+                  const detail = slot.venue
+                    ? `${trainingVenues[slot.venue]} · ${places}`
+                    : places;
+                  const label = `${time}, ${detail}`;
                   return (
                     <button
                       type="button"
@@ -302,7 +306,7 @@ export function AvailabilityGrid({
                     >
                       <span className={styles.eventTitle}>{time}</span>
                       {to - from >= 45 && (
-                        <span className={styles.eventDetail}>{places}</span>
+                        <span className={styles.eventDetail}>{detail}</span>
                       )}
                     </button>
                   );
