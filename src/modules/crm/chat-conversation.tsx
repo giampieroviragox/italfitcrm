@@ -1,7 +1,15 @@
 "use client";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowUp, Check, CheckCheck, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowUp,
+  Check,
+  CheckCheck,
+  ImagePlus,
+  Loader2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -12,6 +20,8 @@ import {
   type ChatMessage,
 } from "./chat";
 import type { ChatThread } from "./use-chat-thread";
+import { prepareChatPhoto, type ChatPhotoDraft } from "./chat-photo";
+import { photoAccept } from "@/lib/image-format";
 
 const zone = "Europe/Rome";
 const dayKey = (iso: string) =>
@@ -57,6 +67,86 @@ function MessageText({ body }: { body: string }) {
         ),
       )}
     </>
+  );
+}
+
+/** A bubble with a photo is as wide as the photo: the caption wraps under it. */
+const photoBubble = "w-[calc(min(16rem,62vw)+0.5rem)] p-1";
+
+/** A photo inside a bubble, at its own proportions; opens full screen. */
+function BubblePhoto({
+  src,
+  width,
+  height,
+  onOpen,
+}: {
+  src: string;
+  width: number;
+  height: number;
+  onOpen?: () => void;
+}) {
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt="Foto"
+      width={width}
+      height={height}
+      loading="lazy"
+      // A tap opens the photo; it never starts dragging the image.
+      draggable={false}
+      style={{ aspectRatio: `${width} / ${height}` }}
+      className="block h-auto max-h-80 w-[min(16rem,62vw)] rounded-xl bg-black/5 object-cover"
+    />
+  );
+  return onOpen ? (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Apri la foto"
+      className="block rounded-xl focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:outline-none"
+    >
+      {image}
+    </button>
+  ) : (
+    image
+  );
+}
+
+/** Full-screen photo; Esc, the button or a tap outside closes it. */
+function PhotoViewer({ src, onClose }: { src: string; onClose: () => void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    close.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Foto"
+      onClick={onClose}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 pt-[calc(1rem+env(safe-area-inset-top))]"
+    >
+      <button
+        ref={close}
+        type="button"
+        onClick={onClose}
+        aria-label="Chiudi la foto"
+        className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 flex size-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+      >
+        <X className="size-6" aria-hidden />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt="Foto"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-full max-w-full rounded-lg object-contain"
+      />
+    </div>
   );
 }
 
@@ -121,6 +211,7 @@ export function ChatConversation({
   const lastSeq = thread.messages.at(-1)?.seq ?? 0;
   const [announce, setAnnounce] = useState("");
   const announced = useRef(0);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   // Stay at the bottom while reading the latest; keep the position when
   // older messages are added on top.
@@ -221,6 +312,8 @@ export function ChatConversation({
                 author={
                   thread.authors[chatAuthorKey(m.authorKind, m.authorRecord)]
                 }
+                photoSrc={m.photo ? thread.photoUrl(m.id) : undefined}
+                onOpenPhoto={setViewing}
                 receipt={
                   m === lastMine
                     ? readBy >= m.seq
@@ -236,13 +329,25 @@ export function ChatConversation({
               <li key={o.clientId} className="flex flex-col items-end pt-1">
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-[15px] leading-snug break-words whitespace-pre-wrap sm:max-w-[70%]",
+                    "max-w-[85%] rounded-2xl rounded-br-md text-[15px] leading-snug break-words whitespace-pre-wrap sm:max-w-[70%]",
+                    o.photo ? photoBubble : "px-3.5 py-2",
                     o.status === "failed"
                       ? "border border-destructive/40 bg-destructive/10"
                       : "bg-primary/70 text-primary-foreground",
                   )}
                 >
-                  <MessageText body={o.body} />
+                  {o.photo && (
+                    <BubblePhoto
+                      src={o.photo.url}
+                      width={o.photo.width}
+                      height={o.photo.height}
+                    />
+                  )}
+                  {o.body && (
+                    <div className={cn(o.photo && "px-2.5 pt-1 pb-1")}>
+                      <MessageText body={o.body} />
+                    </div>
+                  )}
                 </div>
                 {o.status === "sending" ? (
                   <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -297,11 +402,14 @@ export function ChatConversation({
       )}
       <Composer
         disabled={thread.loading}
-        onSend={(text) => {
+        onSend={(text, photo) => {
           stick.current = true;
-          void thread.send(text);
+          void thread.send(text, photo);
         }}
       />
+      {viewing && (
+        <PhotoViewer src={viewing} onClose={() => setViewing(null)} />
+      )}
     </section>
   );
 }
@@ -310,11 +418,15 @@ function MessageRow({
   message: m,
   previous,
   author,
+  photoSrc,
+  onOpenPhoto,
   receipt,
 }: {
   message: ChatMessage;
   previous?: ChatMessage;
   author?: ChatAuthor;
+  photoSrc?: string;
+  onOpenPhoto: (src: string) => void;
   receipt?: string;
 }) {
   const newDay =
@@ -360,22 +472,38 @@ function MessageRow({
           )}
           <div
             className={cn(
-              "rounded-2xl px-3.5 py-2 text-[15px] leading-snug break-words whitespace-pre-wrap",
+              "rounded-2xl text-[15px] leading-snug break-words whitespace-pre-wrap",
+              photoSrc ? photoBubble : "px-3.5 py-2",
               m.mine
                 ? "rounded-br-md bg-primary text-primary-foreground"
                 : "rounded-bl-md bg-muted text-foreground",
             )}
           >
-            <MessageText body={m.body} />
-            <time
-              dateTime={m.createdAt}
+            {photoSrc && m.photo && (
+              <BubblePhoto
+                src={photoSrc}
+                width={m.photo.width}
+                height={m.photo.height}
+                onOpen={() => onOpenPhoto(photoSrc)}
+              />
+            )}
+            <div
               className={cn(
-                "ml-2 inline-block translate-y-0.5 text-[11px] tabular-nums",
-                m.mine ? "opacity-70" : "text-muted-foreground",
+                photoSrc && "px-2.5 pt-1 pb-0.5",
+                photoSrc && !m.body && "text-right",
               )}
             >
-              {time(m.createdAt)}
-            </time>
+              <MessageText body={m.body} />
+              <time
+                dateTime={m.createdAt}
+                className={cn(
+                  "ml-2 inline-block translate-y-0.5 text-[11px] tabular-nums",
+                  m.mine ? "opacity-70" : "text-muted-foreground",
+                )}
+              >
+                {time(m.createdAt)}
+              </time>
+            </div>
           </div>
           {receipt && (
             <span className="mt-1 flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
@@ -401,22 +529,52 @@ function Composer({
   onSend,
 }: {
   disabled: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, photo?: ChatPhotoDraft) => void;
 }) {
   const [text, setText] = useState("");
+  const [photo, setPhoto] = useState<ChatPhotoDraft | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const trimmed = text.trim();
   const tooLong = trimmed.length > chatMaxLength;
+  const canSend = (Boolean(trimmed) || Boolean(photo)) && !tooLong && !disabled;
   useLayoutEffect(() => {
     const el = area.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [text]);
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoError("");
+    setPreparing(true);
+    try {
+      const draft = await prepareChatPhoto(file);
+      setPhoto((previous) => {
+        if (previous) URL.revokeObjectURL(previous.url);
+        return draft;
+      });
+      area.current?.focus();
+    } catch (e) {
+      setPhotoError((e as Error).message);
+    } finally {
+      setPreparing(false);
+      // The same file can be chosen again after removing it.
+      if (picker.current) picker.current.value = "";
+    }
+  };
+  const removePhoto = () => {
+    if (photo) URL.revokeObjectURL(photo.url);
+    setPhoto(null);
+  };
   const submit = () => {
-    if (!trimmed || tooLong || disabled) return;
-    onSend(trimmed);
+    if (!canSend) return;
+    // The thread owns the preview from here and releases it when sent.
+    onSend(trimmed, photo ?? undefined);
     setText("");
+    setPhoto(null);
     area.current?.focus();
   };
   const form = (
@@ -428,8 +586,32 @@ function Composer({
         submit();
       }}
     >
+      <input
+        ref={picker}
+        type="file"
+        accept={photoAccept}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => void choose(e.target.files?.[0])}
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Invia una foto"
+        disabled={disabled || preparing}
+        onClick={() => picker.current?.click()}
+        className="size-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+      >
+        {preparing ? (
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+        ) : (
+          <ImagePlus className="size-[22px]" aria-hidden />
+        )}
+      </Button>
       <label className="sr-only" htmlFor="chat-message">
-        Messaggio
+        {photo ? "Didascalia" : "Messaggio"}
       </label>
       <textarea
         ref={area}
@@ -437,8 +619,19 @@ function Composer({
         rows={1}
         value={text}
         maxLength={chatMaxLength + 200}
-        placeholder="Scrivi un messaggio"
+        placeholder={photo ? "Aggiungi una didascalia" : "Scrivi un messaggio"}
         onChange={(e) => setText(e.target.value)}
+        onPaste={(e) => {
+          // A screenshot pasted from the clipboard becomes the photo.
+          const file = [...e.clipboardData.files].find(
+            (f) =>
+              f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name),
+          );
+          if (file) {
+            e.preventDefault();
+            void choose(file);
+          }
+        }}
         onKeyDown={(e) => {
           // On touch keyboards Invio is a new line; the button sends.
           if (
@@ -458,7 +651,7 @@ function Composer({
         type="submit"
         size="icon"
         aria-label="Invia"
-        disabled={!trimmed || tooLong || disabled}
+        disabled={!canSend}
         className="size-11 shrink-0 rounded-full"
       >
         <ArrowUp className="size-5" />
@@ -467,6 +660,34 @@ function Composer({
   );
   return (
     <div className="border-t bg-card">
+      {photo && (
+        <div className="flex items-center gap-3 px-3 pt-3 sm:px-4">
+          <span className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo.url}
+              alt="Foto da inviare"
+              className="size-20 rounded-xl object-cover"
+            />
+            <button
+              type="button"
+              onClick={removePhoto}
+              aria-label="Togli la foto"
+              className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border bg-card text-foreground shadow-sm"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </span>
+          <span className="text-[13px] text-muted-foreground">
+            Foto pronta: aggiungi una didascalia o premi invia.
+          </span>
+        </div>
+      )}
+      {photoError && (
+        <p role="alert" className="px-4 pt-2 text-[12px] text-destructive">
+          {photoError}
+        </p>
+      )}
       {trimmed.length > chatMaxLength - 300 && (
         <p
           id="chat-message-error"

@@ -10,7 +10,7 @@ import { ChatAvatar } from "./chat-conversation";
 import { ChatPanel } from "./chat-panel";
 import { useChatThread } from "./use-chat-thread";
 import { unreadLabel } from "./student-chat";
-import type { ChatAuthor, ChatInboxEntry } from "./chat";
+import { chatPreview, type ChatAuthor, type ChatInboxEntry } from "./chat";
 import { photoSrc } from "./student-photo";
 import type { CrmStudent } from "./model";
 
@@ -204,7 +204,7 @@ function ConversationItem({
 }) {
   const last = entry.last;
   const preview = last
-    ? `${last.mine ? "Tu: " : last.authorKind === "staff" ? "Team: " : ""}${last.body.replace(/\s+/g, " ")}`
+    ? `${last.mine ? "Tu: " : last.authorKind === "staff" ? "Team: " : ""}${chatPreview(last)}`
     : "";
   return (
     <li>

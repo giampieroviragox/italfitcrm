@@ -6,7 +6,10 @@ import {
   chatAuthorKey,
   chatAuthors,
   chatBody,
+  chatPhotoPath,
+  chatPhotoSize,
   chatPollDelay,
+  chatPreview,
   mergeChatMessages,
   chatCursor,
   chatInboxTopic,
@@ -318,4 +321,120 @@ test("chat routes check origin on writes and access on every call", () => {
     /author: \{ userId: user\.id, kind, recordId: access\.record_id \}/,
   );
   assert.doesNotMatch(send, /input\.(author|kind|record|recipients)/);
+});
+
+test("photos: optional caption, own path per author, sane size", () => {
+  assert.deepEqual(chatBody("", { optional: true }), { ok: true, body: "" });
+  assert.deepEqual(chatBody(undefined, { optional: true }), {
+    ok: true,
+    body: "",
+  });
+  assert.deepEqual(chatBody("  Guarda  ", { optional: true }), {
+    ok: true,
+    body: "Guarda",
+  });
+  assert.equal(chatBody("a".repeat(4001), { optional: true }).ok, false);
+  // Without a photo the text is still required.
+  assert.equal(chatBody("").ok, false);
+  const author = crypto.randomUUID();
+  const client = crypto.randomUUID();
+  assert.equal(
+    chatPhotoPath("anna", author, client),
+    `anna/${author}-${client}.jpg`,
+  );
+  assert.deepEqual(chatPhotoSize("1600", "1200"), {
+    width: 1600,
+    height: 1200,
+  });
+  for (const [w, h] of [
+    ["0", "10"],
+    ["10", "5000"],
+    ["1.5", "10"],
+    [null, "10"],
+    ["abc", "10"],
+  ])
+    assert.equal(chatPhotoSize(w, h), null);
+  assert.equal(chatPreview({ body: "", photo: true }), "📷 Foto");
+  assert.equal(
+    chatPreview({ body: "Il mio\nsquat", photo: true }),
+    "📷 Il mio squat",
+  );
+  assert.equal(chatPreview({ body: "Ciao" }), "Ciao");
+});
+
+const photos = readFileSync(
+  new URL(
+    "../supabase/migrations/20261130120000_italfit_chat_photos.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+test("chat photos stay private: no path to the browser, server-only functions", () => {
+  // The photo must sit in its own conversation's folder.
+  assert.match(photos, /split_part\(photo_path, '\/', 1\) = student_id/);
+  assert.match(photos, /btrim\(body\) <> '' or photo_path is not null/);
+  const json = photos.slice(
+    photos.indexOf("function public.crm_chat_message_json"),
+    photos.indexOf("function public.crm_chat_inbox"),
+  );
+  assert.match(json, /'width', m\.photo_width, 'height', m\.photo_height/);
+  assert.doesNotMatch(json, /'path'/);
+  assert.doesNotMatch(photos, /security definer/i);
+  assert.doesNotMatch(photos, /grant [^;]* to (anon|authenticated)/i);
+  assert.match(
+    photos,
+    /'crm_chat_post\(text, uuid, text, text, uuid, text, uuid\[\], jsonb\)'/,
+  );
+  assert.match(
+    photos,
+    /drop function if exists public\.crm_chat_post\(text, uuid, text, text, uuid, text, uuid\[\]\)/,
+  );
+});
+
+test("photo routes check access before reading the file", () => {
+  const send = route("[studentId]/foto/route.ts");
+  const post = send.slice(send.indexOf("export async function POST"));
+  assert.match(post, /checkOrigin\(request\)/);
+  // Nobody outside the conversation gets to upload anything.
+  assert.ok(
+    post.indexOf("requireChatAccess(studentId)") <
+      post.indexOf("request.formData()"),
+  );
+  // Path and author come from the session and the conversation.
+  assert.match(post, /chatPhotoPath\(studentId, user\.id, clientId\)/);
+  assert.match(
+    post,
+    /author: \{ userId: user\.id, kind, recordId: access\.record_id \}/,
+  );
+  const read = route("[studentId]/foto/[messageId]/route.ts");
+  assert.match(read, /requireChatAccess\(studentId\)/);
+  assert.match(read, /chatPhotoOf\(studentId, messageId\)/);
+  assert.match(read, /"Cache-Control": "private/);
+});
+
+test("conversation list previews the latest message that still exists", () => {
+  const inbox = readFileSync(
+    new URL(
+      "../supabase/migrations/20261130140000_italfit_chat_inbox_last.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(inbox, /order by m\.seq desc limit 1\)\)/);
+  assert.doesNotMatch(inbox, /m\.seq = t\.last_seq/);
+  assert.match(
+    inbox,
+    /grant execute on function public\.crm_chat_inbox\(uuid, text\[\]\) to service_role/,
+  );
+  assert.doesNotMatch(inbox, /to (anon|authenticated)/);
+});
+
+test("a stored photo never stays without its message", () => {
+  const send = route("[studentId]/foto/route.ts");
+  const failure = send.slice(send.indexOf("} catch (error) {"));
+  assert.match(
+    failure,
+    /chatMessageSaved\(stored\.studentId, stored\.clientId\)/,
+  );
+  assert.match(failure, /removeChatPhoto\(stored\.path\)/);
 });

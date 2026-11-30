@@ -10,13 +10,20 @@ import {
   type ChatReads,
 } from "./chat";
 import { useChatInbox } from "./chat-provider";
+import type { ChatPhotoDraft } from "./chat-photo";
 
 export interface ChatOutgoing {
   clientId: string;
   body: string;
+  /** A photo being sent, shown from its local copy. */
+  photo?: ChatPhotoDraft;
   status: "sending" | "failed";
   error?: string;
 }
+/** Local previews are released once the server's copy has taken over. */
+const release = (photo?: ChatPhotoDraft, delay = 0) => {
+  if (photo) window.setTimeout(() => URL.revokeObjectURL(photo.url), delay);
+};
 interface PageBody {
   lastSeq: number;
   messages: ChatMessage[];
@@ -171,7 +178,7 @@ export function useChatThread(studentId: string) {
   }, [live, sync]);
 
   const deliver = useCallback(
-    async (clientId: string, body: string) => {
+    async (clientId: string, body: string, photo?: ChatPhotoDraft) => {
       setOutgoing((list) =>
         list.map((o) =>
           o.clientId === clientId
@@ -180,15 +187,27 @@ export function useChatThread(studentId: string) {
         ),
       );
       try {
-        const data = (await requestJson(
-          base,
-          {
+        let init: RequestInit;
+        if (photo) {
+          const form = new FormData();
+          form.set("file", photo.blob, "foto.jpg");
+          form.set("clientId", clientId);
+          form.set("text", body);
+          form.set("width", String(photo.width));
+          form.set("height", String(photo.height));
+          init = { method: "POST", body: form };
+        } else
+          init = {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ clientId, text: body }),
-          },
+          };
+        const data = (await requestJson(
+          photo ? `${base}/foto` : base,
+          init,
           fetch,
-          20_000,
+          // A photo on a slow mobile connection needs more time.
+          photo ? 60_000 : 20_000,
         )) as {
           message?: ChatMessage;
           authors?: Record<string, ChatAuthor>;
@@ -198,6 +217,7 @@ export function useChatThread(studentId: string) {
         setMessages((current) => mergeChatMessages(current, [message]));
         if (data.authors) setAuthors((a) => ({ ...a, ...data.authors }));
         setOutgoing((list) => list.filter((o) => o.clientId !== clientId));
+        release(photo, 10_000);
         // Sending means having read up to here.
         setReads((r) => ({ ...r, mine: Math.max(r.mine, message.seq) }));
         markSeen(studentId, message.seq);
@@ -221,10 +241,13 @@ export function useChatThread(studentId: string) {
     [base, markSeen, studentId, sync],
   );
   const send = useCallback(
-    (body: string) => {
+    (body: string, photo?: ChatPhotoDraft) => {
       const clientId = crypto.randomUUID();
-      setOutgoing((list) => [...list, { clientId, body, status: "sending" }]);
-      return deliver(clientId, body);
+      setOutgoing((list) => [
+        ...list,
+        { clientId, body, photo, status: "sending" },
+      ]);
+      return deliver(clientId, body, photo);
     },
     [deliver],
   );
@@ -232,13 +255,22 @@ export function useChatThread(studentId: string) {
   const retry = useCallback(
     (clientId: string) => {
       const item = outgoing.find((o) => o.clientId === clientId);
-      if (item && item.status === "failed") void deliver(clientId, item.body);
+      if (item && item.status === "failed")
+        void deliver(clientId, item.body, item.photo);
     },
     [outgoing, deliver],
   );
   const discard = useCallback((clientId: string) => {
-    setOutgoing((list) => list.filter((o) => o.clientId !== clientId));
+    setOutgoing((list) => {
+      release(list.find((o) => o.clientId === clientId)?.photo);
+      return list.filter((o) => o.clientId !== clientId);
+    });
   }, []);
+  /** A message's photo, served by the chat API after the access check. */
+  const photoUrl = useCallback(
+    (messageId: string) => `${base}/foto/${encodeURIComponent(messageId)}`,
+    [base],
+  );
 
   const loadOlder = useCallback(async () => {
     const first = messages[0]?.seq;
@@ -303,6 +335,7 @@ export function useChatThread(studentId: string) {
     send,
     retry,
     discard,
+    photoUrl,
     loadOlder,
     markRead,
   };

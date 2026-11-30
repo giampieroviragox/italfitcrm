@@ -36,6 +36,32 @@ Progetto della chat tra uno studente e il team che lo segue, sulla branch
 - Interfaccia: un solo `ChatPanel` per studente e coach (intestazione con
   indietro, foto e nome; schermo intero su telefono, scheda a tutta altezza su
   desktop). Nei risultati della ricerca l’email distingue gli omonimi.
+- **Foto in chat (30 novembre 2026)**: migrazione
+  `20261130120000_italfit_chat_photos` applicata in produzione e registrata.
+  Il browser riduce la foto a un JPEG (lato lungo 1600 px, massimo 2 MB,
+  orientamento applicato, metadati e posizione eliminati). Il server controlla
+  l’accesso prima di leggere il file e lo salva nell’archivio privato
+  `chat-foto` in `<studente>/<autore>-<client_id>.jpg`: un nuovo tentativo
+  sovrascrive lo stesso file. Le foto si leggono solo da
+  `/api/chat/[studentId]/foto/[messageId]`, con gli stessi controlli della chat;
+  il percorso non arriva al browser. Didascalia facoltativa; nelle liste
+  «📷 Foto». Verificato con studente e coach: foto con didascalia, foto
+  verticale senza didascalia (arrivata in ~1,3 s), apertura a schermo intero,
+  chiusura con Esc o tocco fuori. File e messaggi di prova cancellati.
+- **HEIC (30 novembre 2026)**: dove il browser non legge l’HEIC (Chrome e
+  Firefox fuori dai dispositivi Apple) la foto è convertita nel browser con
+  `heic-to` (libheif, licenza LGPL-3.0), caricato solo per quei file. Vale per
+  chat, foto profilo e ricevute (che diventano JPEG, così lo staff le apre).
+  Provato su Chromium con un HEIC dal nome `IMG_0001.HEIC` e tipo vuoto:
+  anteprima pronta in meno di un secondo.
+- **File senza messaggio**: se l’invio fallisce dopo il caricamento, il server
+  verifica se il messaggio è stato salvato e altrimenti cancella il file. Gli
+  studenti non si eliminano dall’app (si archiviano: chat e foto restano come
+  storico).
+- **Anteprima nell’elenco**: `20261130140000_italfit_chat_inbox_last` usa
+  l’ultimo messaggio esistente invece del numero `last_seq`, così una
+  conversazione non resta senza anteprima se l’ultimo messaggio viene tolto.
+  Da applicare in produzione.
 
 ## Decisioni dell’utente (30 novembre 2026)
 
@@ -46,8 +72,8 @@ Progetto della chat tra uno studente e il team che lo segue, sulla branch
 - **Solo badge in app** nella prima versione: non letti e aggiornamento in
   tempo reale mentre l’app è aperta. Niente push né email (le email partono
   solo su scelta esplicita dell’admin).
-- **Solo testo**: fino a 4.000 caratteri, link cliccabili. Foto in una fase
-  successiva.
+- **Solo testo**: fino a 4.000 caratteri, link cliccabili. Le foto sono state
+  aggiunte il 30 novembre 2026 (vedi Stato).
 
 ## Obiettivi
 

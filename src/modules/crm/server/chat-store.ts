@@ -64,6 +64,8 @@ export interface ChatPost {
   clientId: string;
   body: string;
   recipients: string[];
+  /** Already stored in the "chat-foto" bucket by the route. */
+  photo?: { path: string; width: number; height: number };
 }
 export async function postChatMessage(
   post: ChatPost,
@@ -77,6 +79,7 @@ export async function postChatMessage(
       p_client: post.clientId,
       p_body: post.body,
       p_recipients: post.recipients,
+      ...(post.photo ? { p_photo: post.photo } : {}),
     })
     // The browser retries with the same client ID: never a duplicate.
     .retry(false);
