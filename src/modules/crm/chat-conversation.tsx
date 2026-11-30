@@ -221,7 +221,6 @@ export function ChatConversation({
                 author={
                   thread.authors[chatAuthorKey(m.authorKind, m.authorRecord)]
                 }
-                viewer={viewer}
                 receipt={
                   m === lastMine
                     ? readBy >= m.seq
@@ -311,13 +310,11 @@ function MessageRow({
   message: m,
   previous,
   author,
-  viewer,
   receipt,
 }: {
   message: ChatMessage;
   previous?: ChatMessage;
   author?: ChatAuthor;
-  viewer: ChatAuthorKind;
   receipt?: string;
 }) {
   const newDay =
@@ -327,14 +324,10 @@ function MessageRow({
     previous &&
     previous.authorKind === m.authorKind &&
     previous.authorRecord === m.authorRecord;
-  // The team sees who wrote among colleagues; the student sees the coach.
-  const showName = !m.mine && !sameAuthor;
-  const label =
-    m.mine || (viewer === "staff" && m.authorKind === "staff")
-      ? m.mine
-        ? "Tu"
-        : author?.name
-      : author?.name;
+  // One-to-one like a messaging app: the student's own messages need no
+  // name or photo. Team members do, since more than one can write.
+  const team = !m.mine && m.authorKind === "staff";
+  const showName = team && !sameAuthor;
   return (
     <li>
       {newDay && (
@@ -349,7 +342,7 @@ function MessageRow({
           !sameAuthor && "pt-1.5",
         )}
       >
-        {!m.mine && (
+        {team && (
           <span className={cn(sameAuthor && "invisible")}>
             <ChatAvatar author={author} />
           </span>
@@ -362,7 +355,7 @@ function MessageRow({
         >
           {showName && (
             <span className="mb-0.5 px-1 text-[12px] font-semibold text-muted-foreground">
-              {label ?? "Team Italfit"}
+              {author?.name ?? "Team Italfit"}
             </span>
           )}
           <div
@@ -473,7 +466,7 @@ function Composer({
     </form>
   );
   return (
-    <div className="border-t">
+    <div className="border-t bg-card">
       {trimmed.length > chatMaxLength - 300 && (
         <p
           id="chat-message-error"

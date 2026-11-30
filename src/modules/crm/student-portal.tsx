@@ -264,8 +264,8 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       <header
         className={cn(
           "mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6",
-          // The full-screen chat has its own header on phones.
-          view === "chat" && "hidden sm:flex",
+          // The chat has its own header with the coach.
+          view === "chat" && "hidden",
         )}
       >
         <div className="min-w-0">

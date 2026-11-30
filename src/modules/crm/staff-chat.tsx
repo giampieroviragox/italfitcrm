@@ -1,15 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, MessageCircle, Search } from "lucide-react";
+import { MessageCircle, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { normalize } from "./model";
 import { useCrm, useRemoteMode } from "./store";
 import { useChatInbox } from "./chat-provider";
-import { ChatConversation } from "./chat-conversation";
+import { ChatAvatar } from "./chat-conversation";
+import { ChatPanel } from "./chat-panel";
 import { useChatThread } from "./use-chat-thread";
 import { unreadLabel } from "./student-chat";
-import { StudentIdentity } from "@/modules/students/components/student-identity";
 import type { ChatInboxEntry } from "./chat";
 
 export const chatPath = (studentId: string) =>
@@ -33,11 +33,14 @@ function when(iso: string | null) {
         month: "short",
       }).format(date);
 }
+const fullName = (s?: { firstName: string; lastName: string }) =>
+  s ? `${s.firstName} ${s.lastName}`.trim() : "Studente";
 
 /**
  * Conversations of the students the member sees in the CRM. The list comes
  * from the server (already limited to them); the names from the CRM state,
- * which is filtered for the member too.
+ * which is filtered for the member too. Same conversation panel as the
+ * student's: full screen on phones, list and chat side by side on desktop.
  */
 export function StaffChatWorkspace({ studentId }: { studentId?: string }) {
   const remote = useRemoteMode();
@@ -49,7 +52,8 @@ export function StaffChatWorkspace({ studentId }: { studentId?: string }) {
       </p>
     );
   return (
-    <div className="grid h-[calc(100dvh-8.5rem)] min-h-[28rem] gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+    // Under the 64px header, within the page's top and bottom padding.
+    <div className="grid h-[calc(100dvh-9rem)] min-h-[28rem] gap-4 lg:grid-cols-[minmax(17rem,24rem)_minmax(0,1fr)]">
       <ConversationList
         selected={studentId}
         className={cn(studentId && "hidden lg:flex")}
@@ -57,7 +61,8 @@ export function StaffChatWorkspace({ studentId }: { studentId?: string }) {
       {studentId ? (
         <StaffThread key={studentId} studentId={studentId} />
       ) : (
-        <div className="hidden items-center justify-center rounded-2xl border border-dashed text-sm text-muted-foreground lg:flex">
+        <div className="hidden flex-col items-center justify-center gap-3 rounded-2xl border border-dashed text-sm text-muted-foreground lg:flex">
+          <MessageCircle className="size-8 opacity-50" aria-hidden />
           Scegli una conversazione o cerca uno studente.
         </div>
       )}
@@ -117,7 +122,7 @@ function ConversationList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cerca uno studente"
-            className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-[var(--border-focus)]"
+            className="h-10 w-full rounded-full border border-input bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-[var(--border-focus)]"
           />
         </label>
       </div>
@@ -151,11 +156,17 @@ function ConversationList({
                   href={chatPath(s.id)}
                   aria-current={s.id === selected ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted",
+                    "flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-muted",
                     s.id === selected && "bg-muted",
                   )}
                 >
-                  <StudentIdentity student={s} />
+                  <ChatAvatar
+                    author={{ name: fullName(s) }}
+                    className="size-11 text-[13px]"
+                  />
+                  <span className="truncate text-sm font-semibold">
+                    {fullName(s)}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -165,8 +176,6 @@ function ConversationList({
     </section>
   );
 }
-const fullName = (s?: { firstName: string; lastName: string }) =>
-  s ? `${s.firstName} ${s.lastName}` : "Studente";
 
 function ConversationItem({
   entry,
@@ -187,21 +196,29 @@ function ConversationItem({
         href={chatPath(entry.studentId)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-muted",
+          "flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-muted",
           active && "bg-muted",
         )}
       >
+        <ChatAvatar author={{ name }} className="size-11 text-[13px]" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span
               className={cn(
-                "truncate text-sm",
+                "truncate text-[15px]",
                 entry.unread ? "font-bold" : "font-semibold",
               )}
             >
               {name}
             </span>
-            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+            <span
+              className={cn(
+                "shrink-0 text-[11px] tabular-nums",
+                entry.unread
+                  ? "font-semibold text-[var(--workspace-accent)]"
+                  : "text-muted-foreground",
+              )}
+            >
               {when(entry.lastMessageAt)}
             </span>
           </span>
@@ -231,36 +248,23 @@ function StaffThread({ studentId }: { studentId: string }) {
   const state = useCrm();
   const student = state.students.find((s) => s.id === studentId);
   const thread = useChatThread(studentId);
+  const name = fullName(student);
   return (
-    <div className="flex min-h-0 flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/chat"
-          aria-label="Tutte le conversazioni"
-          className="flex size-9 items-center justify-center rounded-full border bg-card lg:hidden"
-        >
-          <ArrowLeft className="size-4" />
-        </Link>
-        {student ? (
-          <Link
-            href={`/admin/studenti/${encodeURIComponent(student.id)}`}
-            className="min-w-0 rounded-xl hover:opacity-80"
-          >
-            <StudentIdentity student={student} />
-          </Link>
-        ) : (
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <MessageCircle className="size-4" /> Conversazione
-          </span>
-        )}
-      </div>
-      <ChatConversation
-        thread={thread}
-        viewer="staff"
-        counterpart={student?.firstName}
-        emptyText={`Nessun messaggio. Scrivi a ${student?.firstName ?? "questo studente"}: vedrà il messaggio nella sua area.`}
-        className="flex-1"
-      />
-    </div>
+    <ChatPanel
+      thread={thread}
+      viewer="staff"
+      person={{ name }}
+      subtitle="Studente · Apri la scheda"
+      personHref={
+        student
+          ? `/admin/studenti/${encodeURIComponent(student.id)}`
+          : undefined
+      }
+      backHref="/admin/chat"
+      // The list sits beside the conversation from `lg` up.
+      backClassName="lg:hidden"
+      counterpart={student?.firstName}
+      emptyText={`Nessun messaggio. Scrivi a ${student?.firstName ?? "questo studente"}: vedrà il messaggio nella sua area.`}
+    />
   );
 }
