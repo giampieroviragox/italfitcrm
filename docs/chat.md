@@ -27,8 +27,15 @@ Progetto della chat tra uno studente e il team che lo segue, sulla branch
   Con il WebSocket chiuso a forza l’avviso compare e la conversazione legge
   ogni 4 s: un messaggio è comparso dopo 2,6 s (caso peggiore ~4,3 s); tolto il
   blocco il canale torna in ~0,2 s.
-- Da verificare: la vista del team nel browser con un account admin (non
-  provata: serve un accesso admin nel browser).
+- Vista del team verificata il 30 novembre 2026 con l’account proprietario e
+  lo studente in due schede: coach → studente ~0,5 s e studente → coach
+  ~0,5 s dall’invio (salvataggio compreso), «Letto da Giampiero» e «Letto»,
+  badge nella barra laterale e nell’elenco azzerati all’apertura, elenco e
+  chat affiancati su desktop, schermo intero su telefono, pulsante «Chat»
+  nella scheda studente. Messaggi `[TEST chat]` cancellati alla fine.
+- Interfaccia: un solo `ChatPanel` per studente e coach (intestazione con
+  indietro, foto e nome; schermo intero su telefono, scheda a tutta altezza su
+  desktop). Nei risultati della ricerca l’email distingue gli omonimi.
 
 ## Decisioni dell’utente (30 novembre 2026)
 

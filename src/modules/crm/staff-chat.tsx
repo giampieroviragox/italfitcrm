@@ -162,10 +162,19 @@ function ConversationList({
                 >
                   <ChatAvatar
                     author={{ name: fullName(s) }}
-                    className="size-11 text-[13px]"
+                    className={cn(
+                      "size-11 text-[13px]",
+                      s.id === selected && "bg-background",
+                    )}
                   />
-                  <span className="truncate text-sm font-semibold">
-                    {fullName(s)}
+                  {/* The email tells apart students with the same name. */}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">
+                      {fullName(s)}
+                    </span>
+                    <span className="block truncate text-[12px] text-muted-foreground">
+                      {s.email}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -200,7 +209,10 @@ function ConversationItem({
           active && "bg-muted",
         )}
       >
-        <ChatAvatar author={{ name }} className="size-11 text-[13px]" />
+        <ChatAvatar
+          author={{ name }}
+          className={cn("size-11 text-[13px]", active && "bg-background")}
+        />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span
