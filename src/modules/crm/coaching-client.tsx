@@ -79,7 +79,7 @@ export function CoachingClient({ id }: { id: string }) {
       </>
     );
   const canPlans = can("plans");
-  const plansEnabled = studentAccess(state, student).plans;
+  const plansEnabled = Boolean(studentAccess(state, student).coaching);
   const mine = (state.assignments ?? []).filter(
     (a) => a.studentId === id && !a.guidedCategory,
   );

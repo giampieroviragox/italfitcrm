@@ -289,7 +289,7 @@ test("applyDraftPlan links a new draft to a client or a guided program", () => {
         { ...draftInput, destinatario: { studenteId: "b" } },
         ids(),
       ),
-    /non include i piani/,
+    /non include il Coaching online/,
   );
   // Replacing a draft keeps its owner and refuses another one.
   const owned = guided.state;

@@ -404,3 +404,78 @@ test("large histories and unchanged comments are omitted from mutation requests 
   assert.deepEqual(events(saved)[0], events(before)[0]);
   assert.equal(events(saved).length, 2);
 });
+
+test("a student photo is checked, gets a versioned URL and only the student changes it", async () => {
+  const { isStudentPhoto, photoSrc, photoPath } =
+    await import("../src/modules/crm/student-photo.ts");
+  const photo = {
+    path: photoPath("a", "f2b1c0de-1111-4222-8333-944455556666"),
+    updatedAt: "2026-11-30T10:00:00.000Z",
+  };
+  assert.ok(isStudentPhoto(photo, "a"));
+  assert.ok(!isStudentPhoto(photo, "b"), "another student's folder");
+  assert.ok(!isStudentPhoto({ ...photo, path: "a/../b/x.jpg" }, "a"));
+  assert.ok(!isStudentPhoto({ ...photo, path: "a/x.png" }, "a"));
+  assert.ok(!isStudentPhoto({ ...photo, extra: 1 }, "a"));
+  assert.equal(
+    photoSrc({ id: "a", photo }),
+    "/api/foto/a?v=f2b1c0de-1111-4222-8333-944455556666",
+  );
+  assert.equal(photoSrc({ id: "a" }), undefined);
+
+  const before = state();
+  before.students[0].photo = photo;
+  assert.ok(isCrmState(before));
+  const bad = structuredClone(before);
+  bad.students[1].photo = photo;
+  assert.ok(!isCrmState(bad), "a photo outside the student's folder");
+  // Staff edits keep the photo: they can neither replace nor remove it.
+  const edited = structuredClone(before);
+  edited.students[0].firstName = "Nuovo";
+  delete edited.students[0].photo;
+  edited.students[1].photo = { ...photo, path: "b/other.jpg" };
+  const saved = validateStaffUpdate(before, edited, access);
+  assert.deepEqual(saved.students[0].photo, photo);
+  assert.equal(saved.students[1].photo, undefined);
+});
+
+test("a student sets their own birth date, only within valid dates and when the field exists", async () => {
+  const { setOwnBirthDate } =
+    await import("../src/modules/crm/student-birth-date.ts");
+  const { studentProjection } =
+    await import("../src/modules/crm/student-portal-model.ts");
+  const before = state();
+  before.properties = [
+    ...before.properties,
+    {
+      id: "data-di-nascita",
+      name: "Data di nascita",
+      type: "date",
+      description: "",
+      group: "Anagrafica",
+      required: false,
+      archived: false,
+      options: [],
+    },
+  ];
+  const saved = setOwnBirthDate(before, "a", "1990-05-17", "2026-11-30");
+  assert.equal(saved.students[0].properties["data-di-nascita"], "1990-05-17");
+  assert.deepEqual(saved.students[1], before.students[1], "others untouched");
+  assert.equal(studentProjection(saved, "a").student.birthDate, "1990-05-17");
+  const cleared = setOwnBirthDate(saved, "a", "", "2026-11-30");
+  assert.equal(cleared.students[0].properties["data-di-nascita"], undefined);
+  assert.equal(studentProjection(cleared, "a").student.birthDate, "");
+  for (const bad of ["2027-01-01", "1900-01-01", "1990-02-30", "17/05/1990"])
+    assert.throws(
+      () => setOwnBirthDate(before, "a", bad, "2026-11-30"),
+      /valida/,
+    );
+  // It goes through the same checks as any student update.
+  assert.doesNotThrow(() => prepareTransition(before, saved, actor));
+  const without = state();
+  assert.throws(
+    () => setOwnBirthDate(without, "a", "1990-05-17", "2026-11-30"),
+    /non è attiva/,
+  );
+  assert.equal(studentProjection(without, "a").student.birthDate, undefined);
+});

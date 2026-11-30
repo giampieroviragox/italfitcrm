@@ -93,7 +93,7 @@ export function mcpStudents(
       id: student.id,
       nome: `${student.firstName} ${student.lastName}`.trim(),
       tier: studentTierLabel(student, state.tiers),
-      pianiAbilitati: studentAccess(state, student).plans,
+      pianiAbilitati: Boolean(studentAccess(state, student).coaching),
       cicli: byStart(
         (state.assignments ?? []).filter(
           (assignment) => assignment.studentId === student.id,
@@ -427,8 +427,8 @@ function draftOwner(
     );
     if (!student)
       throw new Error("Studente non trovato. Usa cerca_studenti per l’ID.");
-    if (!studentAccess(state, student).plans)
-      throw new Error("Il tier dello studente non include i piani.");
+    if (!studentAccess(state, student).coaching)
+      throw new Error("Il tier dello studente non include il Coaching online.");
     owner = { studentId: student.id };
   } else if (isGuidedCategory(recipient.programmaGuidato)) {
     const block = recipient.blocco ?? existing?.blockNumber;

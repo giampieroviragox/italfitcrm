@@ -11,14 +11,14 @@ Giampiero riascolta gli audio e segna i punti da tenere: per gli audio già rias
 **Audio 1 · 12:09** (confermato il 26 novembre 2026, rivisto il 29 novembre 2026)
 
 - **Da fare** · Chat tra coach e cliente (punto 51).
-- **Da fare** · Promemoria al coach quando uno studente ha una gara (punto 11).
+- **Fatto il 30/11** · Promemoria in home: i prossimi 10 giorni con data e studente (programmi da preparare, gare, abbonamenti in scadenza, compleanni) (punto 11).
 - **Da fare** · Foto di ogni studente (punti 16 e 17).
-- **Da fare** · Tier: _Coaching online_, _Programma guidato_, _Allenamento in sede Milano_, _Allenamento in sede Monza_ (punto 6). Nell'audio, al minuto 04:36, Giorgio dice «non allenamento, sarà in sede Milano»: Giampiero ha scelto i nomi con «Allenamento».
+- **Fatto il 30/11** · Tier: _Coaching online_, _Programma guidato_, _Allenamento in sede_. Milano e Monza sono le sedi delle lezioni, non tier (deciso da Giampiero il 30/11) (punto 6).
 - **Fatto il 29/11** · Tier di uno studente sempre nello stesso ordine (punto 7).
 
 **Audio 2 · 12:12** (confermato il 26 novembre 2026, rivisto il 29 novembre 2026)
 
-- **Da fare** · In Coaching online si apre di default sui programmi da fare; poi le altre viste: Attivi, Tutti, In scadenza, Da iniziare, Scaduti (punto 20).
+- **Fatto il 30/11** · Coaching online si apre di default su «Da fare» (programmi da preparare); poi Attivi, Tutti, In scadenza, Da iniziare, Scaduti (punto 20).
 - **Da fare** · I coach sono **Giorgio Galbiati** e **Marta Cardinali**, al posto di «Team Italfit Online». Le loro email non sono ancora note: gli account si creano quando arrivano (punto 4).
 
 Non ripresi il 29 novembre 2026, restano qui per memoria: pacchetti veri dal drive (19, legato all'import «Stato clienti online»), riepilogo dei programmi da fare anche in Home o Calendario (24), stato di ogni cliente (22, già fatto), pacchetto attivo per persona (23, già ok), permessi di Marta (5).

@@ -37,8 +37,20 @@ import {
   bookingRestriction,
   isTierAccess,
 } from "./tier-access.ts";
+import { isStudentPhoto } from "./student-photo.ts";
+import { birthDatePropertyId, hasBirthDate } from "./student-age.ts";
 export interface StudentPortalData {
-  student: { id: string; firstName: string; lastName: string; status: string };
+  student: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    status: string;
+    /** Own email, shown read-only on the profile. */
+    email?: string;
+    /** Own birth date ("" when not set); absent when the CRM has no such field. */
+    birthDate?: string;
+    photo?: import("../../types/domain.ts").StudentPhoto;
+  };
   services: TierAccess;
   coach?: StudentCoach;
   /** Coach of each monthly plan, by assignment ID. */
@@ -91,6 +103,11 @@ export function parseStudentPortalData(value: unknown): StudentPortalData {
       (key) =>
         typeof (value.student as Record<string, unknown>)[key] === "string",
     ) ||
+    ((value.student as Record<string, unknown>).photo !== undefined &&
+      !isStudentPhoto(
+        (value.student as Record<string, unknown>).photo,
+        (value.student as Record<string, unknown>).id,
+      )) ||
     !("assignments" in value) ||
     !Array.isArray(value.assignments) ||
     !("services" in value) ||
@@ -207,6 +224,13 @@ export function studentProjection(
       firstName: student.firstName,
       lastName: student.lastName,
       status: student.status,
+      email: student.email,
+      ...(hasBirthDate(state.properties)
+        ? {
+            birthDate: String(student.properties?.[birthDatePropertyId] ?? ""),
+          }
+        : {}),
+      ...(student.photo ? { photo: student.photo } : {}),
     },
     assignments,
     planCoaches,

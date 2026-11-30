@@ -198,7 +198,8 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
   const nextBlock = Math.max(0, ...blocks.map((b) => b.blockNumber ?? 0)) + 1;
   const subscribers = guidedSubscribers(state, category, today);
   const ready = subscribers.filter(
-    (s): s is Ready => isReady(s) && studentAccess(state, s.student).plans,
+    (s): s is Ready =>
+      isReady(s) && studentAccess(state, s.student).guided === true,
   );
   const waiting = subscribers.filter(isWaiting);
   const runningOn = (plan: WorkoutPlan) =>
@@ -527,7 +528,7 @@ function EnrollDialog({
     .filter(
       (s) =>
         !s.archived &&
-        studentAccess(state, s).plans &&
+        studentAccess(state, s).guided &&
         !s.guidedPrograms?.some((g) => g.category === category),
     )
     .toSorted((a, b) =>

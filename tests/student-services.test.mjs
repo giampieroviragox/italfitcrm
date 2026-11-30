@@ -71,6 +71,8 @@ test("assegnare entrambi i tier unisce i servizi, conserva il limite e registra 
   assert.ok(isCrmState(next));
   assert.deepEqual(studentAccess(next, next.students[0]), {
     plans: true,
+    coaching: true,
+    guided: false,
     lessons: true,
     monthlyBookingLimit: 4,
   });

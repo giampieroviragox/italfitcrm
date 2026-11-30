@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {
   CalendarDays,
+  CircleUser,
   Dumbbell,
   Home,
   Layers,
@@ -9,6 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import "./student-area.css";
 import { cn } from "@/lib/utils";
 import type { StudentView } from "./student-home";
@@ -23,6 +25,7 @@ const icons = {
   programma: Layers,
   progressi: TrendingUp,
   prenotazioni: CalendarDays,
+  profilo: CircleUser,
   chat: MessageCircle,
 };
 export const studentPaths = {
@@ -31,6 +34,7 @@ export const studentPaths = {
   programma: "/area-studente/programma-guidato",
   progressi: "/area-studente/progressi",
   prenotazioni: "/area-studente/prenotazioni",
+  profilo: "/area-studente/profilo",
   chat: "/area-studente/chat",
 };
 const paths = studentPaths;
@@ -52,7 +56,7 @@ export function StudentShell({
   // app header and no tab bar, like a messaging app.
   const immersive = view === "chat";
   return (
-    <div className="student-area dark min-h-dvh min-w-0 bg-background">
+    <div className="student-area min-h-dvh min-w-0 bg-background">
       <header
         className={cn(
           "sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md",
@@ -61,7 +65,7 @@ export function StudentShell({
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:h-[72px] sm:px-8">
           <Link href={paths.home} aria-label="Team Italfit, Home">
-            <Brand className="[&>span:first-child]:ring-white/15" />
+            <Brand className="[&>span:first-child]:ring-foreground/15" />
           </Link>
           <nav
             aria-label="Area studente"
@@ -83,7 +87,10 @@ export function StudentShell({
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center">{actions}</div>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="size-11 rounded-full border border-input bg-card [&_svg]:size-[18px]" />
+            {actions}
+          </div>
         </div>
       </header>
       <main className="mx-auto min-w-0 max-w-6xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-9 sm:pb-14">
@@ -128,17 +135,24 @@ export function StudentShell({
 }
 
 export function studentNavItems(
-  services: { plans: boolean; lessons: boolean },
+  services: {
+    plans: boolean;
+    lessons: boolean;
+    coaching?: boolean;
+    guided?: boolean;
+  },
   hasBookings: boolean,
 ): StudentNavItem[] {
   return [
     { view: "home", label: "Home" },
+    ...((services.coaching ?? services.plans)
+      ? [{ view: "piano" as const, label: "Coaching" }]
+      : []),
+    ...((services.guided ?? services.plans)
+      ? [{ view: "programma" as const, label: "Programma" }]
+      : []),
     ...(services.plans
-      ? [
-          { view: "piano" as const, label: "Coaching" },
-          { view: "programma" as const, label: "Programma" },
-          { view: "progressi" as const, label: "Progressi" },
-        ]
+      ? [{ view: "progressi" as const, label: "Progressi" }]
       : []),
     ...(services.lessons || hasBookings
       ? [{ view: "prenotazioni" as const, label: "In sede" }]

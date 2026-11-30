@@ -180,10 +180,47 @@ test("malformed limits are rejected before persistence and legacy tiers remain c
       false,
     );
   }
-  assert.deepEqual(studentAccess(state(), student), valid);
+  // Legacy tiers without a policy keep every service.
+  assert.deepEqual(studentAccess(state(), student), {
+    ...valid,
+    coaching: true,
+    guided: true,
+  });
   assert.deepEqual(studentAccess({ ...state(), tiers: [] }, student), {
     plans: false,
     lessons: false,
     monthlyBookingLimit: null,
+    coaching: false,
+    guided: false,
   });
+  assert.equal(isTierAccess({ ...valid, guided: "yes" }), false);
+});
+
+test("the guided program tier gives guided programs, not Coaching online, and workouts", () => {
+  const guided = state({
+    plans: false,
+    lessons: false,
+    monthlyBookingLimit: null,
+    guided: true,
+  });
+  assert.ok(isCrmState(guided));
+  assert.deepEqual(studentAccess(guided, student), {
+    plans: true,
+    coaching: false,
+    guided: true,
+    lessons: false,
+    monthlyBookingLimit: null,
+  });
+  const coaching = state({
+    plans: true,
+    lessons: false,
+    monthlyBookingLimit: null,
+  });
+  assert.deepEqual(
+    [
+      studentAccess(coaching, student).coaching,
+      studentAccess(coaching, student).guided,
+    ],
+    [true, false],
+  );
 });

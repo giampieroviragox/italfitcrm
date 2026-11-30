@@ -38,7 +38,7 @@ export function StudentChatButton({ active }: { active: boolean }) {
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--workspace-accent)] px-1 text-[11px] font-bold text-black tabular-nums"
+          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground tabular-nums"
         >
           {unreadLabel(unread)}
         </span>

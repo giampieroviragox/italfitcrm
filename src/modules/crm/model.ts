@@ -34,9 +34,17 @@ export interface CrmTier {
   entitlements?: TierAccess;
 }
 export interface TierAccess {
+  /**
+   * Stored in a tier: Coaching online plans. As a student's services: any
+   * training plan (coaching online or guided program), e.g. to log workouts.
+   */
   plans: boolean;
   lessons: boolean;
   monthlyBookingLimit: number | null;
+  /** Guided programs (Hyrox, Old School, Hybrid, Home Edition). */
+  guided?: boolean;
+  /** Student services only: Coaching online plans. */
+  coaching?: boolean;
 }
 export interface AccountAccess {
   enabled?: boolean;

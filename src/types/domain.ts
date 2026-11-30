@@ -28,4 +28,12 @@ export interface Student {
   properties?: Record<string, string | number | boolean | string[]>;
   joinedAt: string;
   coach: string;
+  /** Profile photo uploaded by the student; without it, the initials. */
+  photo?: StudentPhoto;
+}
+
+/** A photo in the private "foto-profilo" bucket, served by /api/foto/[id]. */
+export interface StudentPhoto {
+  path: string;
+  updatedAt: string;
 }

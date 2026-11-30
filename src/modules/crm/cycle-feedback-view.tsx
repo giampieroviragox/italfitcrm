@@ -362,7 +362,7 @@ export function FeedbackWizard({
   return (
     <Sheet open onOpenChange={(open) => !open && leave()}>
       <SheetContent
-        className="student-area dark gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        className="student-area gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
         showCloseButton={false}
         onEscapeKeyDown={(event) => {
           event.preventDefault();

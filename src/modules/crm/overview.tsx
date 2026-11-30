@@ -2,6 +2,8 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BellRing,
+  Cake,
   CalendarDays,
   ChevronRight,
   ClipboardList,
@@ -20,9 +22,9 @@ import { useCan, useCrm, useRecentActivity, useViewer } from "./store";
 import { validPropertyValue } from "./model";
 import { romeLocal, todayRome } from "./fitness-logic";
 import { LocalNotice } from "./ui";
-import { formatDate } from "@/lib/format";
 import { runningAssignments } from "./plan-cycles";
-import { daysUntil, racesSoon } from "./cycle-feedback";
+import { daysUntil } from "./cycle-feedback";
+import { upcomingReminders } from "./reminders";
 import { pendingOnlineReceipts, pendingReceipts } from "./payments-workspace";
 
 const fullDate = new Intl.DateTimeFormat("it-IT", {
@@ -40,6 +42,17 @@ const activityDate = new Intl.DateTimeFormat("it-IT", {
   month: "short",
   timeZone: "Europe/Rome",
 });
+const reminderDays = 10;
+const reminderMonth = new Intl.DateTimeFormat("it-IT", {
+  month: "short",
+  timeZone: "UTC",
+});
+const reminderIcons = {
+  plan: Dumbbell,
+  race: Flag,
+  subscription: Receipt,
+  birthday: Cake,
+};
 const rowClass =
   "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle focus-visible:outline-offset-[-3px] sm:px-5";
 
@@ -58,9 +71,13 @@ export default function OverviewPage() {
   const assigned = new Set(
     runningAssignments(state.assignments ?? [], today).map((a) => a.studentId),
   );
-  const races = racesSoon(state, today, 14);
+  const reminders = upcomingReminders(state, today, {
+    days: reminderDays,
+    plans: can("plans"),
+    coaching: can("coaching") || can("accounting.online"),
+  });
   const unassigned = students.filter(
-    (s) => studentAccess(state, s).plans && !assigned.has(s.id),
+    (s) => studentAccess(state, s).coaching && !assigned.has(s.id),
   );
   const lessons = (state.lessons ?? [])
     .filter(
@@ -233,59 +250,85 @@ export default function OverviewPage() {
           </section>
         </div>
         <div className="grid min-w-0 gap-4 lg:gap-5">
-          {races.length > 0 && (
-            <section
-              className="min-w-0 overflow-hidden rounded-2xl border bg-card"
-              aria-labelledby="races-heading"
-            >
-              <PanelHeading
-                id="races-heading"
-                title="Gare in arrivo"
-                icon={<Flag className="size-4" />}
-              />
-              <p className="border-b bg-subtle px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
-                Prossimi 14 giorni: un messaggio di in bocca al lupo fa sempre
-                piacere.
-              </p>
+          <section
+            className="min-w-0 overflow-hidden rounded-2xl border bg-card"
+            aria-labelledby="reminders-heading"
+          >
+            <PanelHeading
+              id="reminders-heading"
+              title="Promemoria"
+              icon={<BellRing className="size-4" />}
+            />
+            <p className="border-b bg-subtle px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+              Prossimi {reminderDays} giorni: programmi da preparare, gare,
+              abbonamenti in scadenza e compleanni.
+            </p>
+            {reminders.length ? (
               <ul className="divide-y">
-                {races.map(({ student, race }) => {
-                  const days = daysUntil(today, race.date);
+                {reminders.slice(0, 8).map((reminder) => {
+                  const Icon = reminderIcons[reminder.kind];
+                  const days = daysUntil(today, reminder.date);
                   return (
-                    <li key={`${student.id}:${race.id}`}>
+                    <li key={reminder.id}>
                       <Link
-                        href={`/admin/studenti/${encodeURIComponent(student.id)}?tab=training`}
+                        href={reminder.href}
                         className={`${rowClass} justify-between`}
                       >
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold">
-                            {student.firstName} {student.lastName}
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="flex w-11 shrink-0 flex-col items-center rounded-xl border bg-background py-1 leading-none">
+                            <span className="text-[10px] font-semibold text-[var(--workspace-accent)] uppercase">
+                              {reminderMonth.format(
+                                new Date(`${reminder.date}T12:00:00Z`),
+                              )}
+                            </span>
+                            <span className="mt-0.5 text-base font-bold tabular-nums">
+                              {Number(reminder.date.slice(8))}
+                            </span>
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {race.name}
-                            {race.location ? ` · ${race.location}` : ""}
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Icon className="size-3.5 shrink-0" aria-hidden />
+                              <span className="truncate">{reminder.title}</span>
+                            </span>
+                            <span className="block truncate text-sm font-semibold">
+                              {reminder.student.firstName}{" "}
+                              {reminder.student.lastName}
+                            </span>
+                            {reminder.detail && (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {reminder.detail}
+                              </span>
+                            )}
                           </span>
                         </span>
-                        <span className="shrink-0 text-right text-xs">
-                          <span
-                            className={`block font-semibold ${days <= 2 ? "text-[var(--workspace-accent)]" : ""}`}
-                          >
-                            {days === 0
+                        <span
+                          className={`shrink-0 text-right text-xs font-semibold ${days <= 1 ? "text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
+                        >
+                          {days < 0
+                            ? "In ritardo"
+                            : days === 0
                               ? "Oggi"
                               : days === 1
                                 ? "Domani"
                                 : `Tra ${days} giorni`}
-                          </span>
-                          <span className="block text-muted-foreground">
-                            {formatDate(race.date)}
-                          </span>
                         </span>
                       </Link>
                     </li>
                   );
                 })}
+                {reminders.length > 8 && (
+                  <li className="px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+                    E altri {reminders.length - 8} nei prossimi {reminderDays}{" "}
+                    giorni.
+                  </li>
+                )}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="px-5 py-6 text-sm text-muted-foreground">
+                Niente da ricordare nei prossimi {reminderDays} giorni.
+              </p>
+            )}
+          </section>
           <section
             className="min-w-0 overflow-hidden rounded-2xl border bg-card"
             aria-labelledby="followup-heading"

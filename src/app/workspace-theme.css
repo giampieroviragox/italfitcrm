@@ -16,6 +16,27 @@ html:has(.admin-area) {
   --workspace-accent: var(--primary);
 }
 
+/* Student area: light by default, dark with the chosen (or system) theme. */
+.student-area {
+  color-scheme: light;
+  --background: #f5f5f6;
+  --foreground: #1c1c1f;
+  --card: #fff;
+  --muted: #ececef;
+  --muted-foreground: #5d5e65;
+  --border: #e1e1e5;
+  --input: #cfcfd5;
+  --primary: #c5262d;
+  --primary-foreground: #fff;
+  --sidebar: #f1f1f3;
+  --subtle: #f7f7f8;
+  --border-hover: #a2a3aa;
+  --border-focus: var(--primary);
+  --workspace-accent: var(--primary);
+  color: var(--foreground);
+}
+
+html.dark .student-area,
 .student-area.dark,
 html.dark:has(.admin-area) {
   color-scheme: dark;

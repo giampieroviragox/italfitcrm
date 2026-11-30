@@ -31,7 +31,7 @@ export function PlanSelect({
       className={
         student ? "min-h-11 gap-2 rounded-full bg-card px-3 sm:px-4" : control
       }
-      contentClassName={student ? "student-area dark" : undefined}
+      contentClassName={student ? "student-area" : undefined}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >

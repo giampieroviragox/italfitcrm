@@ -1,0 +1,131 @@
+import type { CrmState, CrmStudent } from "./model.ts";
+import { coachingRows, coachingTodo } from "./coaching-todo.ts";
+import { includedPlans } from "./online-coaching.ts";
+import { shiftDay } from "./plan-cycles.ts";
+import { ageOn, birthDatePropertyId } from "./student-age.ts";
+
+export type ReminderKind = "plan" | "race" | "birthday" | "subscription";
+
+/** Something the team should remember, on a day, about a student. */
+export interface Reminder {
+  id: string;
+  kind: ReminderKind;
+  /** YYYY-MM-DD; a plan to prepare can be overdue (before today). */
+  date: string;
+  student: CrmStudent;
+  title: string;
+  detail: string;
+  href: string;
+}
+
+const kindOrder: Record<ReminderKind, number> = {
+  plan: 0,
+  race: 1,
+  subscription: 2,
+  birthday: 3,
+};
+
+/** Next birthday on or after `today` (29 February counts on 28 in other years). */
+function nextBirthday(birthDate: string, today: string) {
+  const [, month, day] = birthDate.split("-");
+  const on = (year: number) => {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    return `${year}-${month}-${month === "02" && day === "29" && !leap ? "28" : day}`;
+  };
+  const year = Number(today.slice(0, 4));
+  return on(year) >= today ? on(year) : on(year + 1);
+}
+
+/**
+ * What is coming up in the next `days` days: plans to prepare (also overdue),
+ * races, expiring Coaching online subscriptions and birthdays. Soonest first.
+ */
+export function upcomingReminders(
+  state: CrmState,
+  today: string,
+  {
+    days = 10,
+    plans = true,
+    coaching = true,
+  }: { days?: number; plans?: boolean; coaching?: boolean } = {},
+): Reminder[] {
+  const until = shiftDay(today, days);
+  const students = state.students.filter((s) => !s.archived);
+  const profile = (s: CrmStudent) =>
+    `/admin/studenti/${encodeURIComponent(s.id)}`;
+  const client = (s: CrmStudent) =>
+    `/admin/coaching-online/${encodeURIComponent(s.id)}`;
+  const reminders: Reminder[] = [];
+  const rows = coachingRows(state, today);
+  if (plans)
+    for (const { student, subscription, due, assigned } of coachingTodo(
+      state,
+      rows,
+      today,
+    ))
+      if (due.dueOn <= until)
+        reminders.push({
+          id: `plan:${student.id}`,
+          kind: "plan",
+          date: due.dueOn,
+          student,
+          title: "Nuovo programma da preparare",
+          detail: `Piano ${assigned.length + 1} di ${includedPlans(subscription)}`,
+          href: client(student),
+        });
+  for (const student of students)
+    for (const race of student.races ?? [])
+      if (race.date >= today && race.date <= until)
+        reminders.push({
+          id: `race:${student.id}:${race.id}`,
+          kind: "race",
+          date: race.date,
+          student,
+          title: "Gara",
+          detail: [race.name, race.location].filter(Boolean).join(" · "),
+          href: `${profile(student)}?tab=training`,
+        });
+  if (coaching)
+    for (const { student, subscription, status } of rows)
+      if (
+        status !== "expired" &&
+        status !== "upcoming" &&
+        subscription.endsOn >= today &&
+        subscription.endsOn <= until
+      )
+        reminders.push({
+          id: `subscription:${student.id}:${subscription.id}`,
+          kind: "subscription",
+          date: subscription.endsOn,
+          student,
+          title: "Abbonamento in scadenza",
+          detail: `Coaching online di ${subscription.durationMonths} mesi`,
+          href: client(student),
+        });
+  for (const student of students) {
+    const birthDate = student.properties?.[birthDatePropertyId];
+    if (typeof birthDate !== "string" || ageOn(birthDate, today) === null)
+      continue;
+    const date = nextBirthday(birthDate, today);
+    if (date > until) continue;
+    const age = ageOn(birthDate, date);
+    reminders.push({
+      id: `birthday:${student.id}`,
+      kind: "birthday",
+      date,
+      student,
+      title: "Compleanno",
+      detail: age === null ? "" : `Compie ${age} anni`,
+      href: profile(student),
+    });
+  }
+  return reminders.toSorted(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      kindOrder[a.kind] - kindOrder[b.kind] ||
+      `${a.student.lastName} ${a.student.firstName}`.localeCompare(
+        `${b.student.lastName} ${b.student.firstName}`,
+        "it",
+      ),
+  );
+}

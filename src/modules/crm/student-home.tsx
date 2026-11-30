@@ -13,7 +13,13 @@ import { euro } from "./money";
 import { ReceiptForm, ReceiptList } from "./receipts-view";
 
 export type StudentView =
-  "home" | "piano" | "programma" | "progressi" | "prenotazioni" | "chat";
+  | "home"
+  | "piano"
+  | "programma"
+  | "progressi"
+  | "prenotazioni"
+  | "profilo"
+  | "chat";
 
 export function StudentHome({
   services,
@@ -29,7 +35,7 @@ export function StudentHome({
   guidedTitle?: string;
 }) {
   const links = [
-    ...(services.plans
+    ...((services.coaching ?? services.plans)
       ? [
           {
             href: "/area-studente/piano",
@@ -37,6 +43,10 @@ export function StudentHome({
             title: planTitle ?? "Nessun piano in corso",
             icon: Dumbbell,
           },
+        ]
+      : []),
+    ...((services.guided ?? services.plans)
+      ? [
           {
             href: "/area-studente/programma-guidato",
             label: "Programma guidato",
