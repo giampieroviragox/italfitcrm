@@ -53,9 +53,9 @@ export async function POST(request: Request, { params }: Context) {
       throw new HttpError(400, "Richiesta non valida.");
     const caption = chatBody(form.get("text") ?? "", { optional: true });
     if (!caption.ok) throw new HttpError(400, caption.error);
-    await checkChatPhoto(file);
+    const format = await checkChatPhoto(file);
     // Author and conversation come from the session, never from the form.
-    const path = chatPhotoPath(studentId, user.id, clientId);
+    const path = chatPhotoPath(studentId, user.id, clientId, format);
     await uploadChatPhoto(path, file);
     stored = { path, studentId, clientId };
     const message = await postChatMessage({

@@ -5,7 +5,8 @@ import { FileText, Paperclip, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { formatDate } from "@/lib/format";
-import { heicToJpeg } from "@/lib/decode-image";
+import { decodeImage, isHeic } from "@/lib/decode-image";
+import { encodeCanvas, imageExtension } from "@/lib/encode-image";
 import { cn } from "@/lib/utils";
 import { todayRome } from "./fitness-logic";
 import {
@@ -45,30 +46,39 @@ const toCents = (value: string) => {
   return value.trim() && Number.isFinite(n) ? Math.round(n * 100) : NaN;
 };
 
-/** Phone photos are resized to JPEG so they fit the upload limit. */
+/**
+ * Receipt photos and screenshots become a light WebP (JPEG where the browser
+ * cannot write WebP), at most 2000 px and at high quality so every figure
+ * stays readable. Kept as they are when that would not be smaller; HEIC is
+ * always converted, since most browsers cannot open it. PDFs are untouched.
+ */
 async function prepareFile(file: File): Promise<File> {
   if (file.type === "application/pdf") return file;
-  // HEIC cannot be opened in most browsers: the team gets a JPEG instead.
-  file = await heicToJpeg(file).catch(() => file);
-  if (file.size <= 1_500_000) return file;
-  if (!file.type.startsWith("image/")) return file;
+  if (file.type && !file.type.startsWith("image/")) return file;
   try {
-    const bitmap = await createImageBitmap(file);
+    const heic = await isHeic(file);
+    const bitmap = await decodeImage(file);
     const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas
-      .getContext("2d")
-      ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    // Transparent screenshots get a white page, not a black one.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await encodeCanvas(canvas, {
+      quality: 0.85,
+      maxBytes: maxReceiptBytes,
+    });
+    if (blob.size >= file.size && !heic) return file;
+    return new File(
+      [blob],
+      `${file.name.replace(/\.\w+$/, "") || "ricevuta"}.${imageExtension(blob.type)}`,
+      { type: blob.type },
     );
-    return blob
-      ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {
-          type: "image/jpeg",
-        })
-      : file;
   } catch {
     return file;
   }

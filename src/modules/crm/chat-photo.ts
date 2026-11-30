@@ -1,6 +1,7 @@
 "use client";
 import { chatPhotoMaxBytes, chatPhotoMaxSide } from "./chat";
 import { decodeImage } from "@/lib/decode-image";
+import { encodeCanvas } from "@/lib/encode-image";
 
 export interface ChatPhotoDraft {
   blob: Blob;
@@ -12,7 +13,7 @@ export interface ChatPhotoDraft {
 
 /**
  * Prepares a photo for the chat in the browser: the phone's orientation
- * applied, the longest side at most 1600 px, a JPEG under 2 MB. Metadata
+ * applied, the longest side at most 1600 px, WebP (or JPEG) under 2 MB. Metadata
  * such as the location of the shot does not survive the redraw.
  */
 export async function prepareChatPhoto(file: File): Promise<ChatPhotoDraft> {
@@ -36,12 +37,11 @@ export async function prepareChatPhoto(file: File): Promise<ChatPhotoDraft> {
   context.fillRect(0, 0, width, height);
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
-  for (const quality of [0.85, 0.72, 0.6, 0.45]) {
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", quality),
-    );
-    if (blob && blob.size <= chatPhotoMaxBytes)
-      return { blob, width, height, url: URL.createObjectURL(blob) };
-  }
-  throw new Error("La foto è troppo grande. Scegline un’altra.");
+  // WebP where the browser can write it, JPEG otherwise; 80% looks the same
+  // as the original on a phone screen.
+  const blob = await encodeCanvas(canvas, {
+    quality: 0.8,
+    maxBytes: chatPhotoMaxBytes,
+  });
+  return { blob, width, height, url: URL.createObjectURL(blob) };
 }

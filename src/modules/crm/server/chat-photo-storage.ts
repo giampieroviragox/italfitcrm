@@ -1,6 +1,12 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { chatPhotoMaxBytes } from "../chat";
+import {
+  chatPhotoContentType,
+  chatPhotoFormat,
+  chatPhotoMaxBytes,
+  chatPhotoTypes,
+  type ChatPhotoFormat,
+} from "../chat";
 import { HttpError } from "./errors";
 
 /**
@@ -9,30 +15,48 @@ import { HttpError } from "./errors";
  */
 const bucket = "chat-foto";
 
-async function ensureBucket() {
-  const storage = createAdminClient().storage;
-  const { error } = await storage.getBucket(bucket);
-  if (!error) return;
-  const created = await storage.createBucket(bucket, {
-    public: false,
-    fileSizeLimit: chatPhotoMaxBytes,
-    allowedMimeTypes: ["image/jpeg"],
-  });
-  if (created.error && !/exist/i.test(created.error.message))
+const settings = {
+  public: false,
+  fileSizeLimit: chatPhotoMaxBytes,
+  allowedMimeTypes: Object.values(chatPhotoTypes),
+};
+let ready: Promise<void> | undefined;
+
+/** Creates the bucket, or brings an older one (JPEG only) up to date. */
+function ensureBucket() {
+  ready ??= (async () => {
+    const storage = createAdminClient().storage;
+    const { data, error } = await storage.getBucket(bucket);
+    if (!error) {
+      const allowed = data.allowed_mime_types ?? [];
+      if (settings.allowedMimeTypes.every((t) => allowed.includes(t))) return;
+      const updated = await storage.updateBucket(bucket, settings);
+      if (updated.error) throw new Error(updated.error.message);
+      return;
+    }
+    const created = await storage.createBucket(bucket, settings);
+    if (created.error && !/exist/i.test(created.error.message))
+      throw new Error(created.error.message);
+  })().catch(() => {
+    ready = undefined;
     throw new HttpError(503, "Archivio foto non disponibile. Riprova.");
+  });
+  return ready;
 }
 
-/** Only JPEGs as the chat produces them, checked by their first bytes. */
-export async function checkChatPhoto(file: File) {
-  if (
-    file.type !== "image/jpeg" ||
-    file.size < 100 ||
-    file.size > chatPhotoMaxBytes
-  )
-    throw new HttpError(400, "Invia un’immagine JPG di massimo 2 MB.");
-  const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
-  if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff)
-    throw new HttpError(400, "Il file non è un’immagine JPG valida.");
+/**
+ * Only images as the chat produces them (WebP or JPEG), recognised by
+ * their first bytes rather than by what the browser declares.
+ */
+export async function checkChatPhoto(file: File): Promise<ChatPhotoFormat> {
+  if (file.size < 100 || file.size > chatPhotoMaxBytes)
+    throw new HttpError(400, "Invia una foto di massimo 2 MB.");
+  const format = chatPhotoFormat(
+    new Uint8Array(await file.slice(0, 12).arrayBuffer()),
+  );
+  if (!format || file.type !== chatPhotoTypes[format])
+    throw new HttpError(400, "Il file non è una foto valida.");
+  return format;
 }
 
 /**
@@ -43,7 +67,10 @@ export async function uploadChatPhoto(path: string, file: File) {
   await ensureBucket();
   const { error } = await createAdminClient()
     .storage.from(bucket)
-    .upload(path, file, { contentType: "image/jpeg", upsert: true });
+    .upload(path, file, {
+      contentType: chatPhotoContentType(path),
+      upsert: true,
+    });
   if (error)
     throw new HttpError(503, "Invio della foto non riuscito. Riprova.");
 }
