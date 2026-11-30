@@ -13,13 +13,11 @@ import { todayRome } from "./fitness-logic";
 import { normalize } from "./model";
 import {
   assignmentCoachId,
-  assignmentsInPeriod,
-  currentSubscription,
   daysBetween,
   includedPlans,
-  subscriptionStatus,
   type SubscriptionStatus,
 } from "./online-coaching";
+import { coachingRows, coachingTodo } from "./coaching-todo";
 import {
   SubscriptionStatusBadge,
   coachLabel,
@@ -28,10 +26,10 @@ import {
 import { useCrm, useHydrated } from "./store";
 import { studentAccess } from "./tier-access";
 import { LocalNotice, control } from "./ui";
-import { formatDay, shiftDay, trackDue, type CycleDue } from "./plan-cycles";
+import { formatDay } from "./plan-cycles";
 import { dueText } from "./coaching-client";
 
-type Filter = "all" | SubscriptionStatus;
+type Filter = "todo" | "all" | SubscriptionStatus;
 const order: Record<SubscriptionStatus, number> = {
   expiring: 0,
   active: 1,
@@ -42,7 +40,8 @@ const order: Record<SubscriptionStatus, number> = {
 export function OnlineCoachingWorkspace() {
   const state = useCrm();
   const hydrated = useHydrated();
-  const [status, setStatus] = useState<Filter>("all");
+  // Opens on the plans to prepare, as Giorgio asked.
+  const [status, setStatus] = useState<Filter>("todo");
   const [coach, setCoach] = useState("all");
   const [query, setQuery] = useState("");
   const today = todayRome();
@@ -52,69 +51,32 @@ export function OnlineCoachingWorkspace() {
         Caricamento…
       </p>
     );
-  const rows = state.students
-    .filter((s) => !s.archived && s.onlineSubscriptions?.length)
-    .map((student) => {
-      const subscription = currentSubscription(
-        student.onlineSubscriptions,
-        today,
-      )!;
-      return {
-        student,
-        subscription,
-        status: subscriptionStatus(subscription, today),
-        assigned: assignmentsInPeriod(
-          state.assignments ?? [],
-          student.id,
-          subscription,
-        ),
-      };
-    });
+  const rows = coachingRows(state, today);
   const missing = state.students.filter(
     (s) =>
       !s.archived &&
       !s.onlineSubscriptions?.length &&
       !s.guidedPrograms?.length &&
-      studentAccess(state, s).plans,
+      studentAccess(state, s).coaching,
   );
-  // Clients whose next four-week cycle has to be prepared, soonest first.
-  const todo = rows
-    .flatMap((r) => {
-      if (r.status === "expired") return [];
-      if (
-        r.status === "upcoming" &&
-        r.subscription.startsOn > shiftDay(today, 7)
-      )
-        return [];
-      const due = trackDue(
-        (state.assignments ?? []).filter(
-          (a) => a.studentId === r.student.id && !a.guidedCategory,
-        ),
-        today,
-        r.subscription.startsOn,
-      );
-      if (
-        due.state !== "due" ||
-        due.dueOn > r.subscription.endsOn ||
-        r.assigned.length >= includedPlans(r.subscription)
-      )
-        return [];
-      return [{ ...r, due: due as Extract<CycleDue, { state: "due" }> }];
-    })
-    .toSorted((a, b) => a.due.dueOn.localeCompare(b.due.dueOn));
+  const todo = coachingTodo(state, rows, today);
   const coaches = state.admins.filter((a) =>
     rows.some((r) => r.subscription.coachId === a.id),
   );
   const q = normalize(query);
+  const matches = (r: (typeof rows)[number]) =>
+    (coach === "all" || r.subscription.coachId === coach) &&
+    (!q ||
+      normalize(
+        `${r.student.firstName} ${r.student.lastName} ${r.student.email}`,
+      ).includes(q));
+  const todoVisible = todo.filter(matches);
   const visible = rows
     .filter(
       (r) =>
+        status !== "todo" &&
         (status === "all" || r.status === status) &&
-        (coach === "all" || r.subscription.coachId === coach) &&
-        (!q ||
-          normalize(
-            `${r.student.firstName} ${r.student.lastName} ${r.student.email}`,
-          ).includes(q)),
+        matches(r),
     )
     .toSorted(
       (a, b) =>
@@ -138,7 +100,10 @@ export function OnlineCoachingWorkspace() {
   };
   const count = (s: SubscriptionStatus) =>
     rows.filter((r) => r.status === s).length;
-  const filtered = status !== "all" || coach !== "all" || Boolean(query);
+  const filtered =
+    (status !== "all" && status !== "todo") ||
+    coach !== "all" ||
+    Boolean(query);
   return (
     <>
       <PageHeading
@@ -146,40 +111,6 @@ export function OnlineCoachingWorkspace() {
         description="Clienti, scadenze e coach. Ogni mese di abbonamento include un piano da quattro settimane: apri un cliente per il piano in corso, le bozze e lo storico."
       />
       <LocalNotice />
-      {todo.length > 0 && (
-        <section
-          aria-labelledby="todo-heading"
-          className="mb-6 overflow-hidden rounded-2xl border bg-card"
-        >
-          <div className="flex items-center justify-between border-b bg-subtle px-4 py-2.5">
-            <h2 id="todo-heading" className="text-sm font-semibold">
-              Programmi da fare
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {todo.length} {todo.length === 1 ? "cliente" : "clienti"}
-            </span>
-          </div>
-          <ul className="divide-y">
-            {todo.map(({ student, subscription: s, due, assigned }, i) => (
-              <li key={student.id}>
-                <Link
-                  href={`/admin/coaching-online/${encodeURIComponent(student.id)}`}
-                  className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_auto] sm:items-center"
-                >
-                  <StudentIdentity student={student} index={i} />
-                  <p className="text-muted-foreground">{dueText(due, today)}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {due.dueOn <= today
-                      ? "Da fare subito"
-                      : `Entro il ${formatDay(due.dueOn)}`}{" "}
-                    · piano {assigned.length + 1} di {includedPlans(s)}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {rows.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-2 sm:px-3">
           <PageTabs
@@ -188,8 +119,9 @@ export function OnlineCoachingWorkspace() {
             value={status}
             onChange={(v) => setStatus(v as Filter)}
             tabs={[
-              { value: "all", label: "Tutti", count: rows.length },
+              { value: "todo", label: "Da fare", count: todo.length },
               { value: "active", label: "Attivi", count: count("active") },
+              { value: "all", label: "Tutti", count: rows.length },
               {
                 value: "expiring",
                 label: "In scadenza",
@@ -235,7 +167,64 @@ export function OnlineCoachingWorkspace() {
           </div>
         </div>
       )}
-      {!visible.length ? (
+      {status === "todo" && rows.length > 0 ? (
+        todoVisible.length ? (
+          <section
+            aria-labelledby="todo-heading"
+            className="overflow-hidden rounded-2xl border bg-card"
+          >
+            <div className="flex items-center justify-between border-b bg-subtle px-4 py-2.5">
+              <h2 id="todo-heading" className="text-sm font-semibold">
+                Programmi da fare
+              </h2>
+              <span
+                aria-live="polite"
+                className="text-xs text-muted-foreground"
+              >
+                {todoVisible.length}{" "}
+                {todoVisible.length === 1 ? "cliente" : "clienti"}
+              </span>
+            </div>
+            <ul className="divide-y">
+              {todoVisible.map(
+                ({ student, subscription: s, due, assigned }, i) => (
+                  <li key={student.id}>
+                    <Link
+                      href={`/admin/coaching-online/${encodeURIComponent(student.id)}`}
+                      className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_auto] sm:items-center"
+                    >
+                      <StudentIdentity student={student} index={i} />
+                      <p className="text-muted-foreground">
+                        {dueText(due, today)}
+                      </p>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {due.dueOn <= today
+                          ? "Da fare subito"
+                          : `Entro il ${formatDay(due.dueOn)}`}{" "}
+                        · piano {assigned.length + 1} di {includedPlans(s)}
+                      </p>
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        ) : (
+          <div className="flex min-h-48 flex-col items-center justify-center rounded-3xl border bg-card px-6 py-10 text-center">
+            <span className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-[var(--workspace-accent)]">
+              <Laptop className="size-5" strokeWidth={1.75} />
+            </span>
+            <h2 className="text-base font-medium">
+              Nessun programma da preparare
+            </h2>
+            <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
+              {coach !== "all" || query
+                ? "Nessun programma da fare corrisponde ai filtri."
+                : "Quando un cliente entra nell’ultima settimana del suo ciclo, il prossimo programma compare qui."}
+            </p>
+          </div>
+        )
+      ) : !visible.length ? (
         <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl border bg-card px-6 py-12 text-center">
           <span className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-[var(--workspace-accent)]">
             <Laptop className="size-5" strokeWidth={1.75} />
@@ -253,7 +242,7 @@ export function OnlineCoachingWorkspace() {
               className="mt-5"
               variant="outline"
               onClick={() => {
-                setStatus("all");
+                setStatus("todo");
                 setCoach("all");
                 setQuery("");
               }}
