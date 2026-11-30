@@ -198,6 +198,9 @@ export type Database = {
           client_id: string;
           created_at?: string;
           id?: string;
+          photo_height?: number | null;
+          photo_path?: string | null;
+          photo_width?: number | null;
           seq: number;
           student_id: string;
         };
@@ -209,6 +212,9 @@ export type Database = {
           client_id?: string;
           created_at?: string;
           id?: string;
+          photo_height?: number | null;
+          photo_path?: string | null;
+          photo_width?: number | null;
           seq?: number;
           student_id?: string;
         };

@@ -69,6 +69,9 @@ function MessageText({ body }: { body: string }) {
   );
 }
 
+/** A bubble with a photo is as wide as the photo: the caption wraps under it. */
+const photoBubble = "w-[calc(min(16rem,62vw)+0.5rem)] p-1";
+
 /** A photo inside a bubble, at its own proportions; opens full screen. */
 function BubblePhoto({
   src,
@@ -89,6 +92,8 @@ function BubblePhoto({
       width={width}
       height={height}
       loading="lazy"
+      // A tap opens the photo; it never starts dragging the image.
+      draggable={false}
       style={{ aspectRatio: `${width} / ${height}` }}
       className="block h-auto max-h-80 w-[min(16rem,62vw)] rounded-xl bg-black/5 object-cover"
     />
@@ -324,7 +329,7 @@ export function ChatConversation({
                 <div
                   className={cn(
                     "max-w-[85%] rounded-2xl rounded-br-md text-[15px] leading-snug break-words whitespace-pre-wrap sm:max-w-[70%]",
-                    o.photo ? "p-1" : "px-3.5 py-2",
+                    o.photo ? photoBubble : "px-3.5 py-2",
                     o.status === "failed"
                       ? "border border-destructive/40 bg-destructive/10"
                       : "bg-primary/70 text-primary-foreground",
@@ -467,7 +472,7 @@ function MessageRow({
           <div
             className={cn(
               "rounded-2xl text-[15px] leading-snug break-words whitespace-pre-wrap",
-              photoSrc ? "p-1" : "px-3.5 py-2",
+              photoSrc ? photoBubble : "px-3.5 py-2",
               m.mine
                 ? "rounded-br-md bg-primary text-primary-foreground"
                 : "rounded-bl-md bg-muted text-foreground",
