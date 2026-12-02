@@ -7,10 +7,7 @@ import { ChevronDown, Dumbbell, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Editor, EditorCancel, Field, control, FormError } from "./ui";
 import { useCrm, updateCrm } from "./store";
-import {
-  ExerciseNameSuggestions,
-  ExercisePreview,
-} from "./exercise-media-view";
+import { ExerciseNameSuggestions } from "./exercise-media-view";
 import type {
   WorkoutPlan,
   WorkoutExercise,
@@ -98,6 +95,7 @@ export function PlanEditor({
     }));
   const setExercise = (
     sessionId: string,
+    phase: "warmup" | "exercises",
     id: string,
     patch: Partial<WorkoutExercise>,
   ) =>
@@ -107,7 +105,7 @@ export function PlanEditor({
         s.id === sessionId
           ? {
               ...s,
-              exercises: s.exercises.map((e) =>
+              [phase]: (s[phase] ?? []).map((e) =>
                 e.id === id ? { ...e, ...patch } : e,
               ),
             }
@@ -509,7 +507,7 @@ export function PlanEditor({
                   Indicazioni della sessione
                 </summary>
                 <div className="mt-4 space-y-3">
-                  <Field label="Riscaldamento">
+                  <Field label="Indicazioni per il Warm up">
                     <textarea
                       className={control}
                       rows={4}
@@ -541,182 +539,205 @@ export function PlanEditor({
                   </Field>
                 </div>
               </details>
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-                  <h4 className="text-base font-semibold">Esercizi</h4>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={active.exercises.length >= 30}
-                    onClick={() =>
-                      setSession(active.id, {
-                        exercises: [...active.exercises, exercise()],
-                      })
-                    }
-                  >
-                    <Plus /> Aggiungi esercizio
-                  </Button>
-                </div>
-                <ExerciseNameSuggestions id="nomi-esercizi" />
-                <div className="divide-y">
-                  {active.exercises.map((ex, j) => (
-                    <div key={ex.id} className="space-y-2 py-3">
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-[minmax(0,1.6fr)_4rem_minmax(0,1fr)_5.5rem_2rem] sm:items-end">
-                        <div className="col-span-2 min-w-0 sm:col-span-1">
-                          <Field label={`Esercizio ${j + 1}`}>
-                            <input
-                              className={control}
-                              list="nomi-esercizi"
-                              value={ex.name}
-                              placeholder="Nome esercizio"
-                              onChange={(e) =>
-                                setExercise(active.id, ex.id, {
-                                  name: e.target.value,
+              <ExerciseNameSuggestions id="nomi-esercizi" />
+              {(["warmup", "exercises"] as const).map((phase) => {
+                const warmup = phase === "warmup";
+                const guided = Boolean(draft.guidedCategory) && !warmup;
+                const rows: WorkoutExercise[] = active[phase] ?? [];
+                return (
+                  <div key={phase}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                      <h4 className="text-base font-semibold">
+                        {warmup ? "Warm up" : "Workout"}
+                      </h4>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={rows.length >= 30}
+                        onClick={() =>
+                          setSession(active.id, {
+                            [phase]: [
+                              ...rows,
+                              warmup
+                                ? {
+                                    ...exercise(),
+                                    sets: 1,
+                                    reps: "",
+                                    restSeconds: 0,
+                                  }
+                                : exercise(),
+                            ],
+                          })
+                        }
+                      >
+                        <Plus />{" "}
+                        {warmup ? "Aggiungi al Warm up" : "Aggiungi esercizio"}
+                      </Button>
+                    </div>
+                    <div className="divide-y">
+                      {rows.map((ex, j) => (
+                        <div key={ex.id} className="space-y-2 py-3">
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-[minmax(0,1.6fr)_4rem_minmax(0,1fr)_5.5rem_2rem] sm:items-end">
+                            <div className="col-span-2 min-w-0 sm:col-span-1">
+                              <Field
+                                label={`${warmup ? "Warm up" : "Esercizio"} ${j + 1}`}
+                              >
+                                <input
+                                  className={control}
+                                  list="nomi-esercizi"
+                                  value={ex.name}
+                                  placeholder="Nome esercizio"
+                                  onChange={(e) =>
+                                    setExercise(active.id, phase, ex.id, {
+                                      name: e.target.value,
+                                    })
+                                  }
+                                />
+                              </Field>
+                            </div>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="col-start-3 row-start-1 self-end justify-self-end sm:col-start-5 sm:row-start-1"
+                              aria-label={`Rimuovi ${warmup ? "Warm up" : "esercizio"} ${j + 1} dalla sessione ${activeIndex + 1}`}
+                              onClick={() =>
+                                setSession(active.id, {
+                                  [phase]: rows.filter((x) => x.id !== ex.id),
                                 })
                               }
-                            />
-                          </Field>
-                          <ExercisePreview name={ex.name} />
-                        </div>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="col-start-3 row-start-1 self-end justify-self-end sm:col-start-5 sm:row-start-1"
-                          aria-label={`Rimuovi esercizio ${j + 1} dalla sessione ${activeIndex + 1}`}
-                          onClick={() =>
-                            setSession(active.id, {
-                              exercises: active.exercises.filter(
-                                (x) => x.id !== ex.id,
-                              ),
-                            })
-                          }
-                        >
-                          <Trash2 />
-                        </Button>
-                        <Field label="Serie">
-                          <input
-                            className={control}
-                            type="number"
-                            min={1}
-                            max={20}
-                            required
-                            value={Number.isNaN(ex.sets) ? "" : ex.sets}
-                            onChange={(e) =>
-                              setExercise(active.id, ex.id, {
-                                sets: e.target.valueAsNumber,
-                              })
-                            }
-                          />
-                        </Field>
-                        <Field
-                          label={
-                            draft.guidedCategory
-                              ? "Rip. (senza livelli)"
-                              : "Rip. / durata"
-                          }
-                        >
-                          <input
-                            className={control}
-                            value={ex.reps}
-                            onChange={(e) =>
-                              setExercise(active.id, ex.id, {
-                                reps: e.target.value,
-                              })
-                            }
-                          />
-                        </Field>
-                        <Field label="Rec. (s)">
-                          <input
-                            className={control}
-                            type="number"
-                            min={0}
-                            max={900}
-                            required
-                            value={
-                              Number.isNaN(ex.restSeconds) ? "" : ex.restSeconds
-                            }
-                            onChange={(e) =>
-                              setExercise(active.id, ex.id, {
-                                restSeconds: e.target.valueAsNumber,
-                              })
-                            }
-                          />
-                        </Field>
-                      </div>
-                      {draft.guidedCategory && (
-                        <GuidedExerciseFields
-                          exercise={ex}
-                          set={(patch) => setExercise(active.id, ex.id, patch)}
-                        />
-                      )}
-                      <details className="group">
-                        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground">
-                          <ChevronDown
-                            className="size-3 transition-transform group-open:rotate-180"
-                            aria-hidden
-                          />
-                          {draft.guidedCategory
-                            ? "Note e video"
-                            : "Note, video e carichi"}
-                          {(ex.notes || ex.videoUrl || ex.lift) && (
-                            <span aria-hidden> ·</span>
-                          )}
-                        </summary>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="Note esercizio">
-                            <input
-                              className={control}
-                              value={ex.notes}
-                              onChange={(e) =>
-                                setExercise(active.id, ex.id, {
-                                  notes: e.target.value,
-                                })
-                              }
-                            />
-                          </Field>
-                          {!draft.guidedCategory && (
-                            <Field label="Percentuali riferite a">
+                            >
+                              <Trash2 />
+                            </Button>
+                            <Field label="Serie">
                               <input
                                 className={control}
-                                maxLength={100}
-                                value={ex.lift?.name ?? ""}
-                                placeholder={ex.name || "Es. Back Squat"}
+                                type="number"
+                                min={1}
+                                max={20}
+                                required
+                                value={Number.isNaN(ex.sets) ? "" : ex.sets}
                                 onChange={(e) =>
-                                  setExercise(active.id, ex.id, {
-                                    lift: e.target.value
-                                      ? { ...ex.lift, name: e.target.value }
-                                      : undefined,
+                                  setExercise(active.id, phase, ex.id, {
+                                    sets: e.target.valueAsNumber,
                                   })
                                 }
                               />
                             </Field>
-                          )}
-                          <Field label="Link video">
-                            <input
-                              className={control}
-                              inputMode="url"
-                              value={ex.videoUrl ?? ""}
-                              placeholder="https://"
-                              onChange={(e) =>
-                                setExercise(active.id, ex.id, {
-                                  videoUrl: e.target.value,
-                                })
+                            <Field
+                              label={
+                                guided
+                                  ? "Rip. (senza livelli)"
+                                  : "Rip. / durata"
+                              }
+                            >
+                              <input
+                                className={control}
+                                value={ex.reps}
+                                onChange={(e) =>
+                                  setExercise(active.id, phase, ex.id, {
+                                    reps: e.target.value,
+                                  })
+                                }
+                              />
+                            </Field>
+                            <Field label="Rec. (s)">
+                              <input
+                                className={control}
+                                type="number"
+                                min={0}
+                                max={900}
+                                required
+                                value={
+                                  Number.isNaN(ex.restSeconds)
+                                    ? ""
+                                    : ex.restSeconds
+                                }
+                                onChange={(e) =>
+                                  setExercise(active.id, phase, ex.id, {
+                                    restSeconds: e.target.valueAsNumber,
+                                  })
+                                }
+                              />
+                            </Field>
+                          </div>
+                          {guided && (
+                            <GuidedExerciseFields
+                              exercise={ex}
+                              set={(patch) =>
+                                setExercise(active.id, phase, ex.id, patch)
                               }
                             />
-                          </Field>
+                          )}
+                          <details className="group">
+                            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground">
+                              <ChevronDown
+                                className="size-3 transition-transform group-open:rotate-180"
+                                aria-hidden
+                              />
+                              {guided || warmup
+                                ? "Note e video"
+                                : "Note, video e carichi"}
+                              {(ex.notes || ex.videoUrl || ex.lift) && (
+                                <span aria-hidden> ·</span>
+                              )}
+                            </summary>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <Field label="Note esercizio">
+                                <input
+                                  className={control}
+                                  value={ex.notes}
+                                  onChange={(e) =>
+                                    setExercise(active.id, phase, ex.id, {
+                                      notes: e.target.value,
+                                    })
+                                  }
+                                />
+                              </Field>
+                              {!guided && !warmup && (
+                                <Field label="Percentuali riferite a">
+                                  <input
+                                    className={control}
+                                    maxLength={100}
+                                    value={ex.lift?.name ?? ""}
+                                    placeholder={ex.name || "Es. Back Squat"}
+                                    onChange={(e) =>
+                                      setExercise(active.id, phase, ex.id, {
+                                        lift: e.target.value
+                                          ? { ...ex.lift, name: e.target.value }
+                                          : undefined,
+                                      })
+                                    }
+                                  />
+                                </Field>
+                              )}
+                              <Field label="Link video">
+                                <input
+                                  className={control}
+                                  inputMode="url"
+                                  value={ex.videoUrl ?? ""}
+                                  placeholder="https://"
+                                  onChange={(e) =>
+                                    setExercise(active.id, phase, ex.id, {
+                                      videoUrl: e.target.value,
+                                    })
+                                  }
+                                />
+                              </Field>
+                            </div>
+                          </details>
                         </div>
-                      </details>
+                      ))}
+                      {!warmup && !rows.length && (
+                        <p className="py-4 text-sm text-muted-foreground">
+                          Nessun esercizio in questa sessione.
+                        </p>
+                      )}
                     </div>
-                  ))}
-                  {!active.exercises.length && (
-                    <p className="py-4 text-sm text-muted-foreground">
-                      Nessun esercizio in questa sessione.
-                    </p>
-                  )}
-                </div>
-              </div>
+                  </div>
+                );
+              })}
             </section>
           ) : (
             <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">

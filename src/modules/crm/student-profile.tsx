@@ -257,6 +257,22 @@ export function StudentProfile({
                 Caricamento di allenamenti, commenti e cronologia…
               </p>
             )}
+          {detail.failed &&
+            ["overview", "training", "notes", "history"].includes(tab) && (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <p role="status">
+                  Allenamenti, commenti e cronologia non disponibili.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={detail.retry}
+                >
+                  Riprova
+                </Button>
+              </div>
+            )}
           {tab === "properties" ? (
             <>
               {savedMessage && (

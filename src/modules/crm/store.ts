@@ -84,7 +84,7 @@ export function useCrm() {
  * Workout logs, notes and history of one student come with the profile, not
  * with the list. Returns whether they are still loading.
  */
-export function useStudentDetail(studentId: string) {
+export function useStudentDetail(studentId: string, enabled = true) {
   const remote = useContext(RemoteContext);
   const status = useSyncExternalStore(
     remote?.subscribe ?? subscribe,
@@ -92,10 +92,14 @@ export function useStudentDetail(studentId: string) {
     () => "ready",
   );
   useEffect(() => {
-    if (remote && (status === "none" || status === "stale"))
+    if (enabled && remote && (status === "none" || status === "stale"))
       void remote.loadDetail(studentId).catch(() => {});
-  }, [remote, studentId, status]);
-  return { loading: status === "none" || status === "loading" };
+  }, [enabled, remote, studentId, status]);
+  return {
+    loading: enabled && (status === "none" || status === "loading"),
+    failed: enabled && status === "error",
+    retry: () => void remote?.loadDetail(studentId).catch(() => {}),
+  };
 }
 
 /** Latest events across students for the home page. */

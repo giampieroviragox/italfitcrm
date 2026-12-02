@@ -1,7 +1,7 @@
 import type { AdminMember, CrmState, CrmStudent } from "./model.ts";
 import type { PlanAssignment } from "./fitness-model.ts";
 import { seesStudent, staffScope } from "./permissions.ts";
-import { teamMemberCoach } from "./student-coach.ts";
+import { publicStudentCoach, teamMemberCoach } from "./student-coach.ts";
 import { photoSrc } from "./student-photo.ts";
 
 /**
@@ -281,6 +281,28 @@ export interface ChatAuthor {
 }
 export const chatAuthorKey = (kind: ChatAuthorKind, record: string) =>
   `${kind}:${record}`;
+
+/** A student sees one public coach identity for every team message. */
+export function studentChatMessages(
+  context: ChatContext,
+  messages: ChatMessage[],
+) {
+  const coachRecord = "coach";
+  const visible = messages.map((message) =>
+    message.authorKind === "staff"
+      ? { ...message, authorRecord: coachRecord }
+      : message,
+  );
+  const authors = chatAuthors(
+    context,
+    visible.filter((message) => message.authorKind === "student"),
+  );
+  if (visible.some((message) => message.authorKind === "staff"))
+    authors[chatAuthorKey("staff", coachRecord)] = publicStudentCoach(
+      context.admins,
+    );
+  return { messages: visible, authors };
+}
 
 /**
  * Names and photos of the authors of these messages only: a student never

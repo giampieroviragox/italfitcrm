@@ -10,8 +10,10 @@ import { useCrm, updateCrm, useHydrated, removeCrmRecord } from "./store";
 import { PlanEditor, AssignmentEditor } from "./plan-editor";
 import { LocalNotice, FormError } from "./ui";
 import { ConfirmDialog } from "./confirm-dialog";
-import { ExerciseThumb } from "./exercise-media-view";
+import { ExerciseSearch } from "./exercise-media-view";
 import type { WorkoutPlan, PlanAssignment } from "./fitness-model";
+import { PlanStudentPreview } from "./plan-student-preview";
+import { warmupExercises } from "./warmup";
 import {
   assignmentPeriod,
   guidedLabel,
@@ -86,92 +88,103 @@ export function WorkoutContent({
                   </span>
                 )}
               </div>
-              {(session.preparation || session.guidance) && (
+              {(session.guidance ||
+                (Boolean(session.warmup?.length) && session.preparation)) && (
                 <p className="whitespace-pre-line border-b px-4 py-3.5 text-sm leading-6 text-muted-foreground">
                   {[
-                    session.preparation &&
-                      `Riscaldamento\n${session.preparation}`,
+                    session.warmup?.length && session.preparation,
                     session.guidance,
                   ]
                     .filter(Boolean)
                     .join("\n\n")}
                 </p>
               )}
-              <div className="divide-y">
-                {session.exercises.map((ex, j) => {
-                  const groupStart =
-                    ex.group && session.exercises[j - 1]?.group !== ex.group;
-                  return (
-                    <div key={ex.id}>
-                      {groupStart && (
-                        <p className="bg-subtle px-4 py-2 text-xs font-semibold">
-                          {ex.group}
-                        </p>
-                      )}
-                      <div className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <ExerciseThumb
-                              name={ex.name}
-                              videoUrl={ex.videoUrl}
-                            />
-                            <p className="text-sm font-medium">
-                              {ex.name || "Esercizio da completare"}
-                              {ex.test && (
-                                <span className="ml-2 rounded-full bg-foreground/[.045] px-2 py-0.5 text-xs font-normal">
-                                  Test {ex.test.rm}RM
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          {!ex.levels && (
-                            <p className="text-xs text-muted-foreground">
-                              {ex.sets} serie × {ex.reps || "—"}
-                              {ex.restSeconds > 0
-                                ? ` · Recupero ${ex.restSeconds}s`
-                                : ""}
+              {[
+                { label: "Warm up", exercises: warmupExercises(session) },
+                { label: "Workout", exercises: session.exercises },
+              ]
+                .filter(({ exercises }) => exercises.length > 0)
+                .map(({ label, exercises }) => (
+                  <div key={label} className="divide-y">
+                    <h4 className="bg-subtle px-4 py-2 text-xs font-semibold">
+                      {label}
+                    </h4>
+                    {exercises.map((ex, j) => {
+                      const groupStart =
+                        ex.group && exercises[j - 1]?.group !== ex.group;
+                      return (
+                        <div key={ex.id}>
+                          {groupStart && (
+                            <p className="bg-subtle px-4 py-2 text-xs font-semibold">
+                              {ex.group}
                             </p>
                           )}
+                          <div className="px-4 py-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <ExerciseSearch name={ex.name} />
+                                <p className="text-sm font-medium">
+                                  {ex.name || "Esercizio da completare"}
+                                  {ex.test && (
+                                    <span className="ml-2 rounded-full bg-foreground/[.045] px-2 py-0.5 text-xs font-normal">
+                                      Test {ex.test.rm}RM
+                                    </span>
+                                  )}
+                                </p>
+                              </div>
+                              {!ex.levels &&
+                                (ex.reps || ex.restSeconds > 0) && (
+                                  <p className="text-xs text-muted-foreground">
+                                    {label === "Warm up" && ex.sets === 1
+                                      ? ex.reps
+                                      : `${ex.sets} serie × ${ex.reps || "—"}`}
+                                    {ex.restSeconds > 0
+                                      ? ` · Recupero ${ex.restSeconds}s`
+                                      : ""}
+                                  </p>
+                                )}
+                            </div>
+                            {ex.levels && (
+                              <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
+                                <dt className="font-medium">Base</dt>
+                                <dd className="text-muted-foreground">
+                                  {ex.levels.base}
+                                </dd>
+                                <dt className="font-medium">Avanzato</dt>
+                                <dd className="text-muted-foreground">
+                                  {ex.levels.advanced}
+                                </dd>
+                              </dl>
+                            )}
+                            {(ex.notes || ex.lift) && (
+                              <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                                {[
+                                  ex.notes,
+                                  ex.lift &&
+                                    `% riferite a ${ex.lift.name}${ex.lift.factor && ex.lift.factor !== 1 ? ` × ${ex.lift.factor}` : ""}`,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
+                            )}
+                            {ex.videoUrl &&
+                              /^https?:\/\//.test(ex.videoUrl) && (
+                                <a
+                                  className="mt-2 inline-flex items-center gap-1 text-xs underline underline-offset-4"
+                                  href={ex.videoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Video esercizio
+                                  <ArrowUpRight className="size-3" />
+                                </a>
+                              )}
+                          </div>
                         </div>
-                        {ex.levels && (
-                          <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
-                            <dt className="font-medium">Base</dt>
-                            <dd className="text-muted-foreground">
-                              {ex.levels.base}
-                            </dd>
-                            <dt className="font-medium">Avanzato</dt>
-                            <dd className="text-muted-foreground">
-                              {ex.levels.advanced}
-                            </dd>
-                          </dl>
-                        )}
-                        {(ex.notes || ex.lift) && (
-                          <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                            {[
-                              ex.notes,
-                              ex.lift &&
-                                `% riferite a ${ex.lift.name}${ex.lift.factor && ex.lift.factor !== 1 ? ` × ${ex.lift.factor}` : ""}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        )}
-                        {ex.videoUrl && /^https?:\/\//.test(ex.videoUrl) && (
-                          <a
-                            className="mt-2 inline-flex items-center gap-1 text-xs underline underline-offset-4"
-                            href={ex.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Video esercizio
-                            <ArrowUpRight className="size-3" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                  </div>
+                ))}
               {session.cooldown && (
                 <p className="whitespace-pre-line border-t px-4 py-3.5 text-sm leading-6 text-muted-foreground">
                   {`Defaticamento\n${session.cooldown}`}
@@ -246,6 +259,11 @@ export function PlanDetail({ id }: { id: string }) {
         }
         action={
           <>
+            {plan.studentId && (
+              <PlanStudentPreview
+                plan={{ ...plan, studentId: plan.studentId }}
+              />
+            )}
             <Button variant="outline" onClick={() => setEditing(true)}>
               Modifica
             </Button>
@@ -297,7 +315,7 @@ export function PlanDetail({ id }: { id: string }) {
               .map((a) => {
                 const s = state.students.find((s) => s.id === a.studentId);
                 return (
-                  <div key={a.id} className="flex items-center gap-1">
+                  <div key={a.id} className="flex flex-wrap items-center gap-1">
                     <Link
                       href={`/admin/studenti/${encodeURIComponent(a.studentId)}`}
                       className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-sm transition-colors hover:bg-foreground/[.03]"
@@ -309,6 +327,7 @@ export function PlanDetail({ id }: { id: string }) {
                         {periodLabel(a)}
                       </span>
                     </Link>
+                    <PlanStudentPreview assignment={a} />
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -450,13 +469,14 @@ export function AssignedPlan({
               : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-foreground/[.045] px-2.5 py-0.5 text-xs">
             {assignment.snapshot.sessions.length}{" "}
             {assignment.snapshot.sessions.length === 1
               ? "sessione"
               : "sessioni"}
           </span>
+          <PlanStudentPreview assignment={assignment} />
           {onRemove && (
             <Button variant="outline" size="sm" onClick={onRemove}>
               Rimuovi

@@ -24,7 +24,11 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Field, FormError, control } from "./ui";
-import { ExerciseHero, ExerciseThumb } from "./exercise-media-view";
+import {
+  CoachExerciseVideo,
+  ExerciseLinks,
+  ExerciseSearch,
+} from "./exercise-media-view";
 import type {
   PlanAssignment,
   WorkoutSession,
@@ -32,7 +36,8 @@ import type {
 } from "./fitness-model";
 import type { WorkoutInput } from "./workout-progress";
 import { guidedLabel, levelLabel, periodLabel } from "./plan-cycles";
-import { shownText, studentSessions } from "./guided-loads";
+import { shownText, studentSessions, type ShownExercise } from "./guided-loads";
+import { warmupExercises } from "./warmup";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { todayRome } from "./fitness-logic";
 import {
@@ -117,6 +122,99 @@ function SessionCopy({ title, text }: { title: string; text?: string }) {
     </details>
   );
 }
+
+function ExerciseList({
+  title,
+  exercises,
+  entry,
+  instructions,
+}: {
+  title: string;
+  exercises: ShownExercise[];
+  entry?: WorkoutEntry;
+  instructions?: string;
+}) {
+  if (!exercises.length) return null;
+  return (
+    <section>
+      <h4 className="mb-2 text-base font-semibold">{title}</h4>
+      {instructions && (
+        <p className="mb-2 whitespace-pre-line text-sm text-muted-foreground">
+          {instructions}
+        </p>
+      )}
+      <ol className="divide-y overflow-hidden rounded-2xl border bg-background">
+        {exercises.map((exercise, index) => {
+          const prescription = shownText(exercise);
+          return (
+            <li
+              key={exercise.id}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 p-3.5 sm:px-4 sm:py-4"
+            >
+              <span
+                aria-hidden
+                className="mt-0.5 grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
+              >
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <h5 className="text-[15px] leading-snug font-semibold break-words">
+                  {exercise.name}
+                </h5>
+                {exercise.group &&
+                  exercises[index - 1]?.group !== exercise.group && (
+                    <p className="mb-1 text-xs font-semibold text-[var(--workspace-accent)]">
+                      {exercise.group}
+                    </p>
+                  )}
+                {prescription && (
+                  <p className="mt-0.5 text-sm font-semibold break-words text-foreground tabular-nums">
+                    {prescription}
+                  </p>
+                )}
+                {exercise.test && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Test {exercise.test.rm}RM: registra il carico, va nei tuoi
+                    massimali.
+                  </p>
+                )}
+                {exercise.notes && (
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed break-words text-muted-foreground">
+                    {exercise.notes}
+                  </p>
+                )}
+                {exercise.restSeconds > 0 && (
+                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground">
+                    <Timer className="size-3" aria-hidden />
+                    Recupero {secondsLabel(exercise.restSeconds)}
+                  </span>
+                )}
+                <LoggedSets
+                  log={entry?.exercises?.find(
+                    (l) => l.exerciseId === exercise.id,
+                  )}
+                />
+                <CoachExerciseVideo url={exercise.videoUrl} />
+              </div>
+              <ExerciseSearch name={exercise.name} />
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function Warmup({ session }: { session: WorkoutSession }) {
+  return (
+    <ExerciseList
+      title="Warm up"
+      exercises={warmupExercises(session)}
+      instructions={session.warmup?.length ? session.preparation : undefined}
+    />
+  );
+}
+
 function WorkoutGuide({
   assignment,
   session,
@@ -130,7 +228,7 @@ function WorkoutGuide({
   session: WorkoutSession;
   entry?: WorkoutEntry;
   history: LoggedSession[];
-  save: (input: WorkoutInput) => Promise<boolean>;
+  save?: (input: WorkoutInput) => Promise<boolean>;
   close: () => void;
   returnFocus: () => void;
 }) {
@@ -222,10 +320,7 @@ function WorkoutGuide({
               </div>
               {index === 0 && (
                 <div className="mb-5">
-                  <SessionCopy
-                    title="Riscaldamento"
-                    text={session.preparation}
-                  />
+                  <Warmup session={session} />
                 </div>
               )}
               <div className="rounded-3xl border bg-card p-5 sm:p-6">
@@ -254,7 +349,7 @@ function WorkoutGuide({
                     {exercise.lift?.name ?? exercise.name}.
                   </p>
                 )}
-                <ExerciseHero
+                <ExerciseLinks
                   name={exercise.name}
                   videoUrl={exercise.videoUrl}
                 />
@@ -271,7 +366,7 @@ function WorkoutGuide({
                     />
                   </div>
                 )}
-                {strength && draft[exercise.id] && (
+                {save && strength && draft[exercise.id] && (
                   <div className="mt-6 border-t pt-5">
                     <SetLogger
                       key={exercise.id}
@@ -319,10 +414,12 @@ function WorkoutGuide({
                 <Check className="size-6" />
               </div>
               <h3 className="text-2xl font-bold tracking-tight">Ben fatto</h3>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Prenditi il tempo per defaticare e annotare come è andata. Poi
-                salva la sessione.
-              </p>
+              {save && (
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Prenditi il tempo per defaticare e annotare come è andata. Poi
+                  salva la sessione.
+                </p>
+              )}
               <div className="my-6 space-y-4">
                 <RecoveryNote title="Defaticamento" text={session.cooldown} />
                 <SessionCopy
@@ -330,77 +427,90 @@ function WorkoutGuide({
                   text={session.guidance}
                 />
               </div>
-              <div className="mb-5 space-y-5">
-                <Field label="Data dell’allenamento">
-                  <DatePicker
-                    required
-                    max={today}
-                    value={date}
-                    onChange={setDate}
-                  />
-                </Field>
-                <RpePicker value={rpe} onChange={setRpe} />
-              </div>
-              <Field
-                label="Come ti sei sentito?"
-                hint="Sensazioni, cosa è successo nella sessione, tempi o difficoltà."
-              >
-                <textarea
-                  className={`${control} text-base sm:text-sm`}
-                  rows={6}
-                  maxLength={5000}
-                  placeholder="Come è andata?"
-                  value={notes}
-                  disabled={pending}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </Field>
-              <div className="mt-5">
-                <FormError message={error} />
-              </div>
-              <Button
-                size="lg"
-                className="mt-3 w-full rounded-full"
-                disabled={pending}
-                onClick={async () => {
-                  if (submitting.current) return;
-                  submitting.current = true;
-                  setPending(true);
-                  setError("");
-                  try {
-                    let exercises: ReturnType<typeof draftToLogs> | undefined;
-                    try {
-                      exercises = strength ? draftToLogs(draft) : undefined;
-                    } catch (e) {
-                      setError((e as Error).message);
-                      return;
-                    }
-                    if (
-                      await save({
-                        assignmentId: assignment.id,
-                        assignmentCreatedAt: assignment.createdAt,
-                        sessionId: session.id,
-                        completed: true,
-                        notes,
-                        performedOn: date || today,
-                        ...(rpe ? { rpe } : {}),
-                        ...(exercises?.length ? { exercises } : {}),
-                      })
-                    )
-                      close();
-                    else
-                      setError(
-                        "Salvataggio non riuscito. Serie e note sono ancora qui: riprova.",
-                      );
-                  } finally {
-                    submitting.current = false;
-                    setPending(false);
-                  }
-                }}
-              >
-                {pending ? "Salvataggio…" : "Salva allenamento"}
-                <Check className="size-4" />
-              </Button>
+              {save ? (
+                <>
+                  <div className="mb-5 space-y-5">
+                    <Field label="Data dell’allenamento">
+                      <DatePicker
+                        required
+                        max={today}
+                        value={date}
+                        onChange={setDate}
+                      />
+                    </Field>
+                    <RpePicker value={rpe} onChange={setRpe} />
+                  </div>
+                  <Field
+                    label="Come ti sei sentito?"
+                    hint="Sensazioni, cosa è successo nella sessione, tempi o difficoltà."
+                  >
+                    <textarea
+                      className={`${control} text-base sm:text-sm`}
+                      rows={6}
+                      maxLength={5000}
+                      placeholder="Come è andata?"
+                      value={notes}
+                      disabled={pending}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </Field>
+                  <div className="mt-5">
+                    <FormError message={error} />
+                  </div>
+                  <Button
+                    size="lg"
+                    className="mt-3 w-full rounded-full"
+                    disabled={pending}
+                    onClick={async () => {
+                      if (submitting.current) return;
+                      submitting.current = true;
+                      setPending(true);
+                      setError("");
+                      try {
+                        let exercises:
+                          ReturnType<typeof draftToLogs> | undefined;
+                        try {
+                          exercises = strength ? draftToLogs(draft) : undefined;
+                        } catch (e) {
+                          setError((e as Error).message);
+                          return;
+                        }
+                        if (
+                          await save({
+                            assignmentId: assignment.id,
+                            assignmentCreatedAt: assignment.createdAt,
+                            sessionId: session.id,
+                            completed: true,
+                            notes,
+                            performedOn: date || today,
+                            ...(rpe ? { rpe } : {}),
+                            ...(exercises?.length ? { exercises } : {}),
+                          })
+                        )
+                          close();
+                        else
+                          setError(
+                            "Salvataggio non riuscito. Serie e note sono ancora qui: riprova.",
+                          );
+                      } finally {
+                        submitting.current = false;
+                        setPending(false);
+                      }
+                    }}
+                  >
+                    {pending ? "Salvataggio…" : "Salva allenamento"}
+                    <Check className="size-4" />
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="lg"
+                  className="w-full rounded-full"
+                  onClick={close}
+                >
+                  Chiudi anteprima allenamento
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 className="mt-2 w-full"
@@ -423,11 +533,13 @@ export function StudentPlan({
   coach,
   history = [],
   maxes,
+  preview,
 }: {
   assignment: PlanAssignment;
   entries?: WorkoutEntry[];
   coach?: StudentCoach;
   history?: LoggedSession[];
+  preview?: "assignment" | "plan";
   onSave?: (input: WorkoutInput) => Promise<boolean>;
   /** Student maxes, to turn guided percentages into kg. */
   maxes?: MaxRecord[];
@@ -438,6 +550,7 @@ export function StudentPlan({
     sessions: studentSessions(assignment.snapshot, assignment.level, maxes),
   };
   const required = plan.sessions.filter((s) => !s.optional);
+  const interactive = Boolean(onSave || preview);
   const startButton = useRef<HTMLButtonElement>(null);
   const weeks = Array.from(new Set(plan.sessions.map((s) => s.week ?? 1))).sort(
     (a, b) => a - b,
@@ -483,9 +596,11 @@ export function StudentPlan({
       <div className="grid gap-4 overflow-hidden rounded-3xl border bg-card px-5 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(13rem,26%)] sm:items-end sm:gap-10 sm:p-8 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
         <div>
           <p className="mb-2 text-sm font-medium text-muted-foreground first-letter:uppercase">
-            {assignment.startsOn || !plan.program
-              ? periodLabel(assignment)
-              : `${period(plan.program.startsOn)} – ${period(plan.program.endsOn)}`}
+            {preview === "plan" && !plan.program
+              ? "Date del ciclo da assegnare"
+              : assignment.startsOn || !plan.program
+                ? periodLabel(assignment)
+                : `${period(plan.program.startsOn)} – ${period(plan.program.endsOn)}`}
           </p>
           <h2 className="text-pretty text-[1.75rem] leading-[1.1] font-bold tracking-[-0.045em] break-words sm:text-[2.65rem]">
             {plan.title}
@@ -505,7 +620,7 @@ export function StudentPlan({
             </p>
           )}
         </div>
-        {onSave && (
+        {interactive && (
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="text-xs text-muted-foreground">
@@ -664,7 +779,7 @@ export function StudentPlan({
                     {session.name}
                   </h3>
                 </div>
-                {onSave && session.exercises.length > 0 && (
+                {interactive && session.exercises.length > 0 && (
                   <Button
                     size="lg"
                     className="w-full justify-start rounded-full font-semibold sm:w-auto"
@@ -684,68 +799,12 @@ export function StudentPlan({
                   title="Indicazioni del coach"
                   text={session.guidance}
                 />
-                <SessionCopy title="Riscaldamento" text={session.preparation} />
-                <div>
-                  <h4 className="mb-2 text-base font-semibold">
-                    {session.kind === "run" ? "Blocchi di corsa" : "Esercizi"}
-                  </h4>
-                  <ol className="divide-y overflow-hidden rounded-2xl border bg-background">
-                    {session.exercises.map((exercise, index) => (
-                      <li
-                        key={exercise.id}
-                        className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 p-3.5 sm:px-4 sm:py-4"
-                      >
-                        <span
-                          aria-hidden
-                          className="mt-0.5 grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
-                        >
-                          {index + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <h5 className="text-[15px] leading-snug font-semibold break-words">
-                            {exercise.name}
-                          </h5>
-                          {exercise.group &&
-                            session.exercises[index - 1]?.group !==
-                              exercise.group && (
-                              <p className="mb-1 text-xs font-semibold text-[var(--workspace-accent)]">
-                                {exercise.group}
-                              </p>
-                            )}
-                          <p className="mt-0.5 text-sm font-semibold break-words text-foreground tabular-nums">
-                            {shownText(exercise)}
-                          </p>
-                          {exercise.test && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Test {exercise.test.rm}RM: registra il carico, va
-                              nei tuoi massimali.
-                            </p>
-                          )}
-                          {exercise.notes && (
-                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed break-words text-muted-foreground">
-                              {exercise.notes}
-                            </p>
-                          )}
-                          {exercise.restSeconds > 0 && (
-                            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground">
-                              <Timer className="size-3" aria-hidden />
-                              Recupero {secondsLabel(exercise.restSeconds)}
-                            </span>
-                          )}
-                          <LoggedSets
-                            log={entry?.exercises?.find(
-                              (l) => l.exerciseId === exercise.id,
-                            )}
-                          />
-                        </div>
-                        <ExerciseThumb
-                          name={exercise.name}
-                          videoUrl={exercise.videoUrl}
-                        />
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                <Warmup session={session} />
+                <ExerciseList
+                  title="Workout"
+                  exercises={session.exercises}
+                  entry={entry}
+                />
                 <RecoveryNote title="Defaticamento" text={session.cooldown} />
                 {entry?.notes && (
                   <SessionCopy title="Le tue note" text={entry.notes} />
@@ -755,7 +814,7 @@ export function StudentPlan({
           )}
         </div>
       </div>
-      {guide && session && onSave && (
+      {guide && session && interactive && (
         <WorkoutGuide
           key={session.id}
           assignment={assignment}

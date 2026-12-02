@@ -1,4 +1,4 @@
-import { normalize, type CrmState, type CrmStudent } from "./model.ts";
+import { normalize, type CrmState } from "./model.ts";
 export const defaultCoachName = "Giorgio Galbiati";
 /** Used when the default coach has no photo on an admin record. */
 export const defaultCoachAvatarUrl = "/coaches/giorgio-galbiati.jpg";
@@ -46,19 +46,13 @@ export function teamMemberCoach(
   return { name, ...(avatarUrl ? { avatarUrl } : {}) };
 }
 
-export function assignedStudentCoach(
-  state: CrmState,
-  student: CrmStudent,
-): StudentCoach {
-  const name = coachName(student.coach);
-  const matches = state.admins.filter(
-    (a) => normalize(coachName(a.name)) === normalize(name),
+export function publicStudentCoach(admins: CrmState["admins"]): StudentCoach {
+  const matches = admins.filter(
+    (a) => normalize(coachName(a.name)) === normalize(defaultCoachName),
   );
   const saved = matches.length === 1 ? matches[0]?.avatarUrl : undefined;
-  const avatarUrl = validCoachImage(saved)
-    ? saved
-    : normalize(name) === normalize(defaultCoachName)
-      ? defaultCoachAvatarUrl
-      : undefined;
-  return { name, ...(avatarUrl ? { avatarUrl } : {}) };
+  return {
+    name: defaultCoachName,
+    avatarUrl: validCoachImage(saved) ? saved : defaultCoachAvatarUrl,
+  };
 }

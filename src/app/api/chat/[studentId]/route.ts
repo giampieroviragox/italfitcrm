@@ -12,6 +12,7 @@ import {
   chatCursor,
   chatPageSize,
   isChatClientId,
+  studentChatMessages,
 } from "@/modules/crm/chat";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
@@ -33,16 +34,20 @@ export async function GET(request: Request, { params }: Context) {
     } catch {
       throw new HttpError(400, "Richiesta non valida.");
     }
-    const { user, context } = await requireChatAccess(studentId);
+    const { user, kind, context } = await requireChatAccess(studentId);
     const page = await readChatPage(studentId, user.id, {
       after,
       before,
       limit: after === undefined ? chatPageSize : 200,
     });
-    return Response.json(
-      { ...page, authors: chatAuthors(context, page.messages) },
-      noStore,
-    );
+    const visible =
+      kind === "student"
+        ? studentChatMessages(context, page.messages)
+        : {
+            messages: page.messages,
+            authors: chatAuthors(context, page.messages),
+          };
+    return Response.json({ ...page, ...visible }, noStore);
   } catch (error) {
     return errorResponse(error);
   }

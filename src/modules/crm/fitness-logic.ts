@@ -11,7 +11,7 @@ import {
   maxAvailabilityCapacity,
 } from "./availability.ts";
 import { normalize, validDate, type CrmState } from "./model.ts";
-import type { WorkoutPlan, Lesson } from "./fitness-model.ts";
+import type { WorkoutExercise, WorkoutPlan, Lesson } from "./fitness-model.ts";
 import { studentAccess, bookingRestriction } from "./tier-access.ts";
 import {
   assignmentPeriod,
@@ -74,6 +74,12 @@ const obj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const string = (v: unknown) => typeof v === "string";
 const list = (v: unknown) => Array.isArray(v);
+const exerciseBaseValid = (e: unknown): e is Record<string, unknown> =>
+  obj(e) &&
+  ["id", "name", "reps", "notes"].every((k) => string(e[k])) &&
+  typeof e.sets === "number" &&
+  typeof e.restSeconds === "number" &&
+  (e.videoUrl === undefined || string(e.videoUrl));
 function sessionsValid(value: unknown): boolean {
   return (
     list(value) &&
@@ -91,14 +97,20 @@ function sessionsValid(value: unknown): boolean {
         ) &&
         (s.optional === undefined || typeof s.optional === "boolean") &&
         (s.kind === undefined || s.kind === "run" || s.kind === "strength") &&
+        (s.warmup === undefined ||
+          (list(s.warmup) &&
+            s.warmup.length <= 30 &&
+            s.warmup.every(
+              (e) =>
+                exerciseBaseValid(e) &&
+                ["test", "levels", "group", "lift"].every(
+                  (key) => e[key] === undefined,
+                ),
+            ))) &&
         list(s.exercises) &&
         s.exercises.every(
           (e: unknown) =>
-            obj(e) &&
-            ["id", "name", "reps", "notes"].every((k) => string(e[k])) &&
-            typeof e.sets === "number" &&
-            typeof e.restSeconds === "number" &&
-            (e.videoUrl === undefined || string(e.videoUrl)) &&
+            exerciseBaseValid(e) &&
             (e.levels === undefined ||
               (obj(e.levels) &&
                 string(e.levels.base) &&
@@ -261,10 +273,13 @@ export function validateSessions(
     ids.add(s.id);
     if (s.exercises.length > 30)
       throw new Error("Massimo 30 esercizi per sessione.");
-    const ex = new Set<string>();
-    for (const e of s.exercises) {
-      if (!e.id || ex.has(e.id)) throw new Error("Esercizi duplicati.");
-      ex.add(e.id);
+    for (const exercises of [s.warmup ?? [], s.exercises]) {
+      if (new Set(exercises.map((e) => e.id)).size !== exercises.length)
+        throw new Error("Esercizi duplicati.");
+    }
+    const exercises: WorkoutExercise[] = [...(s.warmup ?? []), ...s.exercises];
+    for (const e of exercises) {
+      if (!e.id) throw new Error("Identificativo esercizio mancante.");
       if (plan.status === "published" && !e.name.trim())
         throw new Error("Inserisci il nome di ogni esercizio.");
       if (

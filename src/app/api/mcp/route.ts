@@ -112,13 +112,23 @@ const exerciseSchema = z.object({
   lift: liftSchema.optional(),
   test: testSchema.optional(),
 });
+const warmupSchema = z
+  .array(
+    exerciseSchema.omit({ levels: true, group: true, lift: true, test: true }),
+  )
+  .max(30);
 const sessionSchema = z.object({
   id: text(100).optional(),
   name: text(200).min(1).describe("Nome della sessione."),
   week: z.number().int().min(1).max(52).optional(),
   day: text(40).optional().describe('Giorno, es. "Lunedì".'),
   kind: z.enum(["strength", "run"]).optional(),
-  preparation: text(4000).optional().describe("Riscaldamento."),
+  preparation: text(4000)
+    .optional()
+    .describe("Indicazioni per il Warm up o riscaldamento in testo."),
+  warmup: warmupSchema
+    .optional()
+    .describe("Esercizi del Warm up, nell’ordine di esecuzione."),
   cooldown: text(4000).optional().describe("Defaticamento."),
   guidance: text(4000).optional().describe("Indicazioni per lo studente."),
   optional: z
@@ -226,6 +236,7 @@ const sessionFields = z.object({
   day: text(40).nullable().optional(),
   kind: z.enum(["strength", "run"]).nullable().optional(),
   preparation: text(4000).nullable().optional(),
+  warmup: warmupSchema.nullable().optional(),
   cooldown: text(4000).nullable().optional(),
   guidance: text(4000).nullable().optional(),
   optional: z.boolean().nullable().optional(),

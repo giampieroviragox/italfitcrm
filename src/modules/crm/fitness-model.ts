@@ -44,7 +44,9 @@ export interface WorkoutSession {
   optional?: boolean;
   /** Expected length, e.g. "60–75 min". */
   duration?: string;
+  /** Instructions or the full warm up on plans saved before structured exercises. */
   preparation?: string;
+  warmup?: Omit<WorkoutExercise, "test" | "levels" | "group" | "lift">[];
   cooldown?: string;
   guidance?: string;
   id: string;

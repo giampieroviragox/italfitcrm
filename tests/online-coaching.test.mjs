@@ -224,7 +224,8 @@ test("lo studente vede l’abbonamento corrente senza prezzo né ID del coach", 
   const saved = create();
   const { coaching } = studentProjection(saved, "a");
   assert.equal(coaching.durationMonths, 3);
-  assert.equal(coaching.coachName, "Marta");
+  assert.equal(coaching.coachName, "Giorgio Galbiati");
+  assert.equal(saved.students[0].onlineSubscriptions[0].coachId, "marta");
   assert.equal(coaching.endsOn, "2027-02-16");
   assert.equal("price" in coaching, false);
   assert.equal("coachId" in coaching, false);
@@ -338,13 +339,12 @@ test("ogni piano mensile può avere un coach diverso da quello dell’abbonament
   ]);
   assert.equal(assignmentCoachId(s, s.assignments[0]), "marta");
   assert.equal(assignmentCoachId(s, s.assignments[1]), "owner");
-  const { planCoaches } = studentProjection(s, "a");
-  assert.equal(planCoaches["plan-2027-08"].name, "Marta");
-  assert.equal(planCoaches["plan-2027-09"].name, "Giorgio Galbiati");
-  assert.equal(
-    planCoaches["plan-2027-09"].avatarUrl,
-    "/coaches/giorgio-galbiati.jpg",
-  );
+  const { assignments, coach } = studentProjection(s, "a");
+  assert.equal(assignments.length, 2);
+  assert.ok(assignments.every((a) => !("coachId" in a)));
+  assert.equal(s.assignments[1].coachId, "owner");
+  assert.equal(coach.name, "Giorgio Galbiati");
+  assert.equal(coach.avatarUrl, "/coaches/giorgio-galbiati.jpg");
 });
 
 test("il cambio di coach di un piano è validato e registrato in cronologia", () => {

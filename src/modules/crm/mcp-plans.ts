@@ -287,12 +287,13 @@ Piano: { title, description, program?, sessions[] }
 - Carichi: se un esercizio ha percentuali (es. reps "6 @ 70%"), lo studente vede anche i kg calcolati dal suo massimale dell'esercizio con lo stesso nome, oppure di quello indicato in lift { name, factor? }. loadBasis { rm: 1|3|5, factor } dice su quale massimale si calcolano (senza loadBasis: 1RM).
 - sessions: massimo 52 sessioni.
 
-Sessione: { id?, name, week?, day?, kind?, preparation?, cooldown?, guidance?, exercises[] }
+Sessione: { id?, name, week?, day?, kind?, warmup?[], preparation?, cooldown?, guidance?, exercises[] }
 - id facoltativo (lo genera il CRM); se presente deve essere univoco nel piano. name obbligatorio.
 - week: intero da 1 a 52. day: testo (es. "Lunedì").
 - kind: "strength" (forza) oppure "run" (corsa).
-- preparation = riscaldamento, cooldown = defaticamento, guidance = indicazioni per lo studente.
-- exercises: massimo 30 per sessione, almeno uno per poter pubblicare.
+- warmup: fino a 30 esercizi nel formato base (senza livelli, gruppi, lift o test). Usa preparation per eventuali indicazioni del Warm up o per il riscaldamento già in testo.
+- cooldown = defaticamento, guidance = indicazioni per lo studente.
+- exercises: esercizi del Workout, massimo 30 per sessione, almeno uno per poter pubblicare.
 
 Esercizio: { id?, name, sets, reps, restSeconds, notes?, videoUrl? }
 - id facoltativo (lo genera il CRM); se presente deve essere univoco nella sessione. name obbligatorio.
@@ -317,6 +318,25 @@ Salvataggio: salva_bozza_piano crea una nuova bozza oppure, con modelloId, sosti
 export type McpRecipient =
   | { studenteId: string; programmaGuidato?: undefined; blocco?: undefined }
   | { programmaGuidato: string; blocco?: number; studenteId?: undefined };
+type WarmupInput = Omit<
+  NonNullable<WorkoutSession["warmup"]>[number],
+  "id" | "notes"
+> & {
+  id?: string;
+  notes?: string;
+};
+
+function draftWarmup(items: WarmupInput[], newId: () => string) {
+  const warmup = items.map((item) => ({
+    ...item,
+    id: item.id?.trim() || newId(),
+    notes: item.notes ?? "",
+  }));
+  if (new Set(warmup.map((item) => item.id)).size !== warmup.length)
+    throw new Error("Esercizi del Warm up duplicati.");
+  return warmup;
+}
+
 export interface McpDraftInput {
   modelloId?: string;
   destinatario?: McpRecipient;
@@ -327,8 +347,9 @@ export interface McpDraftInput {
   intro?: string;
   weeks?: WorkoutPlan["weeks"];
   loadBasis?: WorkoutPlan["loadBasis"];
-  sessions: (Omit<WorkoutSession, "id" | "exercises"> & {
+  sessions: (Omit<WorkoutSession, "id" | "exercises" | "warmup"> & {
     id?: string;
+    warmup?: WarmupInput[];
     exercises: (Omit<WorkoutExercise, "id" | "notes"> & {
       id?: string;
       notes?: string;
@@ -358,23 +379,26 @@ export function applyDraftPlan(
     );
   const owner = draftOwner(state, input.destinatario, existing);
   const sessionIds = new Set<string>();
-  const sessions: WorkoutSession[] = input.sessions.map((session) => {
-    const id = session.id?.trim() || newId();
-    if (sessionIds.has(id)) throw new Error(`Sessione duplicata: ${id}.`);
-    sessionIds.add(id);
-    const exerciseIds = new Set<string>();
-    return {
-      ...session,
-      id,
-      exercises: session.exercises.map((exercise) => {
-        const exerciseId = exercise.id?.trim() || newId();
-        if (exerciseIds.has(exerciseId))
-          throw new Error(`Esercizio duplicato: ${exerciseId}.`);
-        exerciseIds.add(exerciseId);
-        return { ...exercise, id: exerciseId, notes: exercise.notes ?? "" };
-      }),
-    };
-  });
+  const sessions: WorkoutSession[] = input.sessions.map(
+    ({ warmup, ...session }) => {
+      const id = session.id?.trim() || newId();
+      if (sessionIds.has(id)) throw new Error(`Sessione duplicata: ${id}.`);
+      sessionIds.add(id);
+      const exerciseIds = new Set<string>();
+      return {
+        ...session,
+        id,
+        ...(warmup ? { warmup: draftWarmup(warmup, newId) } : {}),
+        exercises: session.exercises.map((exercise) => {
+          const exerciseId = exercise.id?.trim() || newId();
+          if (exerciseIds.has(exerciseId))
+            throw new Error(`Esercizio duplicato: ${exerciseId}.`);
+          exerciseIds.add(exerciseId);
+          return { ...exercise, id: exerciseId, notes: exercise.notes ?? "" };
+        }),
+      };
+    },
+  );
   const plan: WorkoutPlan = {
     id: existing?.id ?? newId(),
     title: input.title.trim(),
@@ -458,11 +482,12 @@ function draftOwner(
 }
 
 type NewExercise = Omit<WorkoutExercise, "id" | "notes"> & { notes?: string };
-type NewSession = Omit<WorkoutSession, "id" | "exercises"> & {
+type NewSession = Omit<WorkoutSession, "id" | "exercises" | "warmup"> & {
   exercises: NewExercise[];
+  warmup?: WarmupInput[];
 };
 type Nullable<T> = { [K in keyof T]?: T[K] | null };
-type SessionFields = Nullable<Omit<WorkoutSession, "id" | "exercises">>;
+type SessionFields = Nullable<Omit<NewSession, "exercises">>;
 type ExerciseFields = Nullable<Omit<WorkoutExercise, "id">>;
 
 /** Targeted edits on a draft; positions use "after id" (null = first). */
@@ -589,19 +614,30 @@ export function applyPlanEdits(
           changes.push("Dati del piano aggiornati");
           break;
         }
-        case "modifica_sessione":
+        case "modifica_sessione": {
+          const { warmup, ...campi } = edit.campi;
           withSession(edit.sessioneId, (s) =>
-            patch(s, edit.campi, new Set(["name"])),
+            patch(
+              s,
+              {
+                ...campi,
+                warmup: warmup ? draftWarmup(warmup, newId) : warmup,
+              },
+              new Set(["name"]),
+            ),
           );
           changes.push(
             `Sessione “${sessionOf(edit.sessioneId).name}” modificata`,
           );
           break;
+        }
         case "aggiungi_sessione": {
+          const { warmup, ...input } = edit.sessione;
           const session: WorkoutSession = {
-            ...edit.sessione,
+            ...input,
             id: newId(),
-            exercises: edit.sessione.exercises.map(exercise),
+            ...(warmup ? { warmup: draftWarmup(warmup, newId) } : {}),
+            exercises: input.exercises.map(exercise),
           };
           plan = {
             ...plan,

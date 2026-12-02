@@ -29,6 +29,7 @@ import {
   type CycleDue,
 } from "./plan-cycles";
 import { AssignmentEditor, PlanEditor } from "./plan-editor";
+import { PlanStudentPreview } from "./plan-student-preview";
 import {
   AssignedPlan,
   RemoveAssignmentDialog,
@@ -299,6 +300,7 @@ export function CoachingClient({ id }: { id: string }) {
                     </p>
                     {canPlans && (
                       <div className="flex flex-wrap gap-2">
+                        <PlanStudentPreview plan={{ ...p, studentId: id }} />
                         <Button
                           variant="outline"
                           size="sm"

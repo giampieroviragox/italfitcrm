@@ -93,6 +93,39 @@ const state = {
   ],
 };
 
+test("le bozze MCP conservano il Warm up strutturato anche quando si modifica la sessione", () => {
+  let sequence = 0;
+  const newId = () => `warmup-test-${++sequence}`;
+  const movement = { name: "Cyclette", sets: 1, reps: "5 min", restSeconds: 0 };
+  const created = applyDraftPlan(
+    state,
+    {
+      destinatario: { studenteId: "a" },
+      title: "Test Warm up",
+      description: "",
+      sessions: [{ name: "Forza", warmup: [movement], exercises: [] }],
+    },
+    newId,
+  );
+  const { id, warmup } = created.plan.sessions[0];
+  assert.deepEqual(warmup[0], { ...movement, id: "warmup-test-2", notes: "" });
+  const { plan } = applyPlanEdits(
+    created.state,
+    created.plan.id,
+    [
+      {
+        tipo: "modifica_sessione",
+        sessioneId: id,
+        campi: { warmup: [{ ...movement, id: warmup[0].id, reps: "8 min" }] },
+      },
+    ],
+    newId,
+  );
+  assert.equal(plan.sessions[0].warmup[0].id, warmup[0].id);
+  assert.equal(plan.sessions[0].warmup[0].reps, "8 min");
+  assert.equal(created.plan.sessions[0].warmup[0].reps, "5 min");
+});
+
 test("mcpStudents searches accent-insensitively and hides private data", () => {
   const found = mcpStudents(state, "elodie");
   assert.equal(found.totale, 1);

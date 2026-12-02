@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  assignedStudentCoach,
+  publicStudentCoach,
   validCoachImage,
 } from "../src/modules/crm/student-coach.ts";
 import {
@@ -53,46 +53,36 @@ const state = () => ({
     },
   ],
 });
-test("la vista studente mostra soltanto nome e foto del coach assegnato", () => {
+test("la vista studente mostra Giorgio anche con un altro coach assegnato", () => {
   const s = state(),
     data = studentProjection(s, "s");
   assert.deepEqual(data.coach, {
-    name: "Coach assegnato",
-    avatarUrl: "https://example.com/coach.jpg",
+    name: "Giorgio Galbiati",
+    avatarUrl: "/coaches/giorgio-galbiati.jpg",
   });
   assert.equal("email" in data.coach, false);
   assert.equal(JSON.stringify(data).includes("other.jpg"), false);
   assert.equal(parseStudentPortalData(data), data);
   s.students[0].coach = "Altro coach";
-  assert.equal(
-    studentProjection(s, "s").coach.avatarUrl,
-    "https://example.com/other.jpg",
-  );
+  assert.deepEqual(studentProjection(s, "s").coach, data.coach);
+  assert.equal(s.students[0].coach, "Altro coach");
 });
 test("Giorgio Galbiati è il predefinito e la foto richiede un profilo univoco", () => {
   const s = state();
-  s.students[0].coach = "";
-  assert.deepEqual(assignedStudentCoach(s, s.students[0]), {
+  assert.deepEqual(publicStudentCoach(s.admins), {
     name: "Giorgio Galbiati",
     avatarUrl: "/coaches/giorgio-galbiati.jpg",
   });
-  s.students[0].coach = "Giorgio";
-  s.admins[1].name = "Giorgio Galbiati";
-  assert.deepEqual(assignedStudentCoach(s, s.students[0]), {
+  s.admins[1].name = "Giorgio";
+  assert.deepEqual(publicStudentCoach(s.admins), {
     name: "Giorgio Galbiati",
     avatarUrl: "https://example.com/other.jpg",
   });
-  s.students[0].coach = "Coach esterno";
-  assert.deepEqual(assignedStudentCoach(s, s.students[0]), {
-    name: "Coach esterno",
-  });
-  s.students[0].coach = " coach ASSEGNATO ";
+  s.admins.push({ ...s.admins[1], name: "Giorgio Galbiati" });
   assert.equal(
-    assignedStudentCoach(s, s.students[0]).avatarUrl,
-    "https://example.com/coach.jpg",
+    publicStudentCoach(s.admins).avatarUrl,
+    "/coaches/giorgio-galbiati.jpg",
   );
-  s.admins.push({ ...s.admins[1], name: "Coach assegnato" });
-  assert.equal(assignedStudentCoach(s, s.students[0]).avatarUrl, undefined);
 });
 test("URL foto e payload del coach sono validati", () => {
   for (const url of [

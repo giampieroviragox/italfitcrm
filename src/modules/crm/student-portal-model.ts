@@ -1,7 +1,6 @@
 import { lessonWallet, type LessonWallet } from "./lesson-wallet.ts";
 import {
-  assignedStudentCoach,
-  teamMemberCoach,
+  publicStudentCoach,
   isStudentCoach,
   type StudentCoach,
 } from "./student-coach.ts";
@@ -27,7 +26,6 @@ import {
   type Race,
 } from "./cycle-feedback.ts";
 import {
-  assignmentCoachId,
   coachingOutstanding,
   currentSubscription,
   onlineReceipts as onlineReceiptList,
@@ -53,8 +51,6 @@ export interface StudentPortalData {
   };
   services: TierAccess;
   coach?: StudentCoach;
-  /** Coach of each monthly plan, by assignment ID. */
-  planCoaches?: Record<string, StudentCoach>;
   workoutEntries?: import("./fitness-model.ts").WorkoutEntry[];
   maxes?: MaxRecord[];
   cycleFeedback?: CycleFeedback[];
@@ -131,11 +127,6 @@ export function parseStudentPortalData(value: unknown): StudentPortalData {
     ("maxes" in value &&
       value.maxes !== undefined &&
       !maxRecords.safeParse(value.maxes).success) ||
-    ("planCoaches" in value &&
-      value.planCoaches !== undefined &&
-      (!value.planCoaches ||
-        typeof value.planCoaches !== "object" ||
-        !Object.values(value.planCoaches).every(isStudentCoach))) ||
     ("onlineReceipts" in value &&
       value.onlineReceipts !== undefined &&
       !onlineReceiptList.safeParse(value.onlineReceipts).success) ||
@@ -184,15 +175,15 @@ export function studentProjection(
     (booking) => booking.studentId === id,
   );
   const assignments = services.plans
-    ? (state.assignments ?? []).filter((a) => a.studentId === id)
+    ? (state.assignments ?? [])
+        .filter((a) => a.studentId === id)
+        .map((a) => {
+          const visible = { ...a };
+          delete visible.coachId;
+          return visible;
+        })
     : [];
-  const planCoaches = Object.fromEntries(
-    assignments.flatMap((a) => {
-      const coachId = assignmentCoachId(state, a);
-      const coach = coachId ? teamMemberCoach(state, coachId) : undefined;
-      return coach ? [[a.id, coach]] : [];
-    }),
-  );
+  const coach = publicStudentCoach(state.admins);
   const subscription = currentSubscription(
     student.onlineSubscriptions,
     todayRome(),
@@ -208,13 +199,11 @@ export function studentProjection(
             durationMonths: subscription.durationMonths,
             startsOn: subscription.startsOn,
             endsOn: subscription.endsOn,
-            coachName:
-              state.admins.find((a) => a.id === subscription.coachId)?.name ??
-              "",
+            coachName: coach.name,
           },
         }
       : {}),
-    coach: assignedStudentCoach(state, student),
+    coach,
     workoutEntries: services.plans ? (student.workoutEntries ?? []) : [],
     maxes: services.plans ? (student.maxes ?? []) : [],
     cycleFeedback: services.plans ? (student.cycleFeedback ?? []) : [],
@@ -233,7 +222,6 @@ export function studentProjection(
       ...(student.photo ? { photo: student.photo } : {}),
     },
     assignments,
-    planCoaches,
     lessons: (projectedState.lessons ?? [])
       .filter(
         (l) =>

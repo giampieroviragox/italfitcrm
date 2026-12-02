@@ -9,7 +9,9 @@ import {
   weekStart,
   addDays,
   isFitnessData,
+  validateSessions,
 } from "../src/modules/crm/fitness-logic.ts";
+import { warmupExercises } from "../src/modules/crm/warmup.ts";
 import { csvCell, studentsCsv } from "../src/modules/crm/csv.ts";
 const now = Date.parse("2026-10-31T12:00:00Z");
 const student = (id) => ({
@@ -80,6 +82,26 @@ const state = () => ({
   ],
 });
 const check = (old, next) => assertFitnessTransition(old, next, now);
+test("il Warm up conserva il testo storico e accetta righe strutturate separate dal Workout", () => {
+  const p = plan();
+  const session = p.sessions[0];
+  session.preparation =
+    "• 5 min Cyclette\n- Mobilità caviglie: 2 × 8\nResta in zona facile.";
+  assert.deepEqual(
+    warmupExercises(session).map(({ name, reps }) => [name, reps]),
+    [
+      ["Cyclette", "5 min"],
+      ["Mobilità caviglie", "2 × 8"],
+      ["Resta in zona facile.", ""],
+    ],
+  );
+  const movement = { ...session.exercises[0], name: "Mobilità anca" };
+  session.warmup = [movement];
+  assert.equal(warmupExercises(session), session.warmup);
+  assert.doesNotThrow(() => validateSessions(p));
+  session.warmup.push(movement);
+  assert.throws(() => validateSessions(p), /duplicati/);
+});
 test("Rome time conversion respects winter, summer and rejects DST gaps/ambiguities", () => {
   assert.equal(romeToIso("2026-11-02T18:00"), "2026-11-02T17:00:00.000Z");
   assert.equal(romeToIso("2026-07-02T18:00"), "2026-07-02T16:00:00.000Z");

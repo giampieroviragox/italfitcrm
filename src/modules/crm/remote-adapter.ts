@@ -30,7 +30,7 @@ export interface SyncStatus {
   requiresRefresh: boolean;
 }
 /** Heavy parts of a student are loaded when their profile opens. */
-export type DetailStatus = "none" | "loading" | "ready" | "stale";
+export type DetailStatus = "none" | "loading" | "ready" | "stale" | "error";
 export interface RemoteStore {
   viewer: Viewer | null;
   snapshot: () => CrmState;
@@ -238,7 +238,7 @@ export function createRemoteStore(
       });
       emit();
     } catch (e) {
-      detail.set(studentId, { status: "none", generation });
+      detail.set(studentId, { status: "error", generation });
       emit();
       throw fail(e);
     }

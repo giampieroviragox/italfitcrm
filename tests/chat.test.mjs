@@ -5,6 +5,7 @@ import {
   chatAudience,
   chatAuthorKey,
   chatAuthors,
+  studentChatMessages,
   chatBody,
   chatMessagePhotos,
   chatPhotoContentType,
@@ -207,6 +208,26 @@ test("the student's profile photo goes with their messages", () => {
   // Served by /api/foto with the conversation's own access rules; the
   // version in the URL changes with every upload.
   assert.equal(authors["student:anna"].avatarUrl, "/api/foto/anna?v=f1");
+});
+
+test("student chat uses the public coach identity for every staff message", () => {
+  const messages = [
+    msg(1),
+    msg(2, { authorKind: "staff", authorRecord: "marta" }),
+    msg(3, { authorKind: "staff", authorRecord: "giorgio" }),
+  ];
+  const { messages: visible, authors } = studentChatMessages(
+    context(),
+    messages,
+  );
+  assert.deepEqual(
+    visible.map((message) => message.authorRecord),
+    ["anna", "coach", "coach"],
+  );
+  assert.equal(authors["staff:coach"].name, "Giorgio Galbiati");
+  assert.equal(authors["student:anna"].name, "Anna Test");
+  assert.equal(authors["staff:marta"], undefined);
+  assert.equal(messages[1].authorRecord, "marta");
 });
 
 test("archived or disabled students are not rung", () => {

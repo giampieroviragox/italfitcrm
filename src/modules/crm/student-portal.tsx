@@ -407,7 +407,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
               key={assignment.id + assignment.createdAt}
               assignment={assignment}
               entries={data.workoutEntries}
-              coach={data.planCoaches?.[assignment.id] ?? data.coach}
+              coach={data.coach}
               history={history}
               maxes={data.maxes}
               onSave={saveWorkout}
