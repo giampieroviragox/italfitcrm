@@ -22,7 +22,17 @@ import {
   changeAvailability,
   type AvailabilitySlot,
 } from "./availability";
-import { AvailabilityEditor } from "./availability-editor";
+import {
+  AvailabilityEditor,
+  type AvailabilityApplyOptions,
+} from "./availability-editor";
+import {
+  addPeriods,
+  changeSeries,
+  describeSeries,
+  followingInSeries,
+  repeatWeekly,
+} from "./availability-recurrence";
 import { SlotRoster } from "./availability-roster";
 import { clockLabel, type AvailabilitySelection } from "./availability-time";
 import { AvailabilityGrid } from "./availability-grid";
@@ -42,6 +52,12 @@ const slotDescription = (slot: AvailabilitySlot) => {
   const capacity = availabilityCapacity(slot);
   return `${day}, ${romeLocal(slot.start).slice(11)}–${romeLocal(slot.end).slice(11)}${slot.venue ? ` · ${trainingVenues[slot.venue]}` : ""} · ${capacity} ${capacity === 1 ? "posto" : "posti"}`;
 };
+const slotDay = (slot: AvailabilitySlot) =>
+  new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(slot.start));
 const slotLabel = (selection: AvailabilitySelection) => {
   const day = new Intl.DateTimeFormat("it-IT", {
     timeZone: "Europe/Rome",
@@ -78,6 +94,8 @@ export function AvailabilityCalendar({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  /** Weeks left out of a repetition because they were already taken. */
+  const [skipped, setSkipped] = useState("");
   const saved = member?.availability ?? [];
   const editedSlot =
     editing?.existing &&
@@ -89,25 +107,34 @@ export function AvailabilityCalendar({
   useUnsavedChanges(dirty, () => setDraft(null));
   const apply = (
     next: AvailabilitySlot | undefined,
-    previous?: AvailabilitySlot,
+    previous: AvailabilitySlot | undefined,
+    { until, scope }: AvailabilityApplyOptions,
   ) => {
-    const result = changeAvailability(slots, previous, next);
+    let result: AvailabilitySlot[];
+    let left: AvailabilitySlot[] = [];
+    if (previous) result = changeSeries(slots, previous, next, scope);
+    else if (next && until) {
+      const added = addPeriods(slots, repeatWeekly(next, until));
+      result = added.slots;
+      left = added.skipped;
+    } else result = changeAvailability(slots, previous, next);
     const original = draft?.original ?? JSON.stringify(saved);
     setDraft(
       JSON.stringify(result) === original ? null : { original, slots: result },
     );
+    setSkipped(
+      left.length
+        ? `${left.length === 1 ? "Saltata 1 settimana già occupata" : `Saltate ${left.length} settimane già occupate`}: ${left.map(slotDay).join(", ")}.`
+        : "",
+    );
     setNotice("");
     setError("");
   };
+  /** The draft stays while browsing weeks, so a weekly series can be checked before saving. */
   const changeWeek = (next: string) => {
     if (next === week) return;
-    const change = () => {
-      setDraft(null);
-      setNotice("");
-      setWeek(next);
-    };
-    if (dirty) setDiscardAction(() => change);
-    else change();
+    setNotice("");
+    setWeek(next);
   };
   const save = async () => {
     if (!member || !draft) return;
@@ -133,6 +160,7 @@ export function AvailabilityCalendar({
         };
       });
       setDraft(null);
+      setSkipped("");
       setConfirming(false);
       setNotice("Calendario salvato.");
     } catch (e) {
@@ -275,6 +303,9 @@ export function AvailabilityCalendar({
                   aria-hidden="true"
                 />
                 Modifiche non salvate
+                {skipped && (
+                  <span className="text-muted-foreground">· {skipped}</span>
+                )}
               </>
             ) : notice ? (
               <>
@@ -304,6 +335,7 @@ export function AvailabilityCalendar({
                 onClick={() =>
                   setDiscardAction(() => () => {
                     setDraft(null);
+                    setSkipped("");
                     setNotice("");
                   })
                 }
@@ -376,6 +408,11 @@ export function AvailabilityCalendar({
           selection={editing}
           close={() => setEditing(null)}
           apply={apply}
+          following={
+            editing.existing
+              ? followingInSeries(slots, editing.existing).length
+              : 1
+          }
           roster={
             editedSlot
               ? (venue) => (
@@ -406,10 +443,10 @@ export function AvailabilityCalendar({
         title="Salvare il calendario?"
         description={[
           added.length
-            ? `Aggiungi: ${added.map(slotDescription).join("; ")}.`
+            ? `Aggiungi: ${describeSeries(added, slotDescription).join("; ")}.`
             : "",
           removed.length
-            ? `Rimuovi: ${removed.map(slotDescription).join("; ")}.`
+            ? `Rimuovi: ${describeSeries(removed, slotDescription).join("; ")}.`
             : "",
         ]
           .filter(Boolean)

@@ -1,6 +1,7 @@
 "use client";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
 import { SelectControl } from "@/components/ui/select-control";
+import { CheckboxControl } from "@/components/ui/checkbox-control";
 import { useId, useState, type ReactNode } from "react";
 import { useClock } from "./use-clock";
 import {
@@ -20,22 +21,40 @@ import {
 } from "./availability";
 import type { LessonVenue } from "./lesson-wallet";
 import { isTrainingVenue, trainingVenues } from "./training-venues";
+import { RadioChoiceGroup } from "@/components/ui/radio-choice-group";
+import { addDays } from "./fitness-logic";
+import { weeklyDates, type SeriesScope } from "./availability-recurrence";
 
 const sliderMaxCapacity = 15;
+const onlyThis = "Solo questa fascia";
+const weekdayName = (date: string) =>
+  new Intl.DateTimeFormat("it-IT", { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${date}T12:00:00Z`),
+  );
+/** Options for a new period or for a period with later ones in its series. */
+export interface AvailabilityApplyOptions {
+  /** Last day of a weekly repetition of a new period. */
+  until?: string;
+  scope: SeriesScope;
+}
 
 export function AvailabilityEditor({
   selection,
   close,
   apply,
   roster,
+  following = 1,
 }: {
   selection: AvailabilitySelection;
+  /** Periods of the same weekly series from this one on, this one included. */
+  following?: number;
   /** Enrolled students of a published period, shown under the form. */
   roster?: (venue: LessonVenue | undefined) => ReactNode;
   close: () => void;
   apply: (
     next: AvailabilitySlot | undefined,
-    previous?: AvailabilitySlot,
+    previous: AvailabilitySlot | undefined,
+    options: AvailabilityApplyOptions,
   ) => void;
 }) {
   const now = useClock();
@@ -47,7 +66,11 @@ export function AvailabilityEditor({
     capacity: String(
       selection.existing ? availabilityCapacity(selection.existing) : 1,
     ),
+    weekly: false,
+    until: addDays(selection.date, 7 * 12),
+    following: false,
   };
+  const seriesLabel = `Questa e le successive (${following})`;
   const [values, setValues] = useState(defaults);
   const [error, setError] = useState("");
   const capacityHintId = useId();
@@ -69,9 +92,19 @@ export function AvailabilityEditor({
   } catch (e) {
     validation = (e as Error).message;
   }
+  let repeats = 1;
+  if (period && values.weekly && !selection.existing)
+    try {
+      repeats = weeklyDates(values.date, values.until).length;
+    } catch (e) {
+      period = null;
+      validation = (e as Error).message;
+    }
   const capacity = period ? availabilityCapacity(period) : 0;
+  const scope: SeriesScope =
+    selection.existing && values.following ? "following" : "one";
   const update = (
-    key: "date" | "start" | "end" | "capacity",
+    key: "date" | "start" | "end" | "capacity" | "until",
     value: string,
   ) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -87,7 +120,10 @@ export function AvailabilityEditor({
     try {
       if (next && Date.parse(next.start) <= now)
         throw new Error("Scegli un orario futuro.");
-      apply(next, selection.existing);
+      apply(next, selection.existing, {
+        scope,
+        until: !selection.existing && values.weekly ? values.until : undefined,
+      });
       close();
     } catch (e) {
       setError((e as Error).message);
@@ -163,6 +199,55 @@ export function AvailabilityEditor({
             <option value="monza">{trainingVenues.monza}</option>
           </SelectControl>
         </Field>
+        {!selection.existing && (
+          <div className="grid gap-3">
+            <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
+              <CheckboxControl
+                checked={values.weekly}
+                onChange={(event) => {
+                  setValues({ ...values, weekly: event.target.checked });
+                  setError("");
+                }}
+              />
+              Ripeti ogni {weekdayName(values.date)}
+            </label>
+            {values.weekly && (
+              <Field
+                label="Fino al"
+                hint="Ogni settimana diventa una fascia a sé: potrai modificarne o toglierne una singola."
+              >
+                <DatePicker
+                  required
+                  min={values.date}
+                  max={addDays(values.date, 7 * 52)}
+                  value={values.until}
+                  onChange={(v) => update("until", v)}
+                />
+              </Field>
+            )}
+          </div>
+        )}
+        {selection.existing && following > 1 && (
+          <fieldset className="min-w-0">
+            <legend className="text-sm font-medium">Applica a</legend>
+            <div className="mt-1.5">
+              <RadioChoiceGroup
+                label="Applica a"
+                name="availability-scope"
+                options={[onlyThis, seriesLabel]}
+                value={values.following ? seriesLabel : onlyThis}
+                onChange={(choice) => {
+                  setValues({ ...values, following: choice === seriesLabel });
+                  setError("");
+                }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Le successive sono le fasce dei {weekdayName(values.date)}{" "}
+              seguenti con lo stesso orario, sede e capienza.
+            </p>
+          </fieldset>
+        )}
         <fieldset className="min-w-0">
           <legend className="text-sm font-medium">Capienza della fascia</legend>
           <div className="mt-1.5 grid items-start gap-2 min-[480px]:grid-cols-[minmax(0,1fr)_auto] min-[480px]:gap-5">
@@ -249,7 +334,7 @@ export function AvailabilityEditor({
           <div>
             <p className="text-sm font-medium">
               {period
-                ? `${values.start}–${values.end} · ${durationLabel(availabilityDurationMinutes(period))}`
+                ? `${values.start}–${values.end} · ${durationLabel(availabilityDurationMinutes(period))}${repeats > 1 ? ` · ${repeats} settimane` : ""}`
                 : "Controlla orario e numero di posti"}
             </p>
             <p className="mt-1 text-xs leading-5">
@@ -271,12 +356,16 @@ export function AvailabilityEditor({
               onClick={() => submit(undefined)}
             >
               <Trash2 className="size-4" />
-              Rimuovi
+              {scope === "following" ? `Rimuovi ${following} fasce` : "Rimuovi"}
             </Button>
           )}
           <EditorCancel />
           <Button type="submit">
-            {selection.existing ? "Aggiorna fascia" : "Aggiungi al calendario"}
+            {selection.existing
+              ? scope === "following"
+                ? `Aggiorna ${following} fasce`
+                : "Aggiorna fascia"
+              : "Aggiungi al calendario"}
           </Button>
         </div>
       </form>
