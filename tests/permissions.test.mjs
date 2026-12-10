@@ -399,7 +399,8 @@ test("ricevute del Coaching online: invio, approvazione sugli abbonamenti più v
   const [first, second] = approved.students[0].onlineSubscriptions;
   assert.deepEqual(first.payments.at(-1), {
     amount: 19000,
-    date: "2026-11-18T10:00:00.000Z",
+    // Il giorno dichiarato dallo studente, non quello della verifica.
+    date: `${input.paidOn}T11:00:00.000Z`,
     by: "Annalisa",
     receiptId: "r1",
   });

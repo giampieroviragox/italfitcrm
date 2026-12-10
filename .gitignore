@@ -45,3 +45,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Note private delle chiamate con il cliente (contengono dati dei clienti)
+/docs/trascrizioni/chiamata-giorgio-2026-11-30.md
+/docs/feedback-giorgio-2026-11-30.md

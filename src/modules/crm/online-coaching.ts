@@ -75,6 +75,17 @@ export const coachingCommand = z.discriminatedUnion("action", [
     studentId: identifier,
     subscriptionId: identifier,
     amount: cents.min(1),
+    /** Day the money arrived (Europe/Rome); defaults to today. */
+    paidOn: day.optional(),
+  }),
+  z.object({
+    /** Corrects the day of a registered payment, found by its current date and amount. */
+    action: z.literal("paymentDate"),
+    studentId: identifier,
+    subscriptionId: identifier,
+    at: timestamp,
+    amount: cents.min(1),
+    paidOn: day,
   }),
   z.object({
     action: z.literal("review"),
@@ -95,6 +106,31 @@ export type CoachingCommand = z.infer<typeof coachingCommand>;
 
 const utc = (value: string) => new Date(`${value}T12:00:00Z`);
 const iso = (date: Date) => date.toISOString().slice(0, 10);
+const romeDay = (date: Date) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(date);
+
+/**
+ * Timestamp of a payment received on `paidOn` (Europe/Rome), so accounting
+ * counts it in the month the money arrived. Today keeps the current time; a
+ * past day is stored at midday in Rome.
+ */
+export function paymentTimestamp(paidOn: string | undefined, now: Date) {
+  const today = romeDay(now);
+  if (!paidOn || paidOn === today) return now.toISOString();
+  if (paidOn > today)
+    throw new Error("La data dell’incasso non può essere nel futuro.");
+  return `${paidOn}T11:00:00.000Z`;
+}
+
+/** Suggested day for a new payment: the subscription start for the first one, if already begun. */
+export function defaultPaymentDay(
+  subscription: Pick<OnlineSubscription, "startsOn" | "payments">,
+  today: string,
+) {
+  return !subscription.payments?.length && subscription.startsOn < today
+    ? subscription.startsOn
+    : today;
+}
 
 /** Last valid day: same day N months later, minus one (clamped to month end). */
 export function defaultEndDate(startsOn: string, months: number) {
@@ -313,10 +349,31 @@ export function applyCoachingCommand(
                 ...(s.payments ?? []),
                 {
                   amount: command.amount,
-                  date: now.toISOString(),
+                  date: paymentTimestamp(command.paidOn, now),
                   ...(actorName ? { by: actorName } : {}),
                 },
               ],
+            }
+          : s,
+      );
+    } else if (command.action === "paymentDate") {
+      const payments = existing.payments ?? [];
+      const index = payments.findIndex(
+        (p) => p.date === command.at && p.amount === command.amount,
+      );
+      if (index < 0)
+        throw new Error("L’incasso non esiste più. Aggiorna la pagina.");
+      const date = paymentTimestamp(command.paidOn, now);
+      // Same day: keep the original time instead of rewriting it.
+      if (romeDay(new Date(date)) === romeDay(new Date(command.at)))
+        return state;
+      next = current.map((s) =>
+        s.id === existing.id
+          ? {
+              ...s,
+              payments: payments.map((p, i) =>
+                i === index ? { ...p, date } : p,
+              ),
             }
           : s,
       );
@@ -450,7 +507,11 @@ function reviewOnlineReceipt(
               ...(s.payments ?? []),
               {
                 amount: shares.get(s.id)!,
-                date: now.toISOString(),
+                // Counted in the month the student paid, not when it was checked.
+                date: paymentTimestamp(
+                  receipt.paidOn > romeDay(now) ? undefined : receipt.paidOn,
+                  now,
+                ),
                 ...(reviewer ? { by: reviewer } : {}),
                 receiptId: receipt.id,
               },

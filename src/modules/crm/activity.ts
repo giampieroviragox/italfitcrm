@@ -48,6 +48,11 @@ const dateTime = (iso: string) =>
     timeStyle: "short",
     timeZone: "Europe/Rome",
   }).format(new Date(iso));
+const paymentDay = (iso: string) =>
+  new Intl.DateTimeFormat("it-IT", {
+    dateStyle: "medium",
+    timeZone: "Europe/Rome",
+  }).format(new Date(iso));
 const lessonLabel = (lesson: Lesson) =>
   `“${lesson.title}” · ${dateTime(lesson.startsAt)}`;
 const assignmentDetails = (a: PlanAssignment) => [
@@ -429,9 +434,33 @@ function subscriptionChanges(
             text: "Pagamento abbonamento registrato",
             details: [
               `${euros(p.amount)} · Coaching online ${s.durationMonths} mesi`,
+              `Incassato il ${paymentDay(p.date)}`,
               ...(p.by ? [`Registrato da ${p.by}`] : []),
             ],
           }));
+      const paidBefore = previous.payments ?? [],
+        moved = (s.payments ?? []).flatMap((p, i) =>
+          paidBefore[i] &&
+          paidBefore[i].amount === p.amount &&
+          paidBefore[i].date !== p.date
+            ? [{ from: paidBefore[i].date, to: p.date, amount: p.amount }]
+            : [],
+        );
+      if (
+        moved.length &&
+        paidBefore.length === (s.payments ?? []).length &&
+        !different(
+          { ...previous, payments: undefined },
+          { ...s, payments: undefined },
+        )
+      )
+        return moved.map((m) => ({
+          text: "Data incasso corretta",
+          details: [
+            `${euros(m.amount)} · Coaching online ${s.durationMonths} mesi`,
+            `Incassato il ${paymentDay(m.from)} → ${paymentDay(m.to)}`,
+          ],
+        }));
       const was = subscriptionDetails(previous, next),
         now = subscriptionDetails(s, next);
       return [

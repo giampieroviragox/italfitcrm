@@ -16,7 +16,9 @@ export function POST(request: Request) {
     try {
       requirePermission(
         scope,
-        (command.action === "payment" || command.action === "review") &&
+        (command.action === "payment" ||
+          command.action === "paymentDate" ||
+          command.action === "review") &&
           !scope.can("coaching")
           ? "accounting.online"
           : "coaching",

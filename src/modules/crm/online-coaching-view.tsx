@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { byStart, periodLabel } from "./plan-cycles";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
-import { todayRome } from "./fitness-logic";
+import { romeLocal, todayRome } from "./fitness-logic";
 import { euro } from "./lesson-wallet-view";
 import { normalize, type CrmState, type CrmStudent } from "./model";
 import {
@@ -18,6 +18,7 @@ import {
   coachingDurations,
   coachingPrices,
   defaultEndDate,
+  defaultPaymentDay,
   includedPlans,
   nextDay,
   subscriptionOpen,
@@ -362,6 +363,13 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
                     {money &&
                       ` · ${euro(s.price)} · incassato ${euro(subscriptionPaid(s))}`}
                   </p>
+                  {money && s.payments?.length ? (
+                    <SubscriptionPayments
+                      studentId={student.id}
+                      subscription={s}
+                      editable={!student.archived}
+                    />
+                  ) : null}
                   {money && subscriptionOpen(s) > 0 && !student.archived && (
                     <SubscriptionPaymentForm
                       studentId={student.id}
@@ -526,6 +534,133 @@ export function PlanCoachSelect({
   );
 }
 
+const paymentDayOf = (iso: string) => romeLocal(iso).slice(0, 10);
+
+/** Payments of a subscription, each with the day it arrived and a way to correct it. */
+function SubscriptionPayments({
+  studentId,
+  subscription,
+  editable,
+}: {
+  studentId: string;
+  subscription: OnlineSubscription;
+  editable: boolean;
+}) {
+  const payments = (subscription.payments ?? []).toSorted((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground">
+      <p>Incassi</p>
+      <ul className="space-y-1">
+        {payments.map((p) => (
+          <PaymentRow
+            key={`${p.date}-${p.amount}`}
+            studentId={studentId}
+            subscriptionId={subscription.id}
+            payment={p}
+            editable={editable}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PaymentRow({
+  studentId,
+  subscriptionId,
+  payment,
+  editable,
+}: {
+  studentId: string;
+  subscriptionId: string;
+  payment: NonNullable<OnlineSubscription["payments"]>[number];
+  editable: boolean;
+}) {
+  const current = paymentDayOf(payment.date);
+  const [editing, setEditing] = useState(false);
+  const [paidOn, setPaidOn] = useState(current);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const today = todayRome();
+  const label = `${formatDate(current)} · ${euro(payment.amount)}`;
+  if (!editing)
+    return (
+      <li className="flex flex-wrap items-center gap-x-2 tabular-nums">
+        <span>{label}</span>
+        {editable && (
+          <button
+            type="button"
+            aria-label={`Correggi la data dell’incasso del ${formatDate(current)} di ${euro(payment.amount)}`}
+            className="font-semibold underline underline-offset-4 hover:text-foreground"
+            onClick={() => {
+              setPaidOn(current);
+              setError("");
+              setEditing(true);
+            }}
+          >
+            Correggi data
+          </button>
+        )}
+      </li>
+    );
+  return (
+    <li>
+      <form
+        className="flex flex-wrap items-end gap-2 rounded-xl bg-muted p-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!paidOn) return setError("Scegli la data dell’incasso.");
+          if (paidOn > today)
+            return setError("La data dell’incasso non può essere nel futuro.");
+          if (paidOn === current) return setEditing(false);
+          setPending(true);
+          setError("");
+          try {
+            await updateOnlineCoaching({
+              action: "paymentDate",
+              studentId,
+              subscriptionId,
+              at: payment.date,
+              amount: payment.amount,
+              paidOn,
+            });
+            setEditing(false);
+          } catch (e) {
+            setError((e as Error).message);
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        <Field label={`Data dell’incasso di ${euro(payment.amount)}`}>
+          <DatePicker
+            required
+            max={today}
+            value={paidOn}
+            onChange={setPaidOn}
+          />
+        </Field>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Salvataggio…" : "Salva data"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setEditing(false)}
+        >
+          Annulla
+        </Button>
+        <div className="basis-full">
+          <FormError message={error} />
+        </div>
+      </form>
+    </li>
+  );
+}
+
 /** Registers money received for an online coaching subscription. */
 function SubscriptionPaymentForm({
   studentId,
@@ -536,9 +671,11 @@ function SubscriptionPaymentForm({
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
+  const [paidOn, setPaidOn] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const left = subscriptionOpen(subscription);
+  const today = todayRome();
   if (!open)
     return (
       <button
@@ -546,6 +683,8 @@ function SubscriptionPaymentForm({
         className="text-xs font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground"
         onClick={() => {
           setAmount(String(left / 100).replace(".", ","));
+          setPaidOn(defaultPaymentDay(subscription, today));
+          setError("");
           setOpen(true);
         }}
       >
@@ -560,6 +699,9 @@ function SubscriptionPaymentForm({
         const cents = Math.round(Number(amount.replace(",", ".")) * 100);
         if (!Number.isInteger(cents) || cents <= 0)
           return setError("Inserisci l’importo incassato.");
+        if (!paidOn) return setError("Scegli la data dell’incasso.");
+        if (paidOn > today)
+          return setError("La data dell’incasso non può essere nel futuro.");
         setPending(true);
         setError("");
         try {
@@ -568,6 +710,7 @@ function SubscriptionPaymentForm({
             studentId,
             subscriptionId: subscription.id,
             amount: cents,
+            paidOn,
           });
           setOpen(false);
         } catch (e) {
@@ -584,6 +727,9 @@ function SubscriptionPaymentForm({
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
         />
+      </Field>
+      <Field label="Data dell’incasso">
+        <DatePicker required max={today} value={paidOn} onChange={setPaidOn} />
       </Field>
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Salvataggio…" : "Registra"}

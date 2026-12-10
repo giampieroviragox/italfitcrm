@@ -369,3 +369,137 @@ test("il cambio di coach di un piano è validato e registrato in cronologia", ()
   content.assignments[0].snapshot.title = "Piano B";
   assert.throws(() => prepareTransition(saved, content), /pubblicati/);
 });
+
+test("l’incasso si registra nel giorno scelto e conta nel mese in cui è arrivato", async () => {
+  const { defaultPaymentDay, paymentTimestamp, submitOnlineReceipt } =
+    await import("../src/modules/crm/online-coaching.ts");
+  const { onlineMonth } = await import("../src/modules/crm/accounting.ts");
+  const created = create(state(), {
+    startsOn: "2026-11-02",
+    endsOn: "2027-05-01",
+    durationMonths: 6,
+    price: coachingPrices[6],
+  });
+  const sub = created.students[0].onlineSubscriptions[0];
+  // Il primo incasso propone l’inizio del pacchetto, i successivi la data di oggi.
+  assert.equal(defaultPaymentDay(sub, "2026-11-17"), "2026-11-02");
+  assert.equal(
+    defaultPaymentDay({ ...sub, startsOn: "2026-12-07" }, "2026-11-17"),
+    "2026-11-17",
+  );
+  const pay = (s, extra) =>
+    applyCoachingCommand(
+      s,
+      {
+        action: "payment",
+        studentId: "a",
+        subscriptionId: sub.id,
+        amount: 30_000,
+        ...extra,
+      },
+      now,
+    );
+  const paid = pay(created, { paidOn: "2026-10-29" });
+  const [payment] = paid.students[0].onlineSubscriptions[0].payments;
+  assert.equal(payment.date, "2026-10-29T11:00:00.000Z");
+  assert.equal(onlineMonth(paid, "2026-10").collected, 30_000);
+  assert.equal(onlineMonth(paid, "2026-11").collected, 0);
+  assert.equal(
+    defaultPaymentDay(paid.students[0].onlineSubscriptions[0], "2026-11-17"),
+    "2026-11-17",
+  );
+  // Senza data, o con la data di oggi, resta l’orario della registrazione.
+  assert.equal(
+    pay(created, {}).students[0].onlineSubscriptions[0].payments[0].date,
+    now.toISOString(),
+  );
+  assert.equal(paymentTimestamp("2026-11-17", now), now.toISOString());
+  assert.throws(() => pay(created, { paidOn: "2026-11-18" }), /futuro/);
+  assert.equal(
+    coachingCommand.safeParse({
+      action: "payment",
+      studentId: "a",
+      subscriptionId: sub.id,
+      amount: 100,
+      paidOn: "2026-02-30",
+    }).success,
+    false,
+  );
+  // Una ricevuta approvata conta nel giorno in cui lo studente ha pagato.
+  const sent = submitOnlineReceipt(
+    created,
+    "a",
+    { amount: 69_000, method: "bonifico", paidOn: "2026-10-30", note: "" },
+    { path: "a/r.webp", name: "r.webp", type: "image/webp", size: 10 },
+    "2026-11-17",
+    now,
+    "r1",
+  );
+  const approved = applyCoachingCommand(
+    sent,
+    { action: "review", studentId: "a", receiptId: "r1", decision: "approve" },
+    now,
+  );
+  assert.equal(
+    approved.students[0].onlineSubscriptions[0].payments[0].date,
+    "2026-10-30T11:00:00.000Z",
+  );
+  assert.equal(onlineMonth(approved, "2026-10").collected, 69_000);
+});
+
+test("la data di un incasso registrato si corregge e resta in cronologia", () => {
+  const base = prepareTransition(state(), state());
+  const created = prepareTransition(
+    base,
+    create(base, {
+      startsOn: "2026-11-02",
+      endsOn: "2027-05-01",
+      durationMonths: 6,
+      price: coachingPrices[6],
+    }),
+  );
+  const sub = created.students[0].onlineSubscriptions[0];
+  const paid = prepareTransition(
+    created,
+    applyCoachingCommand(
+      created,
+      {
+        action: "payment",
+        studentId: "a",
+        subscriptionId: sub.id,
+        amount: 69_000,
+      },
+      now,
+    ),
+  );
+  const [payment] = paid.students[0].onlineSubscriptions[0].payments;
+  const fix = (s, extra = {}) =>
+    applyCoachingCommand(
+      s,
+      {
+        action: "paymentDate",
+        studentId: "a",
+        subscriptionId: sub.id,
+        at: payment.date,
+        amount: 69_000,
+        paidOn: "2026-10-29",
+        ...extra,
+      },
+      now,
+    );
+  const fixed = prepareTransition(paid, fix(paid));
+  const [moved] = fixed.students[0].onlineSubscriptions[0].payments;
+  assert.equal(moved.date, "2026-10-29T11:00:00.000Z");
+  assert.equal(moved.amount, 69_000);
+  assert.equal(fixed.students[0].history.at(-1).text, "Data incasso corretta");
+  assert.match(
+    fixed.students[0].history.at(-1).details[1],
+    /17 nov 2026 → 29 ott 2026/,
+  );
+  // Un incasso già spostato o cambiato non si trova più con i dati vecchi.
+  assert.throws(() => fix(fixed), /non esiste più/);
+  assert.throws(() => fix(paid, { amount: 100 }), /non esiste più/);
+  assert.throws(() => fix(paid, { paidOn: "2026-11-18" }), /futuro/);
+  // Lo stesso giorno non cambia nulla.
+  assert.equal(fix(paid, { paidOn: "2026-11-17" }), paid);
+});
