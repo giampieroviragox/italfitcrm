@@ -37,3 +37,34 @@ test("il valore mensile di un piano somma sempre al prezzo dell'abbonamento", ()
     [2501, 2501, 2500, 2500],
   );
 });
+
+test("i piani consegnati prima del CRM contano nel pacchetto", async () => {
+  const { plansDelivered } =
+    await import("../src/modules/crm/online-coaching.ts");
+  const { cycleEnd } = await import("../src/modules/crm/plan-cycles.ts");
+  const cycle = (id, startsOn) => ({
+    id,
+    studentId: "anna",
+    planId: "p",
+    month: startsOn.slice(0, 7),
+    startsOn,
+    endsOn: cycleEnd(startsOn),
+    createdAt: `${startsOn}T10:00:00.000Z`,
+  });
+  // Pacchetto da 3 con 2 programmi già consegnati: il piano importato è il terzo.
+  const subscription = {
+    ...sub(30000, 3, "2026-10-12"),
+    endsOn: "2027-01-03",
+    plansBefore: 2,
+  };
+  const third = cycle("terzo", "2026-12-07");
+  const state = { ...stateWith(subscription), assignments: [third] };
+  assert.equal(plansDelivered([third], subscription), 3);
+  assert.equal(planValue(state, third), 10000);
+  // Un quarto ciclo va oltre i piani inclusi: nessun valore.
+  const fourth = cycle("quarto", "2027-01-04");
+  const over = { ...state, assignments: [third, fourth] };
+  assert.equal(planValue(over, fourth), 0);
+  // Senza il campo il conteggio resta quello dei piani assegnati.
+  assert.equal(plansDelivered([third], sub(30000, 3)), 1);
+});

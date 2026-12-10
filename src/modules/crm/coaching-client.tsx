@@ -12,6 +12,7 @@ import {
   assignmentsInPeriod,
   currentSubscription,
   includedPlans,
+  plansDelivered,
   subscriptionStatus,
 } from "./online-coaching";
 import {
@@ -239,13 +240,14 @@ export function CoachingClient({ id }: { id: string }) {
                 <dd>{coachLabel(state, subscription.coachId)}</dd>
                 <dt className="text-muted-foreground">Piani</dt>
                 <dd className="tabular-nums">
-                  {
+                  {plansDelivered(
                     assignmentsInPeriod(
                       state.assignments ?? [],
                       id,
                       subscription,
-                    ).length
-                  }{" "}
+                    ),
+                    subscription,
+                  )}{" "}
                   di {includedPlans(subscription)}
                 </dd>
               </dl>

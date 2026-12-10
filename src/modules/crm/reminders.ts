@@ -1,6 +1,6 @@
 import type { CrmState, CrmStudent } from "./model.ts";
 import { coachingRows, coachingTodo } from "./coaching-todo.ts";
-import { includedPlans } from "./online-coaching.ts";
+import { includedPlans, plansDelivered } from "./online-coaching.ts";
 import { shiftDay } from "./plan-cycles.ts";
 import { ageOn, birthDatePropertyId } from "./student-age.ts";
 
@@ -70,7 +70,7 @@ export function upcomingReminders(
           date: due.dueOn,
           student,
           title: "Nuovo programma da preparare",
-          detail: `Piano ${assigned.length + 1} di ${includedPlans(subscription)}`,
+          detail: `Piano ${plansDelivered(assigned, subscription) + 1} di ${includedPlans(subscription)}`,
           href: client(student),
         });
   for (const student of students)

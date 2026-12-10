@@ -3,6 +3,7 @@ import {
   assignmentsInPeriod,
   currentSubscription,
   includedPlans,
+  plansDelivered,
   subscriptionStatus,
 } from "./online-coaching.ts";
 import { shiftDay, trackDue, type CycleDue } from "./plan-cycles.ts";
@@ -54,7 +55,8 @@ export function coachingTodo(
       if (
         due.state !== "due" ||
         due.dueOn > r.subscription.endsOn ||
-        r.assigned.length >= includedPlans(r.subscription)
+        plansDelivered(r.assigned, r.subscription) >=
+          includedPlans(r.subscription)
       )
         return [];
       return [{ ...r, due: due as Extract<CycleDue, { state: "due" }> }];

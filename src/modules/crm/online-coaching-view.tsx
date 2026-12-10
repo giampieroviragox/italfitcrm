@@ -20,6 +20,7 @@ import {
   defaultEndDate,
   defaultPaymentDay,
   includedPlans,
+  plansDelivered,
   nextDay,
   subscriptionOpen,
   subscriptionPaid,
@@ -359,7 +360,8 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
                   </p>
                   <p className="text-muted-foreground tabular-nums">
                     Piani inclusi {includedPlans(s)} · assegnati nel periodo{" "}
-                    {assigned.length}
+                    {plansDelivered(assigned, s)}
+                    {s.plansBefore ? ` (${s.plansBefore} prima del CRM)` : ""}
                     {money &&
                       ` · ${euro(s.price)} · incassato ${euro(subscriptionPaid(s))}`}
                   </p>

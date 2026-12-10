@@ -33,6 +33,7 @@ import {
   assignmentsInPeriod,
   currentSubscription,
   includedPlans,
+  plansDelivered,
   subscriptionStatus,
 } from "./online-coaching";
 import { SubscriptionStatusBadge, coachLabel } from "./online-coaching-view";
@@ -210,13 +211,14 @@ export function StudentOverview({
             </Row>
             <Row label="Coach">{coachLabel(state, subscription.coachId)}</Row>
             <Row label="Piani">
-              {
+              {plansDelivered(
                 assignmentsInPeriod(
                   state.assignments ?? [],
                   student.id,
                   subscription,
-                ).length
-              }{" "}
+                ),
+                subscription,
+              )}{" "}
               di {includedPlans(subscription)}
             </Row>
           </>

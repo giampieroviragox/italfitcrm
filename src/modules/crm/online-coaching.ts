@@ -47,6 +47,11 @@ export const onlineSubscription = z.object({
   id: identifier,
   createdAt: timestamp,
   payments: z.array(subscriptionPayment).max(200).optional(),
+  /**
+   * Plans of this package delivered before the CRM (imported clients): they
+   * count toward the included plans although they are not assigned here.
+   */
+  plansBefore: z.number().int().min(0).max(12).optional(),
 });
 export type OnlineSubscription = z.infer<typeof onlineSubscription>;
 export const onlineSubscriptions = z.array(onlineSubscription).max(200);
@@ -177,6 +182,11 @@ export function subscriptionStatus(
 /** One four-week cycle for each month purchased. */
 export const includedPlans = (s: Pick<OnlineSubscription, "durationMonths">) =>
   s.durationMonths;
+/** Plans of a package already used: assigned in the CRM plus those delivered before it. */
+export const plansDelivered = (
+  assigned: readonly unknown[],
+  s: Pick<OnlineSubscription, "plansBefore">,
+) => assigned.length + (s.plansBefore ?? 0);
 
 /** Personalized plans whose cycle starts inside the subscription period. */
 export function assignmentsInPeriod(

@@ -15,6 +15,7 @@ import {
   assignmentCoachId,
   daysBetween,
   includedPlans,
+  plansDelivered,
   type SubscriptionStatus,
 } from "./online-coaching";
 import { coachingRows, coachingTodo } from "./coaching-todo";
@@ -201,7 +202,8 @@ export function OnlineCoachingWorkspace() {
                         {due.dueOn <= today
                           ? "Da fare subito"
                           : `Entro il ${formatDay(due.dueOn)}`}{" "}
-                        · piano {assigned.length + 1} di {includedPlans(s)}
+                        · piano {plansDelivered(assigned, s) + 1} di{" "}
+                        {includedPlans(s)}
                       </p>
                     </Link>
                   </li>
@@ -287,7 +289,8 @@ export function OnlineCoachingWorkspace() {
                           {coachLabel(state, s.coachId)}
                         </p>
                         <p className="text-muted-foreground tabular-nums">
-                          Piani {assigned.length} di {includedPlans(s)}
+                          Piani {plansDelivered(assigned, s)} di{" "}
+                          {includedPlans(s)}
                           {otherCoaches(assigned, s.coachId)}
                         </p>
                       </div>

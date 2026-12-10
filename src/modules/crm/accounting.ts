@@ -44,9 +44,11 @@ export function planValue(state: CrmState, assignment: PlanAssignment) {
     );
     if (!sub) return 0;
     const plans = includedPlans(sub);
-    const index = byStart(
+    const position = byStart(
       assignmentsInPeriod(state.assignments ?? [], assignment.studentId, sub),
     ).findIndex((a) => a.id === assignment.id);
+    // Plans delivered before the CRM come first in the package.
+    const index = position < 0 ? -1 : position + (sub.plansBefore ?? 0);
     if (index < 0 || index >= plans) return 0;
     const share = Math.floor(sub.price / plans);
     return share + (index < sub.price - share * plans ? 1 : 0);
