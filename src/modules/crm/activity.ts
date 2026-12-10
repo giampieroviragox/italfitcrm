@@ -21,6 +21,7 @@ import {
   type GuidedEnrollment,
 } from "./plan-cycles.ts";
 import { overallRatings, sessionLengths, type Race } from "./cycle-feedback.ts";
+import { intakeAnswerText, intakeField } from "./intake.ts";
 
 type Change = { text: string; details?: string[] };
 const guidedText = (list: GuidedEnrollment[] | undefined) =>
@@ -213,6 +214,7 @@ export function studentChanges(
     changes.push(...maxChanges(old, student));
     changes.push(...feedbackChanges(old, student, next));
     changes.push(...raceChanges(old, student));
+    changes.push(...intakeChanges(old, student));
     changes.push(...walletChanges(old, student));
     changes.push(
       ...receiptChanges(
@@ -531,6 +533,22 @@ function feedbackChanges(
       },
     ];
   });
+}
+/** Only sending is recorded: drafts are saved often while the student writes. */
+function intakeChanges(old: CrmStudent, student: CrmStudent): Change[] {
+  const intake = student.intake;
+  if (intake?.status !== "submitted" || old.intake?.status === "submitted")
+    return [];
+  return [
+    {
+      text: "Questionario iniziale inviato",
+      details: ["weightKg", "heightCm", "mainGoal"].flatMap((key) => {
+        const field = intakeField(key);
+        const value = field && intakeAnswerText(field, intake.answers[key]);
+        return value ? [`${field.label}: ${value}`] : [];
+      }),
+    },
+  ];
 }
 const raceLine = (r: Race) =>
   `${r.name} · ${day(r.date)}${r.location ? ` · ${r.location}` : ""}${r.addedBy ? ` · inserita da ${r.addedBy}` : ""}`;

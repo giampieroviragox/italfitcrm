@@ -59,6 +59,8 @@ export interface CrmStudent extends Omit<Student, "tierId"> {
   maxes?: import("./workout-log.ts").MaxRecord[];
   cycleFeedback?: import("./cycle-feedback.ts").CycleFeedback[];
   races?: import("./cycle-feedback.ts").Race[];
+  /** Initial questionnaire, filled in by the student. */
+  intake?: import("./intake.ts").Intake;
   /** Guided programs the student follows, each from its enrollment day. */
   guidedPrograms?: import("./plan-cycles.ts").GuidedEnrollment[];
   workoutEntries?: import("./fitness-model").WorkoutEntry[];

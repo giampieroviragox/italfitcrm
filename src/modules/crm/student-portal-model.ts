@@ -1,4 +1,5 @@
 import { lessonWallet, type LessonWallet } from "./lesson-wallet.ts";
+import { intake as intakeSchema, type Intake } from "./intake.ts";
 import {
   publicStudentCoach,
   isStudentCoach,
@@ -55,6 +56,8 @@ export interface StudentPortalData {
   maxes?: MaxRecord[];
   cycleFeedback?: CycleFeedback[];
   races?: Race[];
+  /** Initial questionnaire, draft or sent. */
+  intake?: Intake;
   assignments: PlanAssignment[];
   lessonWallet?: LessonWallet;
   coaching?: StudentCoaching;
@@ -124,6 +127,9 @@ export function parseStudentPortalData(value: unknown): StudentPortalData {
     ("races" in value &&
       value.races !== undefined &&
       !raceList.safeParse(value.races).success) ||
+    ("intake" in value &&
+      value.intake !== undefined &&
+      !intakeSchema.safeParse(value.intake).success) ||
     ("maxes" in value &&
       value.maxes !== undefined &&
       !maxRecords.safeParse(value.maxes).success) ||
@@ -208,6 +214,7 @@ export function studentProjection(
     maxes: services.plans ? (student.maxes ?? []) : [],
     cycleFeedback: services.plans ? (student.cycleFeedback ?? []) : [],
     races: student.races ?? [],
+    ...(student.intake ? { intake: student.intake } : {}),
     student: {
       id: student.id,
       firstName: student.firstName,

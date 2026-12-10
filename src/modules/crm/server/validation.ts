@@ -130,6 +130,7 @@ export function validateStaffUpdate(
         maxes: old?.maxes,
         cycleFeedback: old?.cycleFeedback,
         races: old?.races,
+        intake: old?.intake,
         // Logs of a removed assignment go with it.
         workoutEntries: (old?.workoutEntries ?? []).filter(
           (entry) => !removed.assignments?.includes(entry.assignmentId),

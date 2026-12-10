@@ -2,6 +2,7 @@ import { lessonWallet } from "./lesson-wallet.ts";
 import { onlineReceipts, onlineSubscriptions } from "./online-coaching.ts";
 import { maxRecords } from "./workout-log.ts";
 import { cycleFeedbacks, races } from "./cycle-feedback.ts";
+import { intake } from "./intake.ts";
 import { isPermission, isTeamRole } from "./permissions.ts";
 import {
   propertyTypes,
@@ -155,6 +156,7 @@ export function isCrmState(v: unknown): v is CrmState {
         (s.cycleFeedback === undefined ||
           cycleFeedbacks.safeParse(s.cycleFeedback).success) &&
         (s.races === undefined || races.safeParse(s.races).success) &&
+        (s.intake === undefined || intake.safeParse(s.intake).success) &&
         (s.guidedPrograms === undefined ||
           (Array.isArray(s.guidedPrograms) &&
             s.guidedPrograms.length <= guidedCategories.length &&

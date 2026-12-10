@@ -29,6 +29,7 @@ import { PaymentHistoryList } from "./payments-workspace";
 import { paymentHistory } from "./payment-history";
 import { MaxesPanel, WorkoutHistory } from "./workout-log-view";
 import { FeedbackHistory, RacesPanel } from "./cycle-feedback-view";
+import { StaffIntake } from "./intake-view";
 import { todayRome } from "./fitness-logic";
 import { assignmentPeriod } from "./plan-cycles";
 import { OnlineCoachingPanel, PlanCoachSelect } from "./online-coaching-view";
@@ -39,6 +40,7 @@ const profileTabs = [
   "overview",
   "properties",
   "coaching",
+  "intake",
   "plans",
   "training",
   "lessons",
@@ -194,6 +196,7 @@ export function StudentProfile({
               { id: "overview", label: "Panoramica" },
               { id: "properties", label: "Proprietà" },
               { id: "coaching", label: "Coaching online" },
+              { id: "intake", label: "Questionario" },
               { id: "plans", label: "Piani" },
               { id: "training", label: "Progressi e gare" },
               { id: "lessons", label: "Lezioni" },
@@ -372,6 +375,7 @@ export function StudentProfile({
               </>
             )}
             {tab === "coaching" && <OnlineCoachingPanel student={student} />}
+            {tab === "intake" && <StaffIntake student={student} />}
             {tab === "training" && (
               <div className="space-y-8">
                 <FeedbackHistory

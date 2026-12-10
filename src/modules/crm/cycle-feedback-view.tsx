@@ -141,7 +141,7 @@ function ChoiceCard({
   );
 }
 
-function RaceForm({
+export function RaceForm({
   initial,
   today,
   submitLabel,
@@ -233,7 +233,7 @@ function RaceForm({
   );
 }
 
-function RaceLine({
+export function RaceLine({
   race,
   today,
 }: {

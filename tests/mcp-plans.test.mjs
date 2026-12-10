@@ -149,6 +149,7 @@ test("mcpStudents searches accent-insensitively and hides private data", () => {
         },
       ],
       programmiGuidati: [],
+      questionarioIniziale: "assente",
     },
   ]);
   assert.equal(mcpStudents(state, "rossi").totale, 1, "archived excluded");

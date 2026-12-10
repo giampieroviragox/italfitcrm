@@ -7,6 +7,7 @@ import {
   mcpPlanFormat,
   mcpPlanTemplate,
   mcpPlanTemplates,
+  mcpStudentIntake,
   mcpStudentPlan,
   mcpStudents,
 } from "@/modules/crm/mcp-plans";
@@ -319,7 +320,7 @@ const handler = createMcpHandler(
       {
         title: "Cerca studenti",
         description:
-          "Cerca gli studenti Team Italfit per nome e cognome. Senza testo li elenca tutti (fino a 50). Restituisce il totale, se l’elenco è completo e, per ogni studente, ID, tier, se il servizio piani è attivo, i cicli di 4 settimane già assegnati (inizio, fine, titolo) e i programmi guidati che segue.",
+          "Cerca gli studenti Team Italfit per nome e cognome. Senza testo li elenca tutti (fino a 50). Restituisce il totale, se l’elenco è completo e, per ogni studente, ID, tier, se il servizio piani è attivo, i cicli di 4 settimane già assegnati (inizio, fine, titolo) i programmi guidati che segue e se ha compilato il questionario iniziale (inviato, bozza o assente).",
         inputSchema: z.object({
           testo: z
             .string()
@@ -371,6 +372,25 @@ const handler = createMcpHandler(
             data ?? mese,
           ),
         );
+      },
+    );
+    server.registerTool(
+      "leggi_questionario_iniziale",
+      {
+        title: "Leggi il questionario iniziale",
+        description:
+          "Restituisce il questionario iniziale del Coaching online compilato dallo studente nella sua area: età, città e lavoro, misure, tempo a disposizione, salute e infortuni, esperienza e attrezzatura, obiettivi, gare e massimali dichiarati, con le domande come etichette. Indica se è inviato o ancora in bozza. Usalo per preparare il primo piano di un cliente; per i piani successivi usa anche leggi_piano_studente.",
+        inputSchema: z.object({ studenteId: z.string().min(1).max(100) }),
+        annotations: readOnly,
+      },
+      async ({ studenteId }, ctx) => {
+        const result = mcpStudentIntake(
+          await crmState(ctx.http?.authInfo),
+          studenteId,
+        );
+        return result.trovato
+          ? json(result)
+          : { ...json(result), isError: true };
       },
     );
     server.registerTool(
@@ -518,7 +538,7 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "team-italfit-crm", version: "0.5.0" },
+    serverInfo: { name: "team-italfit-crm", version: "0.6.0" },
     instructions:
       "Strumenti del CRM Team Italfit per consultare studenti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. Prima di salvare consulta formato_piano e conferma con l’admin il contenuto del piano e il destinatario (cliente o programma guidato). I piani durano cicli di 4 settimane.",
   },

@@ -27,6 +27,7 @@ const icons = {
   prenotazioni: CalendarDays,
   profilo: CircleUser,
   chat: MessageCircle,
+  questionario: CircleUser,
 };
 export const studentPaths = {
   home: "/area-studente",
@@ -36,6 +37,7 @@ export const studentPaths = {
   prenotazioni: "/area-studente/prenotazioni",
   profilo: "/area-studente/profilo",
   chat: "/area-studente/chat",
+  questionario: "/area-studente/questionario",
 };
 const paths = studentPaths;
 

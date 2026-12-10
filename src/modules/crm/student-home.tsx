@@ -26,7 +26,8 @@ export type StudentView =
   | "progressi"
   | "prenotazioni"
   | "profilo"
-  | "chat";
+  | "chat"
+  | "questionario";
 
 export function StudentHome({
   services,

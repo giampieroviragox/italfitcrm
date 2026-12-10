@@ -6,6 +6,8 @@ import {
 } from "./cycle-feedback.ts";
 import { loggedSessions, setLabel } from "./workout-log.ts";
 import { todayRome } from "./fitness-logic.ts";
+import { intakeAnswerText, intakeSections, type RaceInput } from "./intake.ts";
+import { ageOn } from "./student-age.ts";
 import type {
   PlanAssignment,
   WorkoutExercise,
@@ -102,8 +104,74 @@ export function mcpStudents(
       programmiGuidati: (student.guidedPrograms ?? []).map((g) =>
         guidedLabel(g.category),
       ),
+      questionarioIniziale:
+        student.intake?.status === "submitted"
+          ? "inviato"
+          : student.intake
+            ? "bozza"
+            : "assente",
     };
   }
+}
+
+export type McpStudentIntake =
+  | { trovato: false; motivo: string }
+  | {
+      trovato: true;
+      studente: string;
+      stato: "inviato" | "bozza";
+      inviatoIl?: string;
+      aggiornatoIl: string;
+      sezioni: { titolo: string; risposte: Record<string, string> }[];
+      gareIndicate: RaceInput[];
+      foto: number;
+    };
+
+/**
+ * The initial questionnaire of a client, with the questions as labels: the
+ * starting point for the first plan. A draft is returned too, marked as such.
+ */
+export function mcpStudentIntake(
+  state: CrmState,
+  studentId: string,
+): McpStudentIntake {
+  const student = state.students.find((s) => s.id === studentId);
+  if (!student) return { trovato: false, motivo: "Studente non trovato." };
+  const intake = student.intake;
+  if (!intake)
+    return {
+      trovato: false,
+      motivo: "Lo studente non ha ancora compilato il questionario iniziale.",
+    };
+  return {
+    trovato: true,
+    studente: `${student.firstName} ${student.lastName}`.trim(),
+    stato: intake.status === "submitted" ? "inviato" : "bozza",
+    ...(intake.submittedAt ? { inviatoIl: intake.submittedAt } : {}),
+    aggiornatoIl: intake.updatedAt,
+    sezioni: intakeSections.flatMap((section) => {
+      const risposte = Object.fromEntries(
+        section.fields.flatMap((field): [string, string][] => {
+          // Contacts stay in the CRM: the plan needs the age, not the birth date.
+          if (field.key === "phone") return [];
+          if (field.key === "birthDate") {
+            const age = ageOn(
+              String(intake.answers.birthDate ?? ""),
+              todayRome(),
+            );
+            return age === null ? [] : [["Età", `${age} anni`]];
+          }
+          const text = intakeAnswerText(field, intake.answers[field.key]);
+          return text ? [[field.label, text]] : [];
+        }),
+      );
+      return Object.keys(risposte).length
+        ? [{ titolo: section.title, risposte }]
+        : [];
+    }),
+    gareIndicate: intake.races,
+    foto: intake.photos.length,
+  };
 }
 
 export type McpStudentPlan =

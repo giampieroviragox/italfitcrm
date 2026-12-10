@@ -7,7 +7,7 @@ import {
   type StudentView,
 } from "./student-home";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Check, CircleUser, KeyRound, LogOut } from "lucide-react";
+import { ArrowRight, Check, CircleUser, KeyRound, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { signOut } from "@/modules/auth/actions";
 import { StudentShell, studentNavItems } from "./student-shell";
@@ -36,6 +36,8 @@ import {
   type RaceCommand,
 } from "./cycle-feedback";
 import { FeedbackPrompt, FeedbackWizard } from "./cycle-feedback-view";
+import { IntakeForm, IntakePrompt, IntakeSent } from "./intake-view";
+import { intakeExpected, type IntakeCommand } from "./intake";
 import type { PlanAssignment } from "./fitness-model";
 import { ChatProvider } from "./chat-provider";
 import { cn } from "@/lib/utils";
@@ -47,6 +49,7 @@ const views: Record<string, StudentView> = {
   "/area-studente/prenotazioni": "prenotazioni",
   "/area-studente/profilo": "profilo",
   "/area-studente/chat": "chat",
+  "/area-studente/questionario": "questionario",
 };
 export function StudentPortal({
   initial,
@@ -212,6 +215,50 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
   const saveRace = (command: RaceCommand) => sendCommand("/api/gare", command);
   const saveFeedback = (command: FeedbackCommand) =>
     sendCommand("/api/questionario", command);
+  const saveIntake = (command: IntakeCommand) =>
+    sendCommand("/api/questionario-iniziale", command);
+  /** Adds or removes a questionnaire photo; returns an error message or "". */
+  const sendIntakePhoto = async (
+    photo: { blob: Blob; width: number; height: number } | string,
+  ) => {
+    // Coming back from the photo picker starts a refresh: wait for it.
+    if (refreshRef.current) await refreshRef.current;
+    if (pendingRef.current || refreshRef.current)
+      return "Attendi il salvataggio in corso e riprova.";
+    pendingRef.current = true;
+    try {
+      let next: unknown;
+      if (typeof photo === "string")
+        next = await requestJson(
+          `/api/questionario-iniziale/foto?id=${encodeURIComponent(photo)}`,
+          { method: "DELETE" },
+        );
+      else {
+        const body = new FormData();
+        const ext = photo.blob.type === "image/webp" ? "webp" : "jpg";
+        body.set(
+          "file",
+          new File([photo.blob], `foto.${ext}`, { type: photo.blob.type }),
+        );
+        body.set("width", String(photo.width));
+        body.set("height", String(photo.height));
+        next = await requestJson("/api/questionario-iniziale/foto", {
+          method: "POST",
+          body,
+        });
+      }
+      setData(parseStudentPortalData(next));
+      setAuthRequired(false);
+      return "";
+    } catch (e) {
+      setAuthRequired(e instanceof RequestError && e.status === 401);
+      return (e as Error).message;
+    } finally {
+      pendingRef.current = false;
+    }
+  };
+  const intakeDue =
+    intakeExpected(data.services) && data.intake?.status !== "submitted";
   const today = todayRome();
   const feedbackDue = data.services.plans
     ? pendingFeedback(
@@ -260,6 +307,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
     prenotazioni: "Allenamento in sede",
     profilo: "Il mio profilo",
     chat: "Chat con il coach",
+    questionario: "Questionario iniziale",
   };
   const history = loggedSessions(data.assignments, data.workoutEntries ?? []);
   const exerciseNames = [
@@ -321,6 +369,22 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
             </div>
           )}
       </header>
+      {view === "home" && intakeDue && (
+        <IntakePrompt intake={data.intake} href="/area-studente/questionario" />
+      )}
+      {view === "questionario" &&
+        (data.intake?.status === "submitted" ? (
+          <IntakeSent intake={data.intake} studentId={data.student.id} />
+        ) : (
+          <IntakeForm
+            studentId={data.student.id}
+            intake={data.intake}
+            today={today}
+            onSave={saveIntake}
+            onAddPhoto={sendIntakePhoto}
+            onRemovePhoto={sendIntakePhoto}
+          />
+        ))}
       {view === "home" && feedbackDue && (
         <div>
           <FeedbackPrompt
@@ -454,6 +518,24 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
             return sendCommand("/api/profilo", { birthDate });
           }}
         />
+      )}
+      {view === "profilo" && intakeExpected(data.services) && (
+        <Link
+          href="/area-studente/questionario"
+          className="mt-5 flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors hover:bg-muted"
+        >
+          <span>
+            <span className="block font-semibold">Questionario iniziale</span>
+            <span className="block text-sm text-muted-foreground">
+              {data.intake?.status === "submitted"
+                ? "Inviato: rivedi le tue risposte"
+                : data.intake
+                  ? "Bozza salvata: completalo e invialo al coach"
+                  : "Da compilare"}
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden />
+        </Link>
       )}
       {view !== "home" &&
         ((view === "progressi" && !data.services.plans) ||

@@ -30,6 +30,7 @@ import {
 } from "./plan-cycles";
 import { AssignmentEditor, PlanEditor } from "./plan-editor";
 import { PlanStudentPreview } from "./plan-student-preview";
+import { IntakeStatusCard } from "./intake-view";
 import {
   AssignedPlan,
   RemoveAssignmentDialog,
@@ -216,6 +217,7 @@ export function CoachingClient({ id }: { id: string }) {
           </section>
         </div>
         <aside className="min-w-0 space-y-6">
+          <IntakeStatusCard student={student} />
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="text-sm font-semibold">Abbonamento</h2>
             {subscription ? (
