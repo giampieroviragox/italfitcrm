@@ -91,3 +91,10 @@ export function bookableStudents(
       !bookingRestriction(withLesson, student.id, lesson.id),
   );
 }
+
+/** «Lezione / Milano / Rossi, Bianchi»: the default title of a lesson. */
+export function lessonTitle(location: string, surnames: string[]) {
+  return ["Lezione", location.trim(), surnames.join(", ")]
+    .filter(Boolean)
+    .join(" / ");
+}

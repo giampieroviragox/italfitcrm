@@ -20,6 +20,8 @@ import { todayRome, addDays, romeLocal, romeToIso } from "./fitness-logic";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { Lesson } from "./fitness-model";
 import { coachName, defaultCoachName } from "./student-coach";
+import { trainingVenues } from "./training-venues";
+import { lessonTitle } from "./lesson-booking";
 import {
   publishedAvailability,
   withPublishedAvailability,
@@ -79,7 +81,39 @@ function LessonEditor({
     [students, setStudents] = useState<string[]>([]),
     [places, setPlaces] = useState<number | null>(lesson?.capacity ?? null),
     [draftId] = useState(() => crypto.randomUUID()),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    // Milano or Monza (an older lesson keeps its own place).
+    [location, setLocation] = useState(
+      lesson?.location ?? trainingVenues.milano,
+    ),
+    [coach, setCoach] = useState(
+      coachName(lesson?.coach ?? member?.name ?? defaultCoachName),
+    ),
+    // «Lezione / Milano / Rossi» until the title is typed by hand.
+    [customTitle, setCustomTitle] = useState<string | null>(
+      lesson?.title ?? null,
+    );
+  const venues: string[] = Object.values(trainingVenues);
+  const coaches = [
+    ...new Set([
+      ...state.admins.map((admin) => coachName(admin.name)),
+      ...(lesson ? [coachName(lesson.coach)] : []),
+    ]),
+  ].filter(Boolean);
+  const enrolled = lesson
+    ? (state.bookings ?? [])
+        .filter((b) => b.lessonId === lesson.id && !b.cancelled)
+        .map((b) => b.studentId)
+    : students;
+  const title =
+    customTitle ??
+    lessonTitle(
+      location,
+      enrolled.flatMap((id) => {
+        const s = state.students.find((x) => x.id === id);
+        return s ? [s.lastName || s.firstName] : [];
+      }),
+    );
   // New lessons start with one place per chosen student.
   const capacity = Math.max(places ?? 1, students.length, 1);
   let startsAt = "";
@@ -104,7 +138,7 @@ function LessonEditor({
       description={
         lesson
           ? "L’orario è nel fuso Europe/Rome. Coach e sala non possono avere lezioni sovrapposte."
-          : "Scegli giorno, orario e gli studenti. Gli iscritti ricevono l’invito sul calendario Google."
+          : "Scegli giorno, orario e gli studenti. Gli iscritti ricevono un’email di conferma e l’invito sul calendario Google."
       }
       close={close}
     >
@@ -115,6 +149,7 @@ function LessonEditor({
           if (saving) return;
           try {
             const f = new FormData(e.currentTarget);
+            if (!title.trim()) throw new Error("Inserisci il titolo.");
             if (students.some((id) => !allowed.some((s) => s.id === id)))
               throw new Error(
                 "Uno studente scelto non ha le lezioni in sede nel suo tier. Toglilo o cambia il tier.",
@@ -124,12 +159,12 @@ function LessonEditor({
               ...(lesson?.availability
                 ? { availability: lesson.availability }
                 : {}),
-              title: String(f.get("title")).trim(),
+              title: title.trim(),
               startsAt: romeToIso(when),
               durationMinutes: Number(f.get("duration")),
               capacity,
-              coach: coachName(String(f.get("coach") ?? "")),
-              location: String(f.get("location")).trim(),
+              coach: coachName(coach),
+              location: location.trim(),
               cancelled: lesson?.cancelled ?? false,
             };
             setSaving(true);
@@ -165,14 +200,21 @@ function LessonEditor({
           }
         }}
       >
-        <Field label="Titolo lezione *">
+        <Field
+          label="Titolo lezione *"
+          hint={
+            customTitle === null
+              ? "Si compila da sede e studenti; puoi cambiarlo."
+              : undefined
+          }
+        >
           <input
             className={control}
             required
             name="title"
             maxLength={120}
-            defaultValue={lesson?.title ?? "Allenamento in sede"}
-            placeholder="Es. Functional training"
+            value={title}
+            onChange={(e) => setCustomTitle(e.target.value)}
           />
         </Field>
         <LessonDateTime value={when} onChange={setWhen} />
@@ -205,23 +247,36 @@ function LessonEditor({
             />
           </Field>
         </div>
-        <Field label="Coach *">
-          <input
-            className={control}
-            required
-            name="coach"
-            defaultValue={coachName(lesson?.coach ?? member?.name ?? "")}
-            placeholder={defaultCoachName}
-          />
-        </Field>
-        <Field label="Sala o luogo *">
-          <input
-            className={control}
-            required
-            name="location"
-            defaultValue={lesson?.location ?? "Sala principale"}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Sede *">
+            <SelectControl
+              className={control}
+              required
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            >
+              {[...new Set([...venues, location])].map((venue) => (
+                <option key={venue} value={venue}>
+                  {venue}
+                </option>
+              ))}
+            </SelectControl>
+          </Field>
+          <Field label="Coach *">
+            <SelectControl
+              className={control}
+              required
+              value={coach}
+              onChange={(e) => setCoach(e.target.value)}
+            >
+              {coaches.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </SelectControl>
+          </Field>
+        </div>
         {!lesson && (
           <div className="space-y-2">
             <p className="text-sm font-medium">Studenti</p>
