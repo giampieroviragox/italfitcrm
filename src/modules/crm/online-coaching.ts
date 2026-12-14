@@ -52,6 +52,8 @@ export const onlineSubscription = z.object({
    * count toward the included plans although they are not assigned here.
    */
   plansBefore: z.number().int().min(0).max(12).optional(),
+  /** Website order (WooCommerce) that created it: the same order is applied once. */
+  orderId: z.string().min(1).max(40).optional(),
 });
 export type OnlineSubscription = z.infer<typeof onlineSubscription>;
 export const onlineSubscriptions = z.array(onlineSubscription).max(200);

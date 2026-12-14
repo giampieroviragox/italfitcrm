@@ -44,6 +44,17 @@ Per pubblicare il template brandizzato di recupero, apri **Authentication → Em
 
 Il servizio segnala conferma o mancata conferma dell’invio; in caso di errore conserva l’alternativa del link manuale. Non effettua reinvii automatici.
 
+## Ordini dal sito (WooCommerce)
+
+Decisione del 14 dicembre 2026: niente registrazione pubblica. Un ordine pagato sul sito crea il cliente nel CRM e gli manda l’invito.
+
+- **Webhook:** su WordPress, WooCommerce → Impostazioni → Avanzate → Webhook → Aggiungi. Stato «Attivo», argomento «Ordine aggiornato» (`order.updated`), URL di consegna `https://<dominio del gestionale>/api/negozio/ordini`, versione API WP REST v3, un segreto lungo e casuale. Lo stesso segreto va su Vercel come `WOOCOMMERCE_WEBHOOK_SECRET`; senza, ogni chiamata è rifiutata.
+- **Cosa fa:** considera solo gli ordini pagati («In lavorazione» o «Completato» con data di pagamento). Cerca il cliente per email oppure crea la scheda con tier Coaching online e coach Giorgio Galbiati. Registra ogni pacchetto riconosciuto («Percorso personalizzato / coaching» con 3, 6 o 12 mesi, trimestrale, semestrale o annuale nel nome) dal lunedì successivo al pagamento, o dopo il pacchetto in corso, con l’incasso dell’ordine (IVA compresa) alla data di pagamento. Lascia un commento nella scheda con il numero d’ordine e gli eventuali prodotti non riconosciuti.
+- **Invito:** se il cliente non ha ancora un account, l’invito parte subito via email (lo stesso del pulsante «Invita studente»). Al primo accesso trova il questionario iniziale.
+- **Mai due volte:** l’abbonamento conserva il numero d’ordine e lo stesso ordine ricevuto più volte non aggiunge niente; un cliente già invitato non viene reinvitato.
+- **Errori:** firma sbagliata → 401. Errori temporanei (database) → 503, così WooCommerce riprova. Ordini non pagati o non validi → 200 senza modifiche, perché WooCommerce disattiva i webhook che falliscono di continuo.
+- Codice fiscale e indirizzo restano su WordPress: il CRM salva solo nome, email, telefono, pacchetto e incasso.
+
 ## Verifiche di questo passaggio
 
 62 test automatici, lint, TypeScript e build locale. Sette prove sul database reale: salvataggio delle abilitazioni, scansioni del link non distruttive e conferma POST con controllo dell’origine, isolamento online/sede, limiti concorrenti, cancellazione dopo riduzione dei servizi, invio email disabilitato correttamente.

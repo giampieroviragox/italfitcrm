@@ -7,9 +7,7 @@ import {
 } from "@/modules/crm/server/auth";
 import { seesStudent, staffScope } from "@/modules/crm/permissions";
 import { readCrm } from "@/modules/crm/server/repository";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { signInvite } from "@/modules/auth/invite-context";
-import { appUrl } from "@/lib/supabase/config";
+import { prepareAccessLink } from "@/modules/crm/server/access-link";
 import {
   emailConfiguration,
   emailStatus,
@@ -67,55 +65,7 @@ export async function POST(request: Request) {
         409,
         "Riattiva l’accesso dalla scheda prima di generare un nuovo link.",
       );
-    const admin = createAdminClient();
-    let generated = await admin.auth.admin.generateLink({
-      type: person.access ? "recovery" : "invite",
-      email: person.email,
-    });
-    if (generated.error && !person.access) {
-      generated = await admin.auth.admin.generateLink({
-        type: "recovery",
-        email: person.email,
-      });
-    }
-    if (
-      generated.error ||
-      !generated.data.user ||
-      !generated.data.properties?.hashed_token
-    )
-      throw new HttpError(
-        503,
-        "Impossibile preparare il link di accesso. Riprova tra poco.",
-      );
-    const targetUser = generated.data.user.id;
-    const { error } = await admin.rpc("crm_link_access_v2", {
-      p_actor: user.id,
-      p_user: targetUser,
-      p_role: input.kind,
-      p_record: person.id,
-      p_email: person.email,
-    });
-    if (error)
-      throw new HttpError(
-        409,
-        "L’account è già collegato oppure la scheda è cambiata. Ricarica e verifica l’email.",
-      );
-    const type =
-      generated.data.properties.verification_type === "invite"
-        ? "invite"
-        : "recovery";
-    const link = new URL("/invito", appUrl());
-    link.searchParams.set(
-      "access",
-      signInvite(
-        {
-          email: generated.data.user.email ?? person.email,
-          token_hash: generated.data.properties.hashed_token,
-          type,
-        },
-        process.env.SUPABASE_SECRET_KEY ?? "",
-      ),
-    );
+    const { link } = await prepareAccessLink(user.id, input.kind, person);
     let emailSent = false,
       emailError = "";
     if (input.delivery === "email") {
@@ -124,7 +74,7 @@ export async function POST(request: Request) {
           emailConfiguration(),
           person.email,
           "firstName" in person ? person.firstName : person.name,
-          link.toString(),
+          link,
           undefined,
           person.access ? "reinvite" : "invite",
         );
@@ -135,7 +85,7 @@ export async function POST(request: Request) {
       }
     }
     return Response.json(
-      { link: link.toString(), email: person.email, emailSent, emailError },
+      { link: link, email: person.email, emailSent, emailError },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {
