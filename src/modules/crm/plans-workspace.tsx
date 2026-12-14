@@ -267,12 +267,15 @@ export function PlanDetail({ id }: { id: string }) {
             <Button variant="outline" onClick={() => setEditing(true)}>
               Modifica
             </Button>
-            <Button
-              disabled={plan.status !== "published"}
-              onClick={() => setAssign(true)}
-            >
-              Assegna piano
-            </Button>
+            {/* A client's plan or a guided block is never assigned by hand. */}
+            {!plan.studentId && !plan.guidedCategory && (
+              <Button
+                disabled={plan.status !== "published"}
+                onClick={() => setAssign(true)}
+              >
+                Assegna piano
+              </Button>
+            )}
             <ActionMenu
               label="Azioni piano"
               items={[

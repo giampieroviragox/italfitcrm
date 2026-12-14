@@ -16,6 +16,7 @@ import type {
 } from "./fitness-model";
 import { todayRome, validateSessions } from "./fitness-logic";
 import { currentSubscription, defaultPlanCoachId } from "./online-coaching";
+import { nextPersonalStart, publishPersonalPlan } from "./personal-plans";
 import type { CrmStudent } from "./model";
 import {
   assignmentPeriod,
@@ -75,6 +76,22 @@ export function PlanEditor({
   const [original] = useState(JSON.stringify(plan)),
     [baseline] = useState(JSON.stringify(draft)),
     [error, setError] = useState("");
+  // A client's plan is theirs: publishing puts it on their next cycle.
+  const state = useCrm();
+  const today = todayRome();
+  const client = draft.studentId
+    ? state.students.find((s) => s.id === draft.studentId)
+    : undefined;
+  const clientName = client
+    ? `${client.firstName} ${client.lastName}`.trim()
+    : "";
+  const cycles = (state.assignments ?? []).filter((a) => a.planId === draft.id);
+  const [startChoice, setStartChoice] = useState<string | null>(null);
+  const startsOn =
+    startChoice ??
+    (draft.studentId
+      ? nextPersonalStart(state, draft.studentId, today)
+      : today);
   const [sessionId, setSessionId] = useState("");
   const active =
     draft.sessions.find((s) => s.id === sessionId) ?? draft.sessions[0];
@@ -116,9 +133,11 @@ export function PlanEditor({
     <Editor
       title={plan ? "Modifica piano" : "Nuovo piano"}
       description={
-        plan
-          ? "Le assegnazioni già esistenti conservano la loro copia."
-          : "Imposta il piano e organizza le sessioni di allenamento."
+        client
+          ? `Piano di ${clientName}: quando lo pubblichi lo trova nel suo prossimo ciclo di 4 settimane.`
+          : plan
+            ? "Le assegnazioni già esistenti conservano la loro copia."
+            : "Imposta il piano e organizza le sessioni di allenamento."
       }
       wide
       dirty={JSON.stringify(draft) !== baseline}
@@ -156,12 +175,13 @@ export function PlanEditor({
                   ? { publishedAt: new Date().toISOString() }
                   : {}),
               };
-              return {
+              const withPlan = {
                 ...s,
                 plans: plan
                   ? (s.plans ?? []).map((p) => (p.id === next.id ? next : p))
                   : [next, ...(s.plans ?? [])],
               };
+              return publishPersonalPlan(withPlan, next, startsOn, todayRome());
             });
             saved?.(draft.id);
             close();
@@ -193,13 +213,41 @@ export function PlanEditor({
               }
             >
               <option value="draft">Bozza</option>
-              <option value="published">Pubblicato</option>
+              <option value="published">
+                {client ? "Pubblicato · lo vede il cliente" : "Pubblicato"}
+              </option>
               {plan?.status === "archived" && (
                 <option value="archived">Archiviato</option>
               )}
             </SelectControl>
           </Field>
         </div>
+        {client &&
+          (cycles.length ? (
+            <p className="rounded-xl bg-muted px-4 py-3 text-sm" role="status">
+              {clientName} lo ha nel ciclo{" "}
+              {cycles.map((a) => periodLabel(a)).join(", ")}.{" "}
+              {draft.status === "published"
+                ? "Salvando, vede subito le modifiche."
+                : "Torna pubblicato per mostrarglielo di nuovo."}
+            </p>
+          ) : draft.status === "published" ? (
+            <Field
+              label="Inizio del ciclo *"
+              hint={`${clientName} lo trova dal ${formatDay(startsOn)} al ${formatDay(cycleEnd(startsOn))} (4 settimane). Proposto il giorno dopo la fine del ciclo in corso.`}
+            >
+              <DatePicker
+                required
+                value={startsOn}
+                onChange={(v) => setStartChoice(v)}
+              />
+            </Field>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Bozza: {clientName} non la vede. Scegli «Pubblicato» per dargliela
+              nel prossimo ciclo.
+            </p>
+          ))}
         <details
           open={Boolean(plan?.description) || undefined}
           className="rounded-xl border bg-card px-4 py-3"

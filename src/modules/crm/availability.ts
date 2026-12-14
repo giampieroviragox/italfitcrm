@@ -11,6 +11,10 @@ export interface AvailabilitySlot {
 const minuteMs = 60000;
 export const maxAvailabilityCapacity = 1440;
 
+/** Places and venue proposed for a new availability slot. */
+export const defaultSlotCapacity = 8;
+export const defaultSlotVenue = "milano" as const;
+
 export function availabilityCapacity(slot: AvailabilitySlot): number {
   return slot.slotCount ?? 1;
 }

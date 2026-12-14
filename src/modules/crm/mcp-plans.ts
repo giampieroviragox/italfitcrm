@@ -371,7 +371,7 @@ Esercizio: { id?, name, sets, reps, restSeconds, notes?, videoUrl? }
 - restSeconds: intero da 0 a 900.
 - notes: testo, anche vuoto. videoUrl: link http/https facoltativo.
 
-Date nel fuso Europe/Rome, formato "AAAA-MM-GG". Ogni piano dura un ciclo di 4 settimane (28 giorni): l'admin sceglie il giorno di inizio quando lo assegna, di norma il giorno dopo la fine del ciclo precedente.
+Date nel fuso Europe/Rome, formato "AAAA-MM-GG". Ogni piano dura un ciclo di 4 settimane (28 giorni): per un cliente parte quando l'admin lo pubblica, di norma il giorno dopo la fine del ciclo precedente.
 
 Programmi guidati (Hyrox, Old School, Hybrid, Home Edition): ogni bozza è un BLOCCO di 4 settimane, numerato (destinatario.blocco: 1, 2, …). Gli iscritti fanno i blocchi in ordine; il Blocco 1 di solito contiene la settimana di test. Campi in più:
 - Piano: intro (testo lungo: legenda, zone, regole, sostituzioni), weeks [{ week, title, guidance }] (fase o obiettivo di ogni settimana), loadBasis { rm: 1|3|5, factor } (es. Hybrid { rm: 3, factor: 1.07 } = 1RM stimato; Hyrox e Old School { rm: 5, factor: 1 }).
@@ -381,7 +381,7 @@ Lo studente vede solo il proprio livello e, se ha registrato i massimali, i kg a
 
 Destinatario: ogni nuova bozza appartiene a un cliente del Coaching online { studenteId } (ID da cerca_studenti) oppure a un programma guidato { programmaGuidato: "hyrox" | "old-school" | "hybrid" | "home-edition" }. La bozza compare subito nella pagina del cliente o del programma.
 
-Salvataggio: salva_bozza_piano crea una nuova bozza oppure, con modelloId, sostituisce il contenuto di una bozza esistente. I piani pubblicati non si modificano: si crea una nuova bozza (anche partendo da leggi_modello_piano). La pubblicazione e l’assegnazione del ciclo le fa l’admin nel CRM dal link restituito.`;
+Salvataggio: salva_bozza_piano crea una nuova bozza oppure, con modelloId, sostituisce il contenuto di una bozza esistente. I piani pubblicati non si modificano: si crea una nuova bozza (anche partendo da leggi_modello_piano). La pubblicazione la fa l’admin nel CRM dal link restituito: pubblicato, il piano di un cliente va nel suo prossimo ciclo; i blocchi dei programmi guidati si assegnano agli iscritti.`;
 
 /** Where a new draft belongs. */
 export type McpRecipient =

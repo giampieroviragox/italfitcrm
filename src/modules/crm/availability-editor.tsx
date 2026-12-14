@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Editor, EditorCancel, Field, FormError, control } from "./ui";
 import {
   availabilityCapacity,
+  defaultSlotCapacity,
+  defaultSlotVenue,
   availabilityDurationMinutes,
   maxAvailabilityCapacity,
   type AvailabilitySlot,
@@ -62,9 +64,14 @@ export function AvailabilityEditor({
     date: selection.date,
     start: selection.start,
     end: selection.end,
-    venue: selection.existing?.venue ?? ("" as const),
+    // New slots: Milano and 8 places (14/12/2026), both changeable.
+    venue: selection.existing
+      ? (selection.existing.venue ?? ("" as const))
+      : defaultSlotVenue,
     capacity: String(
-      selection.existing ? availabilityCapacity(selection.existing) : 1,
+      selection.existing
+        ? availabilityCapacity(selection.existing)
+        : defaultSlotCapacity,
     ),
     weekly: false,
     until: addDays(selection.date, 7 * 12),

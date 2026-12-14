@@ -18,7 +18,6 @@ import {
 import { LocalNotice, FormError, Field, control } from "./ui";
 import { useNavigationRequest } from "./use-unsaved-changes";
 import { StudentEditor } from "./student-editor";
-import { AssignmentEditor } from "./plan-editor";
 import { AssignedPlan, RemoveAssignmentDialog } from "./plans-workspace";
 import type { PlanAssignment } from "./fitness-model";
 import { lessonDate } from "./lessons-workspace";
@@ -95,7 +94,6 @@ export function StudentProfile({
   const commentList = useRef<HTMLOListElement>(null);
   const [commentPending, setCommentPending] = useState(false);
   const [commentResult, setCommentResult] = useState("");
-  const [assigning, setAssigning] = useState(false);
   const [removingAssignment, setRemovingAssignment] =
     useState<PlanAssignment | null>(null);
   const [tab, setTab] = useState(() => {
@@ -354,14 +352,12 @@ export function StudentProfile({
                   <h2 className="text-sm font-medium text-muted-foreground">
                     Piani
                   </h2>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={student.archived}
-                    onClick={() => setAssigning(true)}
+                  <Link
+                    href={`/admin/coaching-online/${encodeURIComponent(id)}`}
+                    className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    Assegna piano
-                  </Button>
+                    Piani del cliente
+                  </Link>
                 </div>
                 {(state.assignments ?? [])
                   .filter((a) => a.studentId === id)
@@ -698,9 +694,6 @@ export function StudentProfile({
           </section>
         </div>
       </div>
-      {assigning && (
-        <AssignmentEditor studentId={id} close={() => setAssigning(false)} />
-      )}
     </>
   );
 }

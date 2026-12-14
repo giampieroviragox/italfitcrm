@@ -667,7 +667,7 @@ const handler = createMcpHandler(
             linkPiano: planLink(ctx.http?.req, plan.id),
             prossimiPassi: plan.guidedCategory
               ? "L’admin apre il programma guidato, controlla la bozza, la pubblica come Blocco N e la assegna agli iscritti che lo devono iniziare."
-              : "L’admin apre la pagina del cliente, controlla la bozza, la pubblica e assegna il prossimo ciclo di 4 settimane.",
+              : "L’admin apre la pagina del cliente, controlla la bozza e la pubblica: il cliente la trova nel suo prossimo ciclo di 4 settimane (data d’inizio proposta in automatico).",
           });
         } catch (error) {
           return failure(error);

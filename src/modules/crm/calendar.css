@@ -126,25 +126,28 @@
   gap: 1px;
   overflow: hidden;
   z-index: 5;
-  border: 1px solid var(--input);
-  border-left: 3px solid var(--workspace-accent);
-  border-radius: 9px;
-  padding: 7px 8px;
-  background: var(--muted);
+  border: 1px solid
+    color-mix(in srgb, var(--workspace-accent) 30%, var(--border));
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--workspace-accent) 8%, var(--card));
   color: var(--foreground);
   text-align: left;
   line-height: 16px;
-  transition: background 120ms;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  transition:
+    background 120ms,
+    border-color 120ms;
 }
 .crm-cal-event:not(:disabled):hover {
-  border-color: var(--workspace-accent);
-  background: var(--input);
+  border-color: color-mix(in srgb, var(--workspace-accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--workspace-accent) 14%, var(--card));
 }
 .crm-cal-event:disabled {
   border-color: var(--border);
-  border-left-color: var(--muted-foreground);
   background: var(--subtle);
   color: var(--muted-foreground);
+  box-shadow: none;
 }
 .crm-cal-event:focus-visible {
   outline: 2px solid var(--foreground);
@@ -155,6 +158,7 @@
   z-index: 1;
   font-size: 12px;
   font-weight: 600;
+  color: color-mix(in srgb, var(--workspace-accent) 70%, var(--foreground));
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,13 +216,16 @@
   color: var(--foreground);
 }
 .crm-cal-lesson-link {
-  border-left-color: var(--foreground);
-  background: var(--subtle);
+  border-color: var(--border-hover);
+  background: var(--card);
 }
 .crm-cal-lesson-link:not(:disabled):hover {
-  border-color: var(--border-hover);
-  border-left-color: var(--foreground);
+  border-color: var(--foreground);
   background: var(--muted);
+}
+.crm-cal-lesson-link .crm-cal-event-title,
+.crm-cal-event:disabled .crm-cal-event-title {
+  color: inherit;
 }
 .crm-cal-lesson-link[data-cancelled="true"] .crm-cal-event-title {
   text-decoration: line-through;

@@ -25,11 +25,12 @@ import {
   assignmentPeriod,
   formatDay,
   guidedLabel,
+  periodLabel,
   runningAssignments,
   trackDue,
   type CycleDue,
 } from "./plan-cycles";
-import { AssignmentEditor, PlanEditor } from "./plan-editor";
+import { PlanEditor } from "./plan-editor";
 import { PlanStudentPreview } from "./plan-student-preview";
 import { IntakeStatusCard } from "./intake-view";
 import {
@@ -60,7 +61,6 @@ export function CoachingClient({ id }: { id: string }) {
   const can = useCan();
   const today = todayRome();
   const [editing, setEditing] = useState<WorkoutPlan | "new" | null>(null),
-    [assigning, setAssigning] = useState<string | null>(null),
     [removing, setRemoving] = useState<PlanAssignment | null>(null);
   if (!hydrated)
     return (
@@ -294,12 +294,14 @@ export function CoachingClient({ id }: { id: string }) {
                       {p.sessions.length === 1 ? "sessione" : "sessioni"}
                       {" · "}
                       {(() => {
-                        const n = (state.assignments ?? []).filter(
+                        const own = (state.assignments ?? []).filter(
                           (a) => a.planId === p.id,
-                        ).length;
-                        return n
-                          ? `assegnato a ${n} ${n === 1 ? "ciclo" : "cicli"}`
-                          : "non ancora assegnato";
+                        );
+                        return own.length
+                          ? `nel ciclo ${own.map((a) => periodLabel(a)).join(", ")}`
+                          : p.status === "published"
+                            ? "pubblicato"
+                            : "bozza: pubblicala per darla al cliente";
                       })()}
                     </p>
                     {canPlans && (
@@ -311,22 +313,6 @@ export function CoachingClient({ id }: { id: string }) {
                           onClick={() => setEditing(p)}
                         >
                           Modifica
-                        </Button>
-                        <Button
-                          size="sm"
-                          disabled={
-                            p.status !== "published" ||
-                            student.archived ||
-                            !plansEnabled
-                          }
-                          title={
-                            p.status !== "published"
-                              ? "Pubblica il piano per assegnarlo"
-                              : undefined
-                          }
-                          onClick={() => setAssigning(p.id)}
-                        >
-                          Assegna ciclo
                         </Button>
                       </div>
                     )}
@@ -364,13 +350,6 @@ export function CoachingClient({ id }: { id: string }) {
           plan={editing === "new" ? undefined : editing}
           owner={{ studentId: id }}
           close={() => setEditing(null)}
-        />
-      )}
-      {assigning && (
-        <AssignmentEditor
-          planId={assigning}
-          studentId={id}
-          close={() => setAssigning(null)}
         />
       )}
       <RemoveAssignmentDialog
