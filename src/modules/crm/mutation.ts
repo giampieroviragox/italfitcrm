@@ -13,6 +13,8 @@ export function mutationState(current: CrmState, proposed: CrmState): CrmState {
         onlineSubscriptions: undefined,
         onlineReceipts: undefined,
         maxes: undefined,
+        measurements: undefined,
+        testResults: undefined,
         cycleFeedback: undefined,
         races: undefined,
         intake: undefined,

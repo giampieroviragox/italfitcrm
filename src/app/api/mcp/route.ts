@@ -16,9 +16,19 @@ import {
   mcpClientProfile,
   mcpPlansToPrepare,
 } from "@/modules/crm/mcp-client";
-import { chatAuthors, staffSeesChat } from "@/modules/crm/chat";
+import {
+  chatAudience,
+  chatAuthors,
+  chatBody,
+  chatMaxLength,
+  staffSeesChat,
+} from "@/modules/crm/chat";
 import { mcpPrincipal, verifyMcpToken } from "@/modules/crm/server/mcp-auth";
-import { readChatContext, readChatPage } from "@/modules/crm/server/chat-store";
+import {
+  postChatMessage,
+  readChatContext,
+  readChatPage,
+} from "@/modules/crm/server/chat-store";
 import type { CrmState } from "@/modules/crm/model";
 import { HttpError } from "@/modules/crm/server/errors";
 import {
@@ -499,6 +509,82 @@ const handler = createMcpHandler(
       },
     );
     server.registerTool(
+      "invia_messaggio_chat",
+      {
+        title: "Scrivi in chat al cliente",
+        description:
+          "Scrive un messaggio nella chat del cliente a nome del membro del team collegato (il cliente vede il coach Giorgio Galbiati, come per ogni messaggio del team). Usalo per rispondere o scrivere al cliente SOLO dopo che l’admin ha approvato il testo esatto in questa conversazione. Leggi prima la chat con leggi_chat_studente. Se lo studente non ha ancora un account, vedrà il messaggio al primo accesso. Con lo stesso idInvio un nuovo tentativo non duplica il messaggio.",
+        inputSchema: z.object({
+          studenteId: z.string().min(1).max(100),
+          testo: z
+            .string()
+            .min(1)
+            .max(chatMaxLength)
+            .describe("Il testo approvato dall’admin, in italiano."),
+          idInvio: z
+            .uuid()
+            .optional()
+            .describe(
+              "UUID facoltativo: riusalo se ripeti lo stesso invio dopo un errore, così il messaggio non si duplica.",
+            ),
+        }),
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async ({ studenteId, testo, idInvio }, ctx) => {
+        try {
+          const { userId, access } = mcpPrincipal(ctx.http?.authInfo);
+          const body = chatBody(testo);
+          if (!body.ok)
+            return {
+              ...json({ inviato: false, motivo: body.error }),
+              isError: true,
+            };
+          const context = await readChatContext(studenteId);
+          if (!context.student || context.student.archived)
+            return {
+              ...json({ inviato: false, motivo: "Studente non trovato." }),
+              isError: true,
+            };
+          if (!staffSeesChat(context, access.record_id))
+            return {
+              ...json({ inviato: false, motivo: "Non segui questo studente." }),
+              isError: true,
+            };
+          const message = await postChatMessage({
+            studentId: studenteId,
+            author: { userId, kind: "staff", recordId: access.record_id },
+            clientId: idInvio ?? crypto.randomUUID(),
+            body: body.body,
+            recipients: chatAudience(context),
+          });
+          const account = context.accounts.some(
+            (a) => a.role === "student" && a.recordId === studenteId,
+          );
+          return json({
+            inviato: true,
+            giaInviato: message.duplicate,
+            numero: message.seq,
+            data: message.createdAt,
+            studente:
+              `${context.student.firstName} ${context.student.lastName}`.trim(),
+            ...(account
+              ? {}
+              : {
+                  nota: "Lo studente non ha ancora un account: leggerà il messaggio al primo accesso.",
+                }),
+            link: `${origin(ctx.http?.req)}/admin/chat/${encodeURIComponent(studenteId)}`,
+          });
+        } catch (error) {
+          return failure(error);
+        }
+      },
+    );
+    server.registerTool(
       "elenca_modelli_piano",
       {
         title: "Elenca i modelli di piano",
@@ -643,9 +729,9 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "team-italfit-crm", version: "0.7.0" },
+    serverInfo: { name: "team-italfit-crm", version: "0.8.0" },
     instructions:
-      "Strumenti del CRM Team Italfit per consultare clienti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. I piani durano cicli di 4 settimane. Per preparare il prossimo piano di un cliente: 1) programmi_da_preparare (o cerca_studenti) per l’ID; 2) leggi_scheda_cliente (pacchetto e numero del piano, date del prossimo ciclo, massimali, gare, obiettivo, note dello staff); 3) leggi_questionario_iniziale; 4) leggi_piano_studente per l’ultimo piano con feedback di fine piano e registro degli allenamenti; 5) leggi_chat_studente per le richieste recenti; 6) formato_piano; 7) conferma con l’admin e salva_bozza_piano con il destinatario. Esprimi i carichi in percentuale dei massimali registrati (lift e loadBasis) così lo studente vede i kg. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano.",
+      "Strumenti del CRM Team Italfit per consultare clienti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. I piani durano cicli di 4 settimane. Per preparare il prossimo piano di un cliente: 1) programmi_da_preparare (o cerca_studenti) per l’ID; 2) leggi_scheda_cliente (pacchetto e numero del piano, date del prossimo ciclo, massimali, gare, obiettivo, note dello staff); 3) leggi_questionario_iniziale; 4) leggi_piano_studente per l’ultimo piano con feedback di fine piano e registro degli allenamenti; 5) leggi_chat_studente per le richieste recenti; 6) formato_piano; 7) conferma con l’admin e salva_bozza_piano con il destinatario. Esprimi i carichi in percentuale dei massimali registrati (lift e loadBasis) così lo studente vede i kg. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano. Puoi scrivere e rispondere ai clienti con invia_messaggio_chat, ma solo dopo che l’admin ha approvato il testo esatto: mostralo prima e invia dopo il suo sì.",
   },
 );
 

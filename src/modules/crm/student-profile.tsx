@@ -11,6 +11,7 @@ import {
   addStudentComment,
   useCan,
   updateStudentMaxes,
+  updateStudentProgress,
   updateStudentRaces,
   useStudentDetail,
 } from "./store";
@@ -28,6 +29,8 @@ import { StudentOverview } from "./student-overview";
 import { PaymentHistoryList } from "./payments-workspace";
 import { paymentHistory } from "./payment-history";
 import { MaxesPanel, WorkoutHistory } from "./workout-log-view";
+import { BodyPanel, TestsPanel } from "./progress-view";
+import type { ProgressCommand } from "./progress-records";
 import { FeedbackHistory, RacesPanel } from "./cycle-feedback-view";
 import { StaffIntake } from "./intake-view";
 import { todayRome } from "./fitness-logic";
@@ -57,6 +60,18 @@ const timestamp = (value: string) =>
     timeStyle: "short",
     timeZone: "Europe/Rome",
   }).format(new Date(value));
+async function progressCommand(
+  id: string,
+  command: ProgressCommand,
+): Promise<string> {
+  try {
+    await updateStudentProgress(id, command);
+    return "";
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
 export function StudentProfile({
   id,
   embedded = false,
@@ -436,6 +451,26 @@ export function StudentProfile({
                             return (e as Error).message;
                           }
                         }
+                  }
+                />
+                <BodyPanel
+                  data={student}
+                  today={todayRome()}
+                  staff
+                  onCommand={
+                    student.archived
+                      ? undefined
+                      : (command) => progressCommand(id, command)
+                  }
+                />
+                <TestsPanel
+                  data={student}
+                  today={todayRome()}
+                  staff
+                  onCommand={
+                    student.archived
+                      ? undefined
+                      : (command) => progressCommand(id, command)
                   }
                 />
               </div>

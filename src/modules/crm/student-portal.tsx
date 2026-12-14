@@ -28,6 +28,7 @@ import {
 import { LessonWalletView } from "./lesson-wallet-view";
 import { StudentProgress } from "./student-progress";
 import { loggedSessions, type MaxCommand } from "./workout-log";
+import type { ProgressCommand } from "./progress-records";
 import {
   feedbackFor,
   feedbackIsOpen,
@@ -212,6 +213,8 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
   };
   const saveMax = (command: MaxCommand) =>
     sendCommand("/api/massimali", command);
+  const saveProgress = (command: ProgressCommand) =>
+    sendCommand("/api/progressi", command);
   const saveRace = (command: RaceCommand) => sendCommand("/api/gare", command);
   const saveFeedback = (command: FeedbackCommand) =>
     sendCommand("/api/questionario", command);
@@ -493,6 +496,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
           today={today}
           onRace={saveRace}
           onMax={saveMax}
+          onProgress={saveProgress}
         />
       )}
       {feedbackPlan && (

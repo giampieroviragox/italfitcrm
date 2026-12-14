@@ -1,10 +1,18 @@
 "use client";
 import Image from "next/image";
 import { useId, useState, useRef, useEffect, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Flag, Gauge, Wind } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  Flag,
+  Gauge,
+  Wind,
+} from "lucide-react";
 import type { StudentCoach } from "./student-coach";
-import type { WorkoutProgram } from "./fitness-model";
+import type { WorkoutProgram, WorkoutSession } from "./fitness-model";
 import { programSections } from "./program-sections";
+import { planGlossary } from "./plan-glossary";
 
 export function CoachNote({
   text,
@@ -157,16 +165,20 @@ function DetailsCard({
 export function ProgramDetails({
   program,
   intro,
+  sessions = [],
 }: {
   program?: WorkoutProgram;
   intro?: string;
+  /** Sessions of the plan, to build the legend of the terms it uses. */
+  sessions?: WorkoutSession[];
 }) {
   const zones = program?.paceZones ?? [];
   const sections = [
     ...programSections(program?.guidance, "Indicazioni del percorso"),
     ...programSections(intro, "Indicazioni del programma"),
   ];
-  if (!zones.length && !sections.length) return null;
+  const glossary = planGlossary(program, intro, sessions);
+  if (!zones.length && !sections.length && !glossary.length) return null;
   return (
     <section aria-label="Dettagli del programma" className="space-y-2">
       {zones.length > 0 && (
@@ -206,6 +218,23 @@ export function ProgramDetails({
           </p>
         </DetailsCard>
       ))}
+      {glossary.length > 0 && (
+        <DetailsCard
+          title="Legenda"
+          icon={<BookOpen className="size-4" strokeWidth={1.75} />}
+        >
+          <dl className="divide-y">
+            {glossary.map((item) => (
+              <div key={item.term} className="px-4 py-3">
+                <dt className="text-sm font-semibold">{item.term}</dt>
+                <dd className="mt-0.5 text-sm leading-6 text-muted-foreground">
+                  {item.meaning}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </DetailsCard>
+      )}
     </section>
   );
 }

@@ -1,4 +1,10 @@
 import { lessonWallet, type LessonWallet } from "./lesson-wallet.ts";
+import {
+  bodyMeasurements,
+  testResults as testResultList,
+  type BodyMeasurement,
+  type TestResult,
+} from "./progress-records.ts";
 import { intake as intakeSchema, type Intake } from "./intake.ts";
 import {
   publicStudentCoach,
@@ -54,6 +60,8 @@ export interface StudentPortalData {
   coach?: StudentCoach;
   workoutEntries?: import("./fitness-model.ts").WorkoutEntry[];
   maxes?: MaxRecord[];
+  measurements?: BodyMeasurement[];
+  testResults?: TestResult[];
   cycleFeedback?: CycleFeedback[];
   races?: Race[];
   /** Initial questionnaire, draft or sent. */
@@ -133,6 +141,12 @@ export function parseStudentPortalData(value: unknown): StudentPortalData {
     ("maxes" in value &&
       value.maxes !== undefined &&
       !maxRecords.safeParse(value.maxes).success) ||
+    ("measurements" in value &&
+      value.measurements !== undefined &&
+      !bodyMeasurements.safeParse(value.measurements).success) ||
+    ("testResults" in value &&
+      value.testResults !== undefined &&
+      !testResultList.safeParse(value.testResults).success) ||
     ("onlineReceipts" in value &&
       value.onlineReceipts !== undefined &&
       !onlineReceiptList.safeParse(value.onlineReceipts).success) ||
@@ -212,6 +226,8 @@ export function studentProjection(
     coach,
     workoutEntries: services.plans ? (student.workoutEntries ?? []) : [],
     maxes: services.plans ? (student.maxes ?? []) : [],
+    measurements: student.measurements ?? [],
+    testResults: student.testResults ?? [],
     cycleFeedback: services.plans ? (student.cycleFeedback ?? []) : [],
     races: student.races ?? [],
     ...(student.intake ? { intake: student.intake } : {}),

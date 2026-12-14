@@ -656,7 +656,11 @@ export function StudentPlan({
             {plan.description && (
               <CoachNote text={plan.description} coach={coach} />
             )}
-            <ProgramDetails program={plan.program} intro={plan.intro} />
+            <ProgramDetails
+              program={plan.program}
+              intro={plan.intro}
+              sessions={plan.sessions}
+            />
           </aside>
         )}
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">

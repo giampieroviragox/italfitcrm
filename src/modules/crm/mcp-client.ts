@@ -25,6 +25,13 @@ import { coachName } from "./student-coach.ts";
 import { studentTierLabel } from "./student-tiers.ts";
 import { studentAccess } from "./tier-access.ts";
 import { currentMaxes } from "./workout-log.ts";
+import {
+  bodyMetrics,
+  estimatedPaces,
+  measurementSeries,
+  testHistory,
+  testValueLabel,
+} from "./progress-records.ts";
 
 /**
  * What the connector reads about one client to prepare the next plan:
@@ -157,6 +164,34 @@ function clientProfile(state: CrmState, student: CrmStudent, today: string) {
       ),
       storico: m.history.map((r) => ({ rm: r.reps, kg: r.kg, data: r.date })),
     })),
+    misure: bodyMetrics.flatMap((metric) => {
+      const points = measurementSeries(student, metric.key);
+      if (!points.length) return [];
+      return [
+        {
+          misura: `${metric.label} (${metric.unit})`,
+          valori: points.map((p) => ({ data: p.date, valore: p.value })),
+        },
+      ];
+    }),
+    test: testHistory(student.testResults ?? []).map((h) => ({
+      test: h.test.label,
+      ultimo: {
+        data: h.latest.date,
+        risultato: testValueLabel(h.test, h.latest.value),
+      },
+      migliore: {
+        data: h.best.date,
+        risultato: testValueLabel(h.test, h.best.value),
+      },
+      storico: h.results.map((r) => ({
+        data: r.date,
+        risultato: testValueLabel(h.test, r.value),
+        ...(r.loadKg ? { caricoKg: r.loadKg } : {}),
+        ...(r.notes ? { note: r.notes } : {}),
+      })),
+    })),
+    ritmiStimati: estimatedPaces(student.testResults ?? []),
     gare: (student.races ?? [])
       .toSorted((a, b) => a.date.localeCompare(b.date))
       .map((r) => ({

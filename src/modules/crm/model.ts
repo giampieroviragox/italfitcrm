@@ -57,6 +57,10 @@ export interface CrmStudent extends Omit<Student, "tierId"> {
   /** Receipts uploaded by the student for online coaching payments. */
   onlineReceipts?: import("./lesson-wallet.ts").Receipt[];
   maxes?: import("./workout-log.ts").MaxRecord[];
+  /** Weight and circumferences over time, recorded by the student or the team. */
+  measurements?: import("./progress-records.ts").BodyMeasurement[];
+  /** Results of the predefined fitness tests. */
+  testResults?: import("./progress-records.ts").TestResult[];
   cycleFeedback?: import("./cycle-feedback.ts").CycleFeedback[];
   races?: import("./cycle-feedback.ts").Race[];
   /** Initial questionnaire, filled in by the student. */

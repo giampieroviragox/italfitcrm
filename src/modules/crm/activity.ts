@@ -1,5 +1,12 @@
 import { studentTierIds, studentTierLabel } from "./student-tiers.ts";
 import {
+  bodyMetrics,
+  fitnessTest,
+  testValueLabel,
+  type BodyMeasurement,
+  type TestResult,
+} from "./progress-records.ts";
+import {
   displayValue,
   formatPropertyValue,
   type CrmState,
@@ -212,6 +219,7 @@ export function studentChanges(
       changes.push({ text: "Proprietà CRM aggiornate", details: properties });
     changes.push(...subscriptionChanges(old, student, next));
     changes.push(...maxChanges(old, student));
+    changes.push(...progressChanges(old, student));
     changes.push(...feedbackChanges(old, student, next));
     changes.push(...raceChanges(old, student));
     changes.push(...intakeChanges(old, student));
@@ -499,6 +507,55 @@ function maxChanges(old: CrmStudent, student: CrmStudent): Change[] {
     ...(removed.length
       ? [{ text: "Massimale eliminato", details: removed.map(maxLine) }]
       : []),
+  ];
+}
+
+function progressChanges(old: CrmStudent, student: CrmStudent): Change[] {
+  const by = (r: { recordedBy?: string }) =>
+    r.recordedBy ? ` · inserito da ${r.recordedBy}` : "";
+  const measureLine = (m: BodyMeasurement) =>
+    `${day(m.date)} · ${bodyMetrics
+      .flatMap((metric) =>
+        m[metric.key] === undefined
+          ? []
+          : [
+              `${metric.label} ${String(m[metric.key]).replace(".", ",")} ${metric.unit}`,
+            ],
+      )
+      .join(", ")}${by(m)}`;
+  const testLine = (r: TestResult) => {
+    const test = fitnessTest(r.test);
+    return `${test?.label ?? r.test} · ${test ? testValueLabel(test, r.value) : r.value} · ${day(r.date)}${by(r)}`;
+  };
+  const diff = <T extends { id: string }>(
+    before: T[],
+    after: T[],
+    added: string,
+    removed: string,
+    line: (item: T) => string,
+  ): Change[] => {
+    const plus = after.filter((r) => !before.some((x) => x.id === r.id));
+    const minus = before.filter((r) => !after.some((x) => x.id === r.id));
+    return [
+      ...(plus.length ? [{ text: added, details: plus.map(line) }] : []),
+      ...(minus.length ? [{ text: removed, details: minus.map(line) }] : []),
+    ];
+  };
+  return [
+    ...diff(
+      old.measurements ?? [],
+      student.measurements ?? [],
+      "Misure registrate",
+      "Misure eliminate",
+      measureLine,
+    ),
+    ...diff(
+      old.testResults ?? [],
+      student.testResults ?? [],
+      "Test registrato",
+      "Test eliminato",
+      testLine,
+    ),
   ];
 }
 

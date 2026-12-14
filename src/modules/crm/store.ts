@@ -5,6 +5,7 @@ import type { CrmState } from "./model";
 import { applyWalletCommand, type WalletCommand } from "./lesson-wallet";
 import { applyCoachingCommand, type CoachingCommand } from "./online-coaching";
 import { applyMaxCommand, type MaxCommand } from "./workout-log";
+import { applyProgressCommand, type ProgressCommand } from "./progress-records";
 import { applyRaceCommand, type RaceCommand } from "./cycle-feedback";
 import { todayRome } from "./fitness-logic";
 import type { Permission } from "./permissions";
@@ -237,6 +238,28 @@ export async function updateStudentMaxes(
   }
   return updateCrm((state) =>
     applyMaxCommand(
+      state,
+      studentId,
+      command,
+      todayRome(),
+      new Date(),
+      "Amministratore demo",
+    ),
+  );
+}
+
+/** Staff record or remove a student's measurements and test results. */
+export async function updateStudentProgress(
+  studentId: string,
+  command: ProgressCommand,
+) {
+  if (supabaseConfigured) {
+    if (!activeRemoteStore)
+      throw new Error("Il CRM si sta caricando. Riprova tra un istante.");
+    return activeRemoteStore.progress(studentId, command);
+  }
+  return updateCrm((state) =>
+    applyProgressCommand(
       state,
       studentId,
       command,
