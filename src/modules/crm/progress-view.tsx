@@ -13,6 +13,8 @@ import {
   estimatedPaces,
   fitnessTest,
   fitnessTests,
+  isQuestionnaireResult,
+  studentTestResults,
   measurementSeries,
   parseDuration,
   testHistory,
@@ -334,7 +336,7 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
   const [load, setLoad] = useState("");
   const [notes, setNotes] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const results = data.testResults ?? [];
+  const results = studentTestResults(data);
   const history = testHistory(results);
   const paces = estimatedPaces(results);
   const test = fitnessTest(testId)!;
@@ -599,21 +601,23 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
                             </span>
                           )}
                         </span>
-                        {onCommand && (staff || !r.recordedBy) && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            disabled={pending}
-                            aria-label={`Elimina il test del ${formatDate(r.date)}`}
-                            onClick={() => {
-                              if (window.confirm("Eliminare questo test?"))
-                                void run({ action: "removeTest", id: r.id });
-                            }}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        )}
+                        {onCommand &&
+                          !isQuestionnaireResult(r) &&
+                          (staff || !r.recordedBy) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              disabled={pending}
+                              aria-label={`Elimina il test del ${formatDate(r.date)}`}
+                              onClick={() => {
+                                if (window.confirm("Eliminare questo test?"))
+                                  void run({ action: "removeTest", id: r.id });
+                              }}
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          )}
                       </li>
                     ))}
                   </ul>

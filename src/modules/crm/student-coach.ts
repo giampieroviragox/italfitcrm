@@ -56,3 +56,27 @@ export function publicStudentCoach(admins: CrmState["admins"]): StudentCoach {
     avatarUrl: validCoachImage(saved) ? saved : defaultCoachAvatarUrl,
   };
 }
+
+/**
+ * A team member renamed: students and lessons linked by name follow, so they
+ * keep their coach, their agenda and their compensation.
+ */
+export function renameCoach(state: CrmState, before: string, after: string) {
+  const from = normalize(coachName(before));
+  const to = after.trim();
+  if (!to || from === normalize(coachName(to))) return state;
+  const same = (value: string) => normalize(coachName(value)) === from;
+  return {
+    ...state,
+    students: state.students.map((s) =>
+      s.coach && same(s.coach) ? { ...s, coach: to } : s,
+    ),
+    ...(state.lessons
+      ? {
+          lessons: state.lessons.map((l) =>
+            l.coach && same(l.coach) ? { ...l, coach: to } : l,
+          ),
+        }
+      : {}),
+  };
+}

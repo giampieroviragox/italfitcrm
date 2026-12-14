@@ -1,10 +1,22 @@
 import type { CrmState, CrmStudent } from "./model.ts";
 import { coachingRows, coachingTodo } from "./coaching-todo.ts";
-import { includedPlans, plansDelivered } from "./online-coaching.ts";
-import { shiftDay } from "./plan-cycles.ts";
+import {
+  includedPlans,
+  plansDelivered,
+  renewedUntil,
+} from "./online-coaching.ts";
+import {
+  guidedCategories,
+  guidedLabel,
+  guidedState,
+  shiftDay,
+} from "./plan-cycles.ts";
+import { coachingNotices } from "./coaching-notices.ts";
+import { studentAccessEnabled } from "./student-access.ts";
 import { ageOn, birthDatePropertyId } from "./student-age.ts";
 
-export type ReminderKind = "plan" | "race" | "birthday" | "subscription";
+export type ReminderKind =
+  "plan" | "guided" | "message" | "race" | "birthday" | "subscription";
 
 /** Something the team should remember, on a day, about a student. */
 export interface Reminder {
@@ -20,9 +32,11 @@ export interface Reminder {
 
 const kindOrder: Record<ReminderKind, number> = {
   plan: 0,
-  race: 1,
-  subscription: 2,
-  birthday: 3,
+  guided: 1,
+  message: 2,
+  race: 3,
+  subscription: 4,
+  birthday: 5,
 };
 
 /** Next birthday on or after `today` (29 February counts on 28 in other years). */
@@ -70,9 +84,60 @@ export function upcomingReminders(
           date: due.dueOn,
           student,
           title: "Nuovo programma da preparare",
-          detail: `Piano ${plansDelivered(assigned, subscription) + 1} di ${includedPlans(subscription)}`,
+          detail: `Programma ${plansDelivered(assigned, subscription) + 1} di ${includedPlans(subscription)}`,
           href: client(student),
         });
+  // Guided programs: the next block to publish, or to assign once it is out.
+  if (plans)
+    for (const student of students)
+      for (const enrollment of student.guidedPrograms ?? []) {
+        const { id: category } =
+          guidedCategories.find((c) => c.id === enrollment.category) ?? {};
+        if (!category) continue;
+        const track = (state.assignments ?? []).filter(
+          (a) => a.studentId === student.id && a.guidedCategory === category,
+        );
+        const next = guidedState(
+          state.plans,
+          category,
+          track,
+          today,
+          enrollment.startsOn,
+        );
+        if (next.state !== "due" || next.dueOn > until) continue;
+        reminders.push({
+          id: `guided:${student.id}:${category}`,
+          kind: "guided",
+          date: next.dueOn,
+          student,
+          title: next.plan
+            ? `Assegna il Blocco ${next.blockNumber}`
+            : `Blocco ${next.blockNumber} da pubblicare`,
+          detail: `${guidedLabel(category)}${next.plan ? "" : " · finché non è pubblicato resta in attesa"}`,
+          href: `/admin/programmi-guidati/${encodeURIComponent(category)}`,
+        });
+      }
+  // Automatic chat messages that cannot leave: who has no account yet.
+  if (coaching)
+    for (const notice of coachingNotices(state, today)) {
+      const coach = state.admins.find((a) => a.id === notice.coachId);
+      const noStudent =
+        !studentAccessEnabled(notice.student) ||
+        notice.student.access?.status !== "active";
+      const noCoach = coach?.access?.status !== "active";
+      if (!noStudent && !noCoach) continue;
+      reminders.push({
+        id: `message:${notice.key}`,
+        kind: "message",
+        date: today,
+        student: notice.student,
+        title: "Messaggio automatico non inviato",
+        detail: noStudent
+          ? "Non ha ancora l’account: scrivigli tu"
+          : `${coach?.name ?? "Il coach"} non ha ancora l’account: scrivigli tu`,
+        href: `/admin/chat/${encodeURIComponent(notice.student.id)}`,
+      });
+    }
   for (const student of students)
     for (const race of student.races ?? [])
       if (race.date >= today && race.date <= until)
@@ -90,6 +155,7 @@ export function upcomingReminders(
       if (
         status !== "expired" &&
         status !== "upcoming" &&
+        !renewedUntil(student.onlineSubscriptions, subscription) &&
         subscription.endsOn >= today &&
         subscription.endsOn <= until
       )

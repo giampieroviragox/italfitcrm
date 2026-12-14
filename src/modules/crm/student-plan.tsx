@@ -36,8 +36,14 @@ import type {
 } from "./fitness-model";
 import type { WorkoutInput } from "./workout-progress";
 import { guidedLabel, levelLabel, periodLabel } from "./plan-cycles";
-import { shownText, studentSessions, type ShownExercise } from "./guided-loads";
+import {
+  shownNotes,
+  shownText,
+  studentSessions,
+  type ShownExercise,
+} from "./guided-loads";
 import { warmupExercises } from "./warmup";
+import { threeKmPace, type TestResult } from "./progress-records";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { todayRome } from "./fitness-logic";
 import {
@@ -180,7 +186,13 @@ function ExerciseList({
                 )}
                 {exercise.notes && (
                   <p className="mt-1 whitespace-pre-line text-sm leading-relaxed break-words text-muted-foreground">
-                    {exercise.notes}
+                    {shownNotes(exercise)}
+                  </p>
+                )}
+                {exercise.missingMax && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Per vedere i kg registra il tuo {exercise.missingMax} in
+                    Progressi → Carichi.
                   </p>
                 )}
                 {exercise.restSeconds > 0 && (
@@ -225,7 +237,7 @@ function WorkoutGuide({
   returnFocus,
 }: {
   assignment: PlanAssignment;
-  session: WorkoutSession;
+  session: WorkoutSession & { exercises: ShownExercise[] };
   entry?: WorkoutEntry;
   history: LoggedSession[];
   save?: (input: WorkoutInput) => Promise<boolean>;
@@ -355,7 +367,13 @@ function WorkoutGuide({
                 />
                 {exercise.notes && (
                   <p className="mt-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                    {exercise.notes}
+                    {shownNotes(exercise)}
+                  </p>
+                )}
+                {exercise.missingMax && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Per vedere i kg registra il tuo {exercise.missingMax} in
+                    Progressi → Carichi.
                   </p>
                 )}
                 {exercise.restSeconds > 0 && (
@@ -533,7 +551,9 @@ export function StudentPlan({
   coach,
   history = [],
   maxes,
+  testResults,
   preview,
+  place,
 }: {
   assignment: PlanAssignment;
   entries?: WorkoutEntry[];
@@ -543,6 +563,10 @@ export function StudentPlan({
   onSave?: (input: WorkoutInput) => Promise<boolean>;
   /** Student maxes, to turn guided percentages into kg. */
   maxes?: MaxRecord[];
+  /** Student tests, for pace zones written relative to the 3 km pace. */
+  testResults?: TestResult[];
+  /** «Programma 2 di 3» of the package. */
+  place?: string;
 }) {
   // Guided blocks show only the student's level, with kg from their maxes.
   const plan = {
@@ -601,6 +625,7 @@ export function StudentPlan({
               : assignment.startsOn || !plan.program
                 ? periodLabel(assignment)
                 : `${period(plan.program.startsOn)} – ${period(plan.program.endsOn)}`}
+            {place ? ` · ${place}` : ""}
           </p>
           <h2 className="text-pretty text-[1.75rem] leading-[1.1] font-bold tracking-[-0.045em] break-words sm:text-[2.65rem]">
             {plan.title}
@@ -660,6 +685,7 @@ export function StudentPlan({
               program={plan.program}
               intro={plan.intro}
               sessions={plan.sessions}
+              p3k={threeKmPace(testResults ?? [])}
             />
           </aside>
         )}

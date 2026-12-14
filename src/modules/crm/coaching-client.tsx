@@ -9,10 +9,9 @@ import { formatDate } from "@/lib/format";
 import { todayRome } from "./fitness-logic";
 import type { PlanAssignment, WorkoutPlan } from "./fitness-model";
 import {
-  assignmentsInPeriod,
   currentSubscription,
-  includedPlans,
-  plansDelivered,
+  packagePlace,
+  packageSlots,
   subscriptionStatus,
 } from "./online-coaching";
 import {
@@ -33,6 +32,7 @@ import {
 import { PlanEditor } from "./plan-editor";
 import { PlanStudentPreview } from "./plan-student-preview";
 import { IntakeStatusCard } from "./intake-view";
+import { CoachingBriefing } from "./coaching-briefing";
 import {
   AssignedPlan,
   RemoveAssignmentDialog,
@@ -106,10 +106,19 @@ export function CoachingClient({ id }: { id: string }) {
         Number(a.status === "published") - Number(b.status === "published"),
     );
   const name = `${student.firstName} ${student.lastName}`.trim();
+  const placeLabel = (a: PlanAssignment) => {
+    const place = packagePlace(
+      a,
+      state.assignments ?? [],
+      student.onlineSubscriptions,
+    );
+    return place ? `Programma ${place.number} di ${place.total}` : undefined;
+  };
   const cycle = (a: PlanAssignment) => (
     <AssignedPlan
       key={a.id}
       assignment={a}
+      place={placeLabel(a)}
       onRemove={canPlans ? () => setRemoving(a) : undefined}
       coachControl={canPlans ? <PlanCoachSelect assignment={a} /> : undefined}
     />
@@ -196,6 +205,7 @@ export function CoachingClient({ id }: { id: string }) {
                             {a.snapshot.title}
                           </span>
                           <span className="text-muted-foreground">
+                            {placeLabel(a) ? `${placeLabel(a)} · ` : ""}
                             {formatDay(assignmentPeriod(a).startsOn)} →{" "}
                             {formatDay(assignmentPeriod(a).endsOn)}
                           </span>
@@ -218,39 +228,69 @@ export function CoachingClient({ id }: { id: string }) {
           </section>
         </div>
         <aside className="min-w-0 space-y-6">
+          <CoachingBriefing
+            student={student}
+            cycles={[
+              ...upcoming.toReversed(),
+              ...(running ? [running] : []),
+              ...past,
+            ]}
+            today={today}
+          />
           <IntakeStatusCard student={student} />
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="text-sm font-semibold">Abbonamento</h2>
             {subscription ? (
-              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">Stato</dt>
-                <dd>
-                  <SubscriptionStatusBadge
-                    status={subscriptionStatus(subscription, today)}
-                  />
-                </dd>
-                <dt className="text-muted-foreground">Pacchetto</dt>
-                <dd>{durationLabel(subscription.durationMonths)}</dd>
-                <dt className="text-muted-foreground">Periodo</dt>
-                <dd className="tabular-nums">
-                  {formatDate(subscription.startsOn)} →{" "}
-                  {formatDate(subscription.endsOn)}
-                </dd>
-                <dt className="text-muted-foreground">Coach</dt>
-                <dd>{coachLabel(state, subscription.coachId)}</dd>
-                <dt className="text-muted-foreground">Piani</dt>
-                <dd className="tabular-nums">
-                  {plansDelivered(
-                    assignmentsInPeriod(
-                      state.assignments ?? [],
-                      id,
-                      subscription,
+              <>
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">Stato</dt>
+                  <dd>
+                    <SubscriptionStatusBadge
+                      status={subscriptionStatus(subscription, today)}
+                    />
+                  </dd>
+                  <dt className="text-muted-foreground">Pacchetto</dt>
+                  <dd>{durationLabel(subscription.durationMonths)}</dd>
+                  <dt className="text-muted-foreground">Periodo</dt>
+                  <dd className="tabular-nums">
+                    {formatDate(subscription.startsOn)} →{" "}
+                    {formatDate(subscription.endsOn)}
+                  </dd>
+                  <dt className="text-muted-foreground">Coach</dt>
+                  <dd>{coachLabel(state, subscription.coachId)}</dd>
+                </dl>
+                <h3 className="mt-4 text-xs font-medium text-muted-foreground">
+                  Programmi del pacchetto
+                </h3>
+                <ol className="mt-2 space-y-1.5 text-sm">
+                  {packageSlots(state.assignments ?? [], id, subscription).map(
+                    (slot) => (
+                      <li
+                        key={slot.number}
+                        className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
+                      >
+                        <span className="tabular-nums text-muted-foreground">
+                          {slot.number}
+                          {slot.number > slot.total ? "+" : ""}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate">
+                            {slot.assignment
+                              ? slot.assignment.snapshot.title
+                              : slot.before
+                                ? "Consegnato prima del CRM"
+                                : "Da preparare"}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {formatDay(slot.startsOn)} →{" "}
+                            {formatDay(slot.endsOn)}
+                          </span>
+                        </span>
+                      </li>
                     ),
-                    subscription,
-                  )}{" "}
-                  di {includedPlans(subscription)}
-                </dd>
-              </dl>
+                  )}
+                </ol>
+              </>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
                 Nessun abbonamento registrato.

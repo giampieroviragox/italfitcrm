@@ -453,3 +453,92 @@ export function estimatedPaces(results: TestResult[]): EstimatedPaces | null {
     ],
   };
 }
+
+/**
+ * The student's pace on 3 km (seconds per km): from a 3 km test, else
+ * estimated from the latest running test. It is the «P3K» of the plans.
+ */
+export function threeKmPace(results: TestResult[]): number | undefined {
+  const running = results
+    .filter((r) => fitnessTest(r.test)?.group === "Corsa")
+    .toSorted(
+      (a, b) =>
+        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+    );
+  const direct = running.find((r) => r.test === "run-3k");
+  if (direct) return direct.value / 3;
+  const latest = running[0];
+  if (!latest) return undefined;
+  const test = fitnessTest(latest.test)!;
+  const [seconds, metres] =
+    test.id === "cooper" ? [720, latest.value] : [latest.value, test.distance];
+  if (!metres || !(seconds > 0)) return undefined;
+  return riegel(seconds, metres, 3000) / 3;
+}
+
+/**
+ * «P3K + 60″/km» → «≈ 5:10/km» with the student's 3 km pace; ranges
+ * («P3K + 40–45″») give a range. Undefined when the zone is not written
+ * relative to P3K or the pace is unknown.
+ */
+export function relativePace(text: string, p3k: number | undefined) {
+  if (!p3k) return undefined;
+  const m =
+    /P3K\s*(?:([+−-])\s*(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*(?:″|"|s|sec)?)?/i.exec(
+      text,
+    );
+  if (!m) return undefined;
+  const sign = m[1] === "+" ? 1 : m[1] ? -1 : 0;
+  const offsets = [Number(m[2] ?? 0), ...(m[3] ? [Number(m[3])] : [])];
+  return offsets
+    .map((o) => formatDuration(p3k + sign * o))
+    .join("–")
+    .concat("/km");
+}
+
+/** Results that come from the initial questionnaire: never removed, never stored. */
+export const isQuestionnaireResult = (r: Pick<TestResult, "id">) =>
+  r.id.startsWith("questionario-");
+
+/**
+ * The questionnaire as the first test results: best times on 5 and 10 km,
+ * pull-ups and push-ups, on the day it was sent. Together with the recorded
+ * tests they give the history and the paces.
+ */
+export function studentTestResults(
+  student: Pick<CrmStudent, "intake" | "testResults">,
+): TestResult[] {
+  const recorded = student.testResults ?? [];
+  const intake = student.intake;
+  if (intake?.status !== "submitted" || !intake.submittedAt) return recorded;
+  const date = intake.submittedAt.slice(0, 10);
+  const a = intake.answers as Record<string, unknown>;
+  const time = (v: unknown) =>
+    typeof v === "string"
+      ? parseDuration(v.replace(/[′'’]/g, ":").replace(/[″"]/g, "").trim())
+      : undefined;
+  const reps = (v: unknown) => (typeof v === "number" && v > 0 ? v : undefined);
+  const from: [FitnessTestId, number | undefined][] = [
+    ["run-5k", time(a.best5k)],
+    ["run-10k", time(a.best10k)],
+    ["pull-up-max", reps(a.pullUps)],
+    ["push-up-max", reps(a.pushUps)],
+  ];
+  return [
+    ...from.flatMap(([test, value]) =>
+      value
+        ? [
+            {
+              id: `questionario-${test}`,
+              test,
+              date,
+              value,
+              createdAt: intake.submittedAt!,
+              notes: "Dal questionario iniziale",
+            },
+          ]
+        : [],
+    ),
+    ...recorded,
+  ];
+}

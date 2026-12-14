@@ -455,10 +455,13 @@ export function AssignedPlan({
   assignment,
   onRemove,
   coachControl,
+  place,
 }: {
   assignment: PlanAssignment;
   onRemove?: () => void;
   coachControl?: React.ReactNode;
+  /** «Programma 2 di 3» of the client's package. */
+  place?: string;
 }) {
   return (
     <section className="rounded-xl border p-5">
@@ -466,6 +469,7 @@ export function AssignedPlan({
         <div>
           <h2 className="text-base font-medium">{assignment.snapshot.title}</h2>
           <p className="text-[13px] text-muted-foreground first-letter:uppercase">
+            {place ? `${place} · ` : ""}
             {periodLabel(assignment)}
             {assignment.guidedCategory
               ? ` · ${guidedLabel(assignment.guidedCategory)}${assignment.blockNumber ? ` · Blocco ${assignment.blockNumber}` : ""} · Livello ${levelLabel(assignment.level)}`

@@ -62,12 +62,14 @@ test("solo le nuove iscrizioni attive a lezioni future ricevono l'email", () => 
       booking("passata", "past", "bea"),
       booking("lezione-annullata", "off", "bea"),
       booking("archiviato", "l1", "carlo"),
+      booking("rientro", "l1", "bea"),
     ],
   };
   const items = newBookings(before, saved, Date.parse("2026-12-14T12:00:00Z"));
+  // Anche chi viene reiscritto dopo un annullamento riceve l'email.
   assert.deepEqual(
     items.map((i) => i.booking.id),
-    ["new"],
+    ["new", "rientro"],
   );
 });
 

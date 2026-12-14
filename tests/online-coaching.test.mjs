@@ -72,13 +72,14 @@ const create = (input = state(), overrides = {}) =>
     now,
   );
 
-test("la scadenza predefinita copre i mesi acquistati fino al giorno prima", () => {
-  assert.equal(defaultEndDate("2026-11-17", 3), "2027-02-16");
-  assert.equal(defaultEndDate("2026-11-17", 6), "2027-05-16");
-  assert.equal(defaultEndDate("2026-11-17", 12), "2027-11-16");
-  assert.equal(defaultEndDate("2026-01-01", 12), "2026-12-31");
-  // 30 novembre + 3 mesi: febbraio non ha il 30, si chiude il 27.
-  assert.equal(defaultEndDate("2026-11-30", 3), "2027-02-27");
+test("la scadenza predefinita copre i programmi acquistati, 4 settimane ciascuno", () => {
+  // N programmi da 4 settimane: il pacchetto finisce con l'ultimo ciclo.
+  assert.equal(defaultEndDate("2026-11-16", 3), "2027-02-07");
+  assert.equal(defaultEndDate("2026-11-16", 6), "2027-05-02");
+  assert.equal(defaultEndDate("2026-11-16", 12), "2027-10-17");
+  assert.equal(defaultEndDate("2026-01-05", 12), "2026-12-06");
+  // Un rinnovo che parte il giorno dopo è il ciclo successivo.
+  assert.equal(defaultEndDate("2026-11-30", 3), "2027-02-21");
   assert.deepEqual(coachingPrices, { 3: 39000, 6: 69000, 12: 129000 });
 });
 
@@ -502,4 +503,81 @@ test("la data di un incasso registrato si corregge e resta in cronologia", () =>
   assert.throws(() => fix(paid, { paidOn: "2026-11-18" }), /futuro/);
   // Lo stesso giorno non cambia nulla.
   assert.equal(fix(paid, { paidOn: "2026-11-17" }), paid);
+});
+
+test("un pacchetto già rinnovato non è più «in chiusura»", async () => {
+  const { renewedUntil } =
+    await import("../src/modules/crm/online-coaching.ts");
+  const sub = (startsOn, endsOn) => ({ id: startsOn, startsOn, endsOn });
+  const current = sub("2026-09-21", "2026-12-13");
+  assert.equal(renewedUntil([current], current), undefined);
+  assert.equal(
+    renewedUntil([current, sub("2026-12-14", "2027-03-07")], current),
+    "2027-03-07",
+  );
+  // Rinnovo dopo una pausa lunga: il pacchetto in corso si chiude davvero.
+  assert.equal(
+    renewedUntil([current, sub("2027-01-11", "2027-04-04")], current),
+    undefined,
+  );
+});
+
+test("un pacchetto contiene un programma per mese, nell'ordine dei cicli", async () => {
+  const { packageSlots, packagePlace } =
+    await import("../src/modules/crm/online-coaching.ts");
+  const s = {
+    id: "s",
+    startsOn: "2026-12-14",
+    endsOn: "2027-03-07",
+    durationMonths: 3,
+  };
+  const a = (id, startsOn, endsOn) => ({
+    id,
+    studentId: "x",
+    planId: id,
+    month: startsOn.slice(0, 7),
+    createdAt: "",
+    startsOn,
+    endsOn,
+    snapshot: { title: id, sessions: [] },
+  });
+  const first = a("p1", "2026-12-14", "2027-01-10");
+  const slots = packageSlots([first], "x", s);
+  assert.deepEqual(
+    slots.map((x) => [x.number, x.startsOn, x.endsOn, x.assignment?.id]),
+    [
+      [1, "2026-12-14", "2027-01-10", "p1"],
+      [2, "2027-01-11", "2027-02-07", undefined],
+      [3, "2027-02-08", "2027-03-07", undefined],
+    ],
+  );
+  assert.deepEqual(packagePlace(first, [first], [s]), {
+    number: 1,
+    total: 3,
+    durationMonths: 3,
+  });
+  // Plans delivered before the CRM come first.
+  const second = a("p2", "2027-01-11", "2027-02-07");
+  assert.equal(
+    packagePlace(second, [second], [{ ...s, plansBefore: 1 }]).number,
+    2,
+  );
+});
+
+test("rinominare un coach aggiorna studenti e lezioni collegati per nome", async () => {
+  const { renameCoach } = await import("../src/modules/crm/student-coach.ts");
+  const state = {
+    students: [
+      { id: "a", coach: "Marta Rossi" },
+      { id: "b", coach: "Giorgio" },
+    ],
+    lessons: [{ id: "l", coach: "marta rossi" }],
+  };
+  const next = renameCoach(state, "Marta Rossi", "Marta Bianchi");
+  assert.deepEqual(
+    next.students.map((s) => s.coach),
+    ["Marta Bianchi", "Giorgio"],
+  );
+  assert.equal(next.lessons[0].coach, "Marta Bianchi");
+  assert.equal(renameCoach(state, "Marta Rossi", "marta rossi"), state);
 });

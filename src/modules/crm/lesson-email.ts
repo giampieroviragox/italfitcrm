@@ -77,9 +77,12 @@ export function newBookings(
   saved: CrmState,
   now = Date.now(),
 ) {
-  const known = new Set((before.bookings ?? []).map((b) => b.id));
+  // New bookings, and cancelled ones made active again.
+  const active = new Set(
+    (before.bookings ?? []).filter((b) => !b.cancelled).map((b) => b.id),
+  );
   return (saved.bookings ?? []).flatMap((booking) => {
-    if (known.has(booking.id) || booking.cancelled) return [];
+    if (active.has(booking.id) || booking.cancelled) return [];
     const lesson = saved.lessons?.find((l) => l.id === booking.lessonId);
     const student = saved.students.find((s) => s.id === booking.studentId);
     if (!lesson || lesson.cancelled || !student || student.archived) return [];

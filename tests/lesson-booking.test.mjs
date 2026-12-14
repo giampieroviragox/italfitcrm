@@ -1,3 +1,4 @@
+import { bookingRestriction } from "../src/modules/crm/tier-access.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createAvailability } from "../src/modules/crm/availability.ts";
@@ -157,9 +158,10 @@ test("l’iscrizione da calendario usa il tier e la sede principale e la verific
     bookableStudents(initial, lesson).map((s) => s.id),
     ["a"],
   );
-  assert.deepEqual(
-    bookableStudents(initial, lesson, [], "monza").map((s) => s.id),
-    ["b"],
+  // The same rule applies when the student books from their area.
+  assert.match(
+    bookingRestriction({ ...initial, lessons: [lesson] }, "b", lesson.id),
+    /Milano come sede principale/,
   );
   assert.throws(
     () => staffBooking(initial, lesson.id, "b", false),

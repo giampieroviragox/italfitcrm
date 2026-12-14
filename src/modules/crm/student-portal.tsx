@@ -1,4 +1,5 @@
 "use client";
+import { studentTestResults } from "./progress-records";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -477,6 +478,12 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
               coach={data.coach}
               history={history}
               maxes={data.maxes}
+              testResults={studentTestResults(data)}
+              place={
+                data.packagePlaces?.[assignment.id]
+                  ? `Programma ${data.packagePlaces[assignment.id]!.number} di ${data.packagePlaces[assignment.id]!.total}`
+                  : undefined
+              }
               onSave={saveWorkout}
             />
           ) : (

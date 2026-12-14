@@ -181,3 +181,52 @@ test("lo storico dei test indica ultimo e migliore nel verso giusto", () => {
   assert.equal(h[0].latest.value, 475);
   assert.equal(h[0].best.value, 470);
 });
+
+test("le zone «P3K + N″» diventano il ritmo dello studente", async () => {
+  const { relativePace, threeKmPace } =
+    await import("../src/modules/crm/progress-records.ts");
+  const direct = threeKmPace([
+    {
+      id: "a",
+      test: "run-3k",
+      date: "2026-12-01",
+      value: 840,
+      createdAt: "2026-12-01T10:00:00.000Z",
+    },
+  ]);
+  assert.equal(direct, 280);
+  assert.equal(relativePace("P3K + 60″/km", direct), "5:40/km");
+  assert.equal(relativePace("P3K + 40–45″/km", direct), "5:20–5:25/km");
+  assert.equal(relativePace("P3K − 5″/km", direct), "4:35/km");
+  assert.equal(relativePace("5:15–5:35/km", direct), undefined);
+  assert.equal(relativePace("P3K + 60″/km", undefined), undefined);
+});
+
+test("il questionario dà i primi risultati dei test e quindi i ritmi", async () => {
+  const { estimatedPaces, isQuestionnaireResult, studentTestResults } =
+    await import("../src/modules/crm/progress-records.ts");
+  const student = {
+    intake: {
+      status: "submitted",
+      answers: { best5k: "25:00", best10k: "52′30″", pullUps: 6, pushUps: 0 },
+      races: [],
+      photos: [],
+      startedAt: "2026-09-01T10:00:00.000Z",
+      updatedAt: "2026-09-01T10:00:00.000Z",
+      submittedAt: "2026-09-01T10:00:00.000Z",
+    },
+    testResults: [],
+  };
+  const results = studentTestResults(student);
+  assert.deepEqual(
+    results.map((r) => [r.test, r.value, r.date]),
+    [
+      ["run-5k", 1500, "2026-09-01"],
+      ["run-10k", 3150, "2026-09-01"],
+      ["pull-up-max", 6, "2026-09-01"],
+    ],
+  );
+  assert.ok(results.every(isQuestionnaireResult));
+  assert.equal(estimatedPaces(results).source.test, "5 km al massimo");
+  assert.deepEqual(studentTestResults({ testResults: [] }), []);
+});

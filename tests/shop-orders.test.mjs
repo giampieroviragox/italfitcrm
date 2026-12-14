@@ -127,7 +127,7 @@ test("un ordine pagato crea la scheda con abbonamento e incasso, una volta sola"
   const [sub] = student.onlineSubscriptions;
   assert.equal(sub.durationMonths, 3);
   assert.equal(sub.startsOn, "2026-12-14");
-  assert.equal(sub.endsOn, "2027-03-13");
+  assert.equal(sub.endsOn, "2027-03-07");
   assert.equal(sub.price, 29700);
   assert.equal(sub.orderId, "6359");
   assert.deepEqual(

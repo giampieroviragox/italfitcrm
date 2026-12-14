@@ -13,6 +13,7 @@ import type { StudentCoach } from "./student-coach";
 import type { WorkoutProgram, WorkoutSession } from "./fitness-model";
 import { programSections } from "./program-sections";
 import { planGlossary } from "./plan-glossary";
+import { relativePace } from "./progress-records";
 
 export function CoachNote({
   text,
@@ -166,11 +167,14 @@ export function ProgramDetails({
   program,
   intro,
   sessions = [],
+  p3k,
 }: {
   program?: WorkoutProgram;
   intro?: string;
   /** Sessions of the plan, to build the legend of the terms it uses. */
   sessions?: WorkoutSession[];
+  /** The student's 3 km pace (s/km), for zones written as «P3K + 30″». */
+  p3k?: number;
 }) {
   const zones = program?.paceZones ?? [];
   const sections = [
@@ -202,6 +206,11 @@ export function ProgramDetails({
                 <dd className="text-base font-semibold text-[var(--workspace-accent)] tabular-nums">
                   {zone.pace}
                 </dd>
+                {relativePace(zone.pace, p3k) && (
+                  <dd className="text-xs text-muted-foreground tabular-nums">
+                    Per te ≈ {relativePace(zone.pace, p3k)}
+                  </dd>
+                )}
               </div>
             ))}
           </dl>

@@ -183,13 +183,19 @@ export function StudentCoachingCard({
           </dd>
         </div>
       </dl>
-      {status === "expiring" && (
+      {coaching.renewedUntil ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          {left === 0
-            ? "L’abbonamento scade oggi."
-            : `L’abbonamento scade tra ${left} ${left === 1 ? "giorno" : "giorni"}.`}{" "}
-          Contatta il team per il rinnovo.
+          Già rinnovato fino al {formatDate(coaching.renewedUntil)}.
         </p>
+      ) : (
+        status === "expiring" && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {left === 0
+              ? "L’abbonamento scade oggi."
+              : `L’abbonamento scade tra ${left} ${left === 1 ? "giorno" : "giorni"}.`}{" "}
+            Contatta il team per il rinnovo.
+          </p>
+        )
       )}
       {(outstanding > 0 || receipts.length > 0) && (
         <div className="mt-5 space-y-3 border-t pt-4">

@@ -36,6 +36,8 @@ import {
   coachingOutstanding,
   currentSubscription,
   onlineReceipts as onlineReceiptList,
+  packagePlace,
+  renewedUntil,
 } from "./online-coaching.ts";
 import {
   studentAccess,
@@ -67,6 +69,8 @@ export interface StudentPortalData {
   /** Initial questionnaire, draft or sent. */
   intake?: Intake;
   assignments: PlanAssignment[];
+  /** Position of each personal plan in its package, by assignment id. */
+  packagePlaces?: Record<string, { number: number; total: number }>;
   lessonWallet?: LessonWallet;
   coaching?: StudentCoaching;
   /** Still to pay for online coaching and the receipts sent for it. */
@@ -86,6 +90,8 @@ export interface StudentCoaching {
   startsOn: string;
   endsOn: string;
   coachName: string;
+  /** The package is already renewed until this day. */
+  renewedUntil?: string;
 }
 function isStudentCoaching(value: unknown): value is StudentCoaching {
   if (!value || typeof value !== "object") return false;
@@ -204,6 +210,18 @@ export function studentProjection(
         })
     : [];
   const coach = publicStudentCoach(state.admins);
+  const packagePlaces = Object.fromEntries(
+    assignments.flatMap((a) => {
+      const place = packagePlace(
+        a,
+        state.assignments ?? [],
+        student.onlineSubscriptions,
+      );
+      return place
+        ? [[a.id, { number: place.number, total: place.total }]]
+        : [];
+    }),
+  );
   const subscription = currentSubscription(
     student.onlineSubscriptions,
     todayRome(),
@@ -220,6 +238,14 @@ export function studentProjection(
             startsOn: subscription.startsOn,
             endsOn: subscription.endsOn,
             coachName: coach.name,
+            ...(renewedUntil(student.onlineSubscriptions, subscription)
+              ? {
+                  renewedUntil: renewedUntil(
+                    student.onlineSubscriptions,
+                    subscription,
+                  ),
+                }
+              : {}),
           },
         }
       : {}),
@@ -245,6 +271,7 @@ export function studentProjection(
       ...(student.photo ? { photo: student.photo } : {}),
     },
     assignments,
+    ...(Object.keys(packagePlaces).length ? { packagePlaces } : {}),
     lessons: (projectedState.lessons ?? [])
       .filter(
         (l) =>

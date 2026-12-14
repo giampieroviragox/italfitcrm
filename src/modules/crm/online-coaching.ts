@@ -139,18 +139,35 @@ export function defaultPaymentDay(
     : today;
 }
 
-/** Last valid day: same day N months later, minus one (clamped to month end). */
+/**
+ * Last day of a package: «3 mesi» are 3 programs of 4 weeks, so the package
+ * ends with its last cycle and a renewal starts exactly on the next one
+ * (14/12/2026; calendar months left the next cycle inside the old package).
+ */
 export function defaultEndDate(startsOn: string, months: number) {
-  const start = utc(startsOn);
-  const target = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1, 12),
-  );
-  const lastDay = new Date(
-    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0, 12),
-  ).getUTCDate();
-  target.setUTCDate(Math.min(start.getUTCDate(), lastDay));
-  target.setUTCDate(target.getUTCDate() - 1);
-  return iso(target);
+  const end = utc(startsOn);
+  end.setUTCDate(end.getUTCDate() + months * 28 - 1);
+  return iso(end);
+}
+
+/**
+ * Last day covered by renewals that follow a package without a gap (within a
+ * week): undefined when the client has not renewed yet.
+ */
+export function renewedUntil(
+  subscriptions: OnlineSubscription[] | undefined,
+  current: Pick<OnlineSubscription, "endsOn">,
+) {
+  let end = current.endsOn;
+  let renewed: string | undefined;
+  for (const s of (subscriptions ?? []).toSorted((a, b) =>
+    a.startsOn.localeCompare(b.startsOn),
+  ))
+    if (s.startsOn > end && daysBetween(end, s.startsOn) <= 7) {
+      end = s.endsOn;
+      renewed = end;
+    }
+  return renewed;
 }
 export function nextDay(value: string) {
   const date = utc(value);
@@ -205,6 +222,88 @@ export function assignmentsInPeriod(
     const start = assignmentPeriod(a).startsOn;
     return s.startsOn <= start && start <= s.endsOn;
   });
+}
+
+/** A program of a package: delivered before the CRM, assigned, or still to prepare. */
+export interface PackageSlot {
+  /** 1-based, «Programma 2 di 3». */
+  number: number;
+  total: number;
+  startsOn: string;
+  endsOn: string;
+  assignment?: PlanAssignment;
+  /** Delivered before the CRM (plansBefore). */
+  before?: boolean;
+}
+
+/**
+ * The programs of a package, one per four-week cycle: a package of 3 months
+ * holds 3 programs. Assigned plans fill them in order; the empty ones follow
+ * the last cycle.
+ */
+export function packageSlots(
+  assignments: PlanAssignment[],
+  studentId: string,
+  s: Pick<
+    OnlineSubscription,
+    "startsOn" | "endsOn" | "durationMonths" | "plansBefore"
+  >,
+): PackageSlot[] {
+  const total = includedPlans(s);
+  const assigned = assignmentsInPeriod(assignments, studentId, s).toSorted(
+    (a, b) =>
+      assignmentPeriod(a).startsOn.localeCompare(assignmentPeriod(b).startsOn),
+  );
+  const before = Math.min(s.plansBefore ?? 0, total);
+  const cycle = (from: string) => {
+    const end = utc(from);
+    end.setUTCDate(end.getUTCDate() + 27);
+    return iso(end);
+  };
+  const after = (day: string) => {
+    const next = utc(day);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return iso(next);
+  };
+  const slots: PackageSlot[] = [];
+  let cursor = s.startsOn;
+  const count = Math.max(total, before + assigned.length);
+  for (let i = 0; i < count; i++) {
+    const assignment = i >= before ? assigned[i - before] : undefined;
+    const period = assignment
+      ? assignmentPeriod(assignment)
+      : { startsOn: cursor, endsOn: cycle(cursor) };
+    slots.push({
+      number: i + 1,
+      total,
+      ...period,
+      ...(assignment ? { assignment } : {}),
+      ...(i < before ? { before: true } : {}),
+    });
+    cursor = after(period.endsOn);
+  }
+  return slots;
+}
+
+/** Where a plan sits in the client's packages: «Programma 2 di 3». */
+export function packagePlace(
+  assignment: PlanAssignment,
+  assignments: PlanAssignment[],
+  subscriptions: OnlineSubscription[] | undefined,
+) {
+  if (assignment.guidedCategory) return undefined;
+  for (const s of subscriptions ?? []) {
+    const slot = packageSlots(assignments, assignment.studentId, s).find(
+      (x) => x.assignment?.id === assignment.id,
+    );
+    if (slot)
+      return {
+        number: slot.number,
+        total: slot.total,
+        durationMonths: s.durationMonths,
+      };
+  }
+  return undefined;
 }
 
 /** The subscription that matters today: the running one, else the next, else the latest. */

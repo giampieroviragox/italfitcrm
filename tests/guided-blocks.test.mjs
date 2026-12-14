@@ -263,9 +263,11 @@ test("personalized plans show kg too, from the exercise's own max or the linked 
     }).shown,
     "4 × 6 @ 70% (≈ 56 kg)",
   );
-  // No max, or no percentages: unchanged.
+  // No max: the text stays the coach's, with which max to record.
   const none = plain({ name: "Front Squat" });
-  assert.equal(shown(none), none);
+  assert.equal(shown(none).shown, undefined);
+  assert.equal(shown(none).missingMax, "1RM di Front Squat");
+  // No percentages: unchanged.
   const reps = plain({ reps: "8-10" });
   assert.equal(shown(reps), reps);
 });
@@ -295,4 +297,78 @@ test("program texts split into dropdowns at their title lines", async () => {
   assert.deepEqual(programSections("  ", "X"), []);
   // An all-caps line with an empty body is dropped, not shown as an empty menu.
   assert.equal(programSections("REGOLE\n\nTESTO", "X").length, 0);
+});
+
+test("le percentuali usano il massimale giusto anche con nomi e scritture diverse", async () => {
+  const { annotateLoads, liftBasisKg, liftKey, studentSessions } =
+    await import("../src/modules/crm/guided-loads.ts");
+  const max = (exercise, reps, kg) => ({
+    id: `${exercise}-${reps}`,
+    exercise,
+    reps,
+    kg,
+    date: "2026-11-01",
+    createdAt: "2026-11-01T10:00:00.000Z",
+  });
+  const maxes = [max("Front squat", 5, 80), max("Bench press", 1, 100)];
+  assert.equal(liftKey("A1. Front squat · back-off"), "front squat");
+  // Etichette e varianti non impediscono di trovare il massimale.
+  assert.equal(
+    liftBasisKg(
+      maxes,
+      { name: "A1. Front squat · top set" },
+      { rm: 5, factor: 1 },
+    ),
+    80,
+  );
+  // Sinonimi: Panca piana = Bench press.
+  assert.equal(liftBasisKg(maxes, { name: "Panca piana" }, undefined), 100);
+  // Massimale mancante: 1RM stimato dal 5RM (Epley: 80 × 7/6).
+  assert.equal(
+    Math.round(liftBasisKg(maxes, { name: "Front squat" }, undefined)),
+    93,
+  );
+  const basis = (rm) =>
+    liftBasisKg(maxes, { name: "Front squat" }, undefined, rm);
+  assert.equal(annotateLoads("5 @ 85% FS5", basis), "5 @ 85% (≈ 68 kg) FS5");
+  assert.equal(
+    annotateLoads("Al 75% del 5RM", basis),
+    "Al 75% (≈ 60 kg) del 5RM",
+  );
+  assert.equal(annotateLoads("5 @ 65–70%", 100), "5 @ 65–70% (≈ 65–70 kg)");
+  // Percentuali che non sono di un massimale restano come sono.
+  for (const text of [
+    "8 @ −10%",
+    "+5% rispetto alla settimana 1",
+    "al 130% FTP",
+    "Pendenza 12%",
+    "al 90% del top set",
+    "WBr × 80%",
+    "+2,5–5% di carico",
+  ])
+    assert.equal(annotateLoads(text, 100), text, text);
+  // Anche le note mostrano i kg.
+  const [session] = studentSessions(
+    {
+      sessions: [
+        {
+          id: "a",
+          name: "A",
+          exercises: [
+            {
+              id: "e",
+              name: "Front squat",
+              sets: 3,
+              reps: "5",
+              restSeconds: 120,
+              notes: "Al 80% del 5RM",
+            },
+          ],
+        },
+      ],
+    },
+    undefined,
+    maxes,
+  );
+  assert.equal(session.exercises[0].shownNotes, "Al 80% (≈ 64 kg) del 5RM");
 });

@@ -29,6 +29,7 @@ import {
   bodyMetrics,
   estimatedPaces,
   measurementSeries,
+  studentTestResults,
   testHistory,
   testValueLabel,
 } from "./progress-records.ts";
@@ -174,7 +175,7 @@ function clientProfile(state: CrmState, student: CrmStudent, today: string) {
         },
       ];
     }),
-    test: testHistory(student.testResults ?? []).map((h) => ({
+    test: testHistory(studentTestResults(student)).map((h) => ({
       test: h.test.label,
       ultimo: {
         data: h.latest.date,
@@ -191,7 +192,7 @@ function clientProfile(state: CrmState, student: CrmStudent, today: string) {
         ...(r.notes ? { note: r.notes } : {}),
       })),
     })),
-    ritmiStimati: estimatedPaces(student.testResults ?? []),
+    ritmiStimati: estimatedPaces(studentTestResults(student)),
     gare: (student.races ?? [])
       .toSorted((a, b) => a.date.localeCompare(b.date))
       .map((r) => ({

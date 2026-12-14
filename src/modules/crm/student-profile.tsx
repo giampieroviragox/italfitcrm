@@ -219,9 +219,10 @@ export function StudentProfile({
                 label: (
                   <>
                     Pagamenti
-                    {student.lessonWallet?.receipts?.some(
-                      (r) => r.status === "pending",
-                    ) ? (
+                    {[
+                      ...(student.lessonWallet?.receipts ?? []),
+                      ...(student.onlineReceipts ?? []),
+                    ].some((r) => r.status === "pending") ? (
                       <span
                         className="size-1.5 rounded-full bg-[var(--workspace-accent)]"
                         aria-label="Pagamenti da verificare"

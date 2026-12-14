@@ -1,4 +1,11 @@
-import { availabilityIsPublished } from "./availability-lessons.ts";
+import {
+  availabilityIsPublished,
+  publishedAvailability,
+} from "./availability-lessons.ts";
+import {
+  studentMatchesTrainingVenue,
+  trainingVenues,
+} from "./training-venues.ts";
 import type { CrmState, CrmStudent, TierAccess } from "./model.ts";
 import { studentTierIds } from "./student-tiers.ts";
 
@@ -82,6 +89,10 @@ export function bookingRestriction(
   const access = studentAccess(state, student);
   if (!access.lessons)
     return "Le lezioni in sede non sono incluse in questo tier.";
+  // Every booking, by the team or by the student, follows the main venue.
+  const venue = publishedAvailability(state, lesson)?.venue;
+  if (venue && !studentMatchesTrainingVenue(student, venue))
+    return `Le lezioni di ${trainingVenues[venue]} sono per chi ha ${trainingVenues[venue]} come sede principale.`;
   if (access.monthlyBookingLimit !== null) {
     const month = lessonMonth(lesson.startsAt);
     const lessons = new Map(

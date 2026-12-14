@@ -354,6 +354,7 @@ Piano: { title, description, program?, sessions[] }
 - program (facoltativo): { goal, startsOn: "AAAA-MM-GG", endsOn: "AAAA-MM-GG" (non prima di startsOn), guidance, paceZones: [{ name, pace }] (massimo 12) }.
 - program.guidance: dividila in parti, ognuna con il titolo in MAIUSCOLO su una riga a sé, sempre in questo ordine quando ci sono: METODI UTILIZZATI, SPLIT SETTIMANALE, INDICAZIONI DEL PERCORSO (più altre parti se servono). Lo studente vede ogni parte come menu a tendina, dopo il messaggio del coach (description) e prima delle settimane.
 - Carichi: se un esercizio ha percentuali (es. reps "6 @ 70%"), lo studente vede anche i kg calcolati dal suo massimale dell'esercizio con lo stesso nome, oppure di quello indicato in lift { name, factor? }. loadBasis { rm: 1|3|5, factor } dice su quale massimale si calcolano (senza loadBasis: 1RM).
+  Scrivi sempre la percentuale con la sigla del massimale (es. "6 @ 70% 1RM", "Al 78% del 5RM", "80% W5"): il testo resta quello che scrivi e i kg compaiono solo tra parentesi come suggerimento, quindi il piano deve essere chiaro anche per chi non ha registrato il massimale. Se il massimale manca, lo studente vede quale registrare (es. «5RM di Panca piana»). Il nome dell'esercizio può avere prefissi e dettagli ("A1. Front squat · pausa"); squat/back squat, panca/bench press, stacco/deadlift e military/overhead press sono riconosciuti come lo stesso esercizio.
 - sessions: massimo 52 sessioni.
 
 Sessione: { id?, name, week?, day?, kind?, warmup?[], preparation?, cooldown?, guidance?, exercises[] }

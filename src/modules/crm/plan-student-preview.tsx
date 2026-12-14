@@ -1,5 +1,7 @@
 "use client";
 
+import { studentTestResults } from "./progress-records";
+import { packagePlace } from "./online-coaching";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,6 +81,19 @@ function PreviewContent(props: Props & { studentId: string }) {
         coach={publicStudentCoach(state.admins)}
         entries={props.assignment ? student.workoutEntries : undefined}
         maxes={student.maxes}
+        testResults={studentTestResults(student)}
+        place={(() => {
+          const place =
+            props.assignment &&
+            packagePlace(
+              props.assignment,
+              state.assignments ?? [],
+              student.onlineSubscriptions,
+            );
+          return place
+            ? `Programma ${place.number} di ${place.total}`
+            : undefined;
+        })()}
         preview={props.assignment ? "assignment" : "plan"}
       />
     </>

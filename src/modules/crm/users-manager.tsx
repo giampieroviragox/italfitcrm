@@ -1,4 +1,5 @@
 "use client";
+import { renameCoach } from "./student-coach";
 import { InviteButton } from "./invite-button";
 import { useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
@@ -227,12 +228,16 @@ function AdminEditor({
                 throw new Error(
                   "Questa email appartiene già a un amministratore.",
                 );
-              return {
+              const saved = {
                 ...s,
                 admins: member
                   ? s.admins.map((a) => (a.id === next.id ? next : a))
                   : [...s.admins, next],
               };
+              // Students and lessons linked by name keep their coach.
+              return member && member.name !== next.name
+                ? renameCoach(saved, member.name, next.name)
+                : saved;
             });
             close();
           } catch (e) {
