@@ -86,13 +86,14 @@ test("il Warm up conserva il testo storico e accetta righe strutturate separate 
   const p = plan();
   const session = p.sessions[0];
   session.preparation =
-    "• 5 min Cyclette\n- Mobilità caviglie: 2 × 8\nResta in zona facile.";
+    "• 5 min Cyclette\n- Mobilità caviglie: 2 × 8\nResta in zona facile.\nCossack squat · 2 × 6 per lato.";
   assert.deepEqual(
     warmupExercises(session).map(({ name, reps }) => [name, reps]),
     [
       ["Cyclette", "5 min"],
       ["Mobilità caviglie", "2 × 8"],
       ["Resta in zona facile.", ""],
+      ["Cossack squat", "2 × 6 per lato."],
     ],
   );
   const movement = { ...session.exercises[0], name: "Mobilità anca" };

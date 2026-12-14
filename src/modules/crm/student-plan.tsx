@@ -149,11 +149,11 @@ function ExerciseList({
           return (
             <li
               key={exercise.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 p-3.5 sm:px-4 sm:py-4"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3.5 sm:px-4 sm:py-4"
             >
               <span
                 aria-hidden
-                className="mt-0.5 grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
+                className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
               >
                 {index + 1}
               </span>

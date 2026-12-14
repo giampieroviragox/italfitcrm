@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Images } from "lucide-react";
 import {
   googleImagesUrl,
   isStructuralLabel,
@@ -74,11 +74,11 @@ export function ExerciseSearch({ name }: { name: string }) {
       href={googleImagesUrl(name)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Cerca immagini di ${name} su Google`}
-      title={`Cerca immagini di ${name}`}
+      aria-label={`Foto di ${name} su Google Immagini`}
+      title="Guarda le foto dell’esercizio"
       className="grid size-11 shrink-0 place-items-center rounded-lg border bg-card text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <Search className="size-4" aria-hidden />
+      <Images className="size-5" aria-hidden />
     </a>
   );
 }

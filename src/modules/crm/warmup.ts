@@ -10,7 +10,10 @@ export function warmupExercises(
     .map((line) => line.trim().replace(/^(?:[-–•*]|\d{1,2}[.)])\s+/u, ""))
     .filter(Boolean)
     .map((line, index) => {
-      const suffix = /^(.+?)(?:\s*:\s*|\s+[–—-]\s+)(\d.*)$/u.exec(line);
+      // «Bici · 5′», «90/90 anche · 2 × 8»: name, then the prescription.
+      const dotted = /^(.+?)\s+·\s+(.+)$/u.exec(line);
+      const suffix =
+        dotted ?? /^(.+?)(?:\s*:\s*|\s+[–—-]\s+)(\d.*)$/u.exec(line);
       const prefix =
         /^(\d+\s*(?:[x×]\s*\d+(?:[–-]\d+)?|(?:min(?:uti)?|s(?:ec(?:ondi)?)?|km|m)\b))\s+(.+)$/iu.exec(
           line,
