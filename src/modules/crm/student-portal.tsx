@@ -8,7 +8,14 @@ import {
   type StudentView,
 } from "./student-home";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { ArrowRight, Check, CircleUser, KeyRound, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CircleUser,
+  ClipboardList,
+  KeyRound,
+  LogOut,
+} from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { signOut } from "@/modules/auth/actions";
 import { StudentShell, studentNavItems } from "./student-shell";
@@ -334,7 +341,10 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       actions={
         <div className="flex items-center gap-2">
           <StudentChatButton active={view === "chat"} />
-          <StudentAccountMenu student={data.student} />
+          <StudentAccountMenu
+            student={data.student}
+            intake={intakeExpected(data.services)}
+          />
         </div>
       }
     >
@@ -567,8 +577,11 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
 }
 function StudentAccountMenu({
   student,
+  intake,
 }: {
   student: StudentPortalData["student"];
+  /** The student fills the initial questionnaire: link to it (or to the answers). */
+  intake: boolean;
 }) {
   const [leaving, setLeaving] = useState(false);
   return (
@@ -603,6 +616,17 @@ function StudentAccountMenu({
               Il mio profilo
             </Link>
           </DropdownMenu.Item>
+          {intake && (
+            <DropdownMenu.Item asChild>
+              <Link
+                href="/area-studente/questionario"
+                className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 outline-none focus:bg-muted"
+              >
+                <ClipboardList className="size-4 text-muted-foreground" />
+                Questionario iniziale
+              </Link>
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item asChild>
             <Link
               href="/imposta-password"

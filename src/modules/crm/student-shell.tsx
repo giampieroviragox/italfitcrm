@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   CalendarDays,
   CircleUser,
+  ClipboardList,
   Dumbbell,
   Home,
   Layers,
@@ -27,7 +28,7 @@ const icons = {
   prenotazioni: CalendarDays,
   profilo: CircleUser,
   chat: MessageCircle,
-  questionario: CircleUser,
+  questionario: ClipboardList,
 };
 export const studentPaths = {
   home: "/area-studente",
