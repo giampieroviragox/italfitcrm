@@ -29,13 +29,21 @@ export interface ShopOrderOutcome {
   created: boolean;
   subscriptions: number;
   unknown: string[];
-  invite: "sent" | "already" | "disabled" | "failed";
+  invite: "sent" | "already" | "paused" | "disabled" | "failed";
 }
 
 /**
+ * The automatic invite after a purchase is paused unless
+ * SHOP_AUTO_INVITE=true (decided by the user on 14/12/2026): the team
+ * invites new clients from their profile when ready.
+ */
+export const shopAutoInvite = () => process.env.SHOP_AUTO_INVITE === "true";
+
+/**
  * Records a paid website order in the CRM and, for a client without an
- * account, sends the invite email at once. Safe to repeat: the same order
- * adds nothing and an invited client is not invited again.
+ * account, sends the invite email at once when the automatic invite is on.
+ * Safe to repeat: the same order adds nothing and an invited client is not
+ * invited again.
  */
 export async function applyPaidShopOrder(
   order: ShopOrder,
@@ -61,6 +69,8 @@ export async function applyPaidShopOrder(
       now: new Date(),
     });
     let next = result.state;
+    const buyerId = result.studentId;
+    const buyer = next.students.find((s) => s.id === buyerId);
     const note = [
       result.created ? "Nuovo cliente dal sito" : "Nuovo acquisto dal sito",
       `(ordine n. ${order.id} del ${(order.paidOn ?? "").split("-").reverse().join("/")}).`,
@@ -72,6 +82,9 @@ export async function applyPaidShopOrder(
         ? [
             `Prodotto non riconosciuto: ${result.unknown.join(", ")}. Controlla tier e abbonamento.`,
           ]
+        : []),
+      ...(!shopAutoInvite() && !buyer?.access
+        ? ["Invito non inviato: mandalo dalla scheda quando è pronto."]
         : []),
     ].join(" ");
     if (result.subscriptions.length || result.unknown.length || result.created)
@@ -111,7 +124,8 @@ export async function applyPaidShopOrder(
   const student = result.state.students.find((s) => s.id === result.studentId)!;
   let invite: ShopOrderOutcome["invite"] = "already";
   if (!student.access && !student.accessDisabled) {
-    if (!emailStatus().enabled) invite = "disabled";
+    if (!shopAutoInvite()) invite = "paused";
+    else if (!emailStatus().enabled) invite = "disabled";
     else
       try {
         const { link } = await prepareAccessLink(

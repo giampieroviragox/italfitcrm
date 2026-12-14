@@ -9,8 +9,9 @@ import { shiftDay } from "./plan-cycles.ts";
 
 /**
  * Purchases on the website (WooCommerce). A paid order creates or updates the
- * client's record, records the online coaching package with its payment and
- * is followed by the automatic invite (decided by the user on 14/12/2026).
+ * client's record and records the online coaching package with its payment.
+ * The automatic invite that follows is paused until SHOP_AUTO_INVITE=true
+ * (decided by the user on 14/12/2026).
  */
 
 export interface ShopOrder {
