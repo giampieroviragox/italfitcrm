@@ -1,21 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cronAuthorized } from "@/lib/cron-auth";
 
 const headers = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const authorization = request.headers.get("authorization");
-  if (!secret || !authorization) {
-    return new Response(null, { status: 401, headers });
-  }
-
-  const supplied = Buffer.from(authorization);
-  const expected = Buffer.from(`Bearer ${secret}`);
-  if (
-    supplied.length !== expected.length ||
-    !timingSafeEqual(supplied, expected)
-  ) {
+  if (!cronAuthorized(request)) {
     return new Response(null, { status: 401, headers });
   }
 

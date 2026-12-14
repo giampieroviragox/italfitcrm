@@ -254,6 +254,37 @@ assegnazioni e l’elenco membri: nessuna lettura dell’intero stato.
 - **Ordine e buchi**: se arriva il campanello N+2 senza N+1 si legge comunque
   `after=N`, quindi nessun buco.
 
+## Messaggi automatici del coaching online (14 dicembre 2026)
+
+Richiesta di Giorgio nella chiamata del 30 novembre: una settimana prima del
+cambio programma il coach scrive al cliente in chat, e chi sta chiudendo il
+pacchetto riceve la domanda sul rinnovo.
+
+- **Quando:** ogni giorno alle 8:00 UTC (`/cron/messaggi-coaching`, protetto da
+  `CRON_SECRET` come `/cron/supabase`). Un cliente riceve il messaggio se il
+  suo ciclo personale in corso finisce entro 7 giorni: dal settimo giorno prima
+  del nuovo ciclo fino al giorno prima. Se un giorno il cron salta, il messaggio
+  parte il giorno dopo.
+- **Quale:** «Ciao {nome}, tra una settimana rinnoviamo il programma! C’è
+  qualcosa in particolare che vuoi dirmi?» se il pacchetto include un altro
+  piano, contando anche i programmi consegnati prima del CRM (`plansBefore`) o un
+  nuovo abbonamento che copre il prossimo ciclo. Altrimenti «Ciao {nome}, tra
+  una settimana si chiude il tuo pacchetto. Com’è andato questo percorso?
+  Fammi sapere se vuoi continuare insieme!».
+- **Nome:** la proprietà «Nome confidenziale» (`nome-confidenziale`, gruppo
+  Informazioni studente), per esempio «Chicca»; se è vuota, il nome.
+- **Chi scrive:** il coach dell’abbonamento. Lo studente, come per ogni
+  messaggio del team, vede Giorgio Galbiati.
+- **A chi:** solo agli studenti con un account attivo. Restano esclusi gli
+  archiviati, chi ha l’accesso disattivato, i programmi guidati e chi non ha un
+  abbonamento. Senza account del coach il messaggio non parte.
+- **Mai due volte:** il `client_id` del messaggio è un UUID ricavato da
+  tipo, studente e data del nuovo ciclo, e `crm_chat_post` non salva due volte
+  lo stesso `client_id` dello stesso autore. Un errore (es. il limite di 20
+  messaggi al minuto) lascia il messaggio al giorno successivo.
+- **Avviso al team:** in Home il promemoria del pacchetto che finisce si chiama
+  «Pacchetto in chiusura · chiedi se vuole rinnovare».
+
 ## Fasi
 
 1. Migrazione (tabelle, RPC, policy Realtime) e API con test.

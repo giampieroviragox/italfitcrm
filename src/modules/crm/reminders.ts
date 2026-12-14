@@ -98,8 +98,8 @@ export function upcomingReminders(
           kind: "subscription",
           date: subscription.endsOn,
           student,
-          title: "Abbonamento in scadenza",
-          detail: `Coaching online di ${subscription.durationMonths} mesi`,
+          title: "Pacchetto in chiusura",
+          detail: `Coaching online di ${subscription.durationMonths} mesi · chiedi se vuole rinnovare`,
           href: client(student),
         });
   for (const student of students) {
