@@ -12,7 +12,7 @@ import { hasBirthDate } from "./student-age.ts";
  * the same fields. Keys never change once in use; labels may.
  */
 export type IntakeFieldType =
-  "text" | "textarea" | "number" | "choice" | "date" | "phone";
+  "text" | "textarea" | "number" | "choice" | "date" | "phone" | "duration";
 export interface IntakeField {
   key: string;
   label: string;
@@ -25,6 +25,13 @@ export interface IntakeField {
   /** Decimals allowed for numbers (default 0). */
   decimals?: number;
   options?: readonly string[];
+  /** Durations: hours offered in the picker (e.g. 1 for the 5 km). */
+  maxHours?: number;
+  /**
+   * Answers saved as free text before the field became structured (14 December
+   * 2026): stored questionnaires may still hold text, the form no longer.
+   */
+  legacyText?: boolean;
 }
 export interface IntakeSection {
   id: string;
@@ -34,6 +41,88 @@ export interface IntakeSection {
 }
 
 const reps = ["1", "3", "5"] as const;
+
+/** Dialling codes offered next to the phone number; Italy first. */
+export const phonePrefixes = [
+  { code: "+39", country: "Italia", flag: "🇮🇹" },
+  { code: "+41", country: "Svizzera", flag: "🇨🇭" },
+  { code: "+378", country: "San Marino", flag: "🇸🇲" },
+  { code: "+33", country: "Francia", flag: "🇫🇷" },
+  { code: "+49", country: "Germania", flag: "🇩🇪" },
+  { code: "+43", country: "Austria", flag: "🇦🇹" },
+  { code: "+34", country: "Spagna", flag: "🇪🇸" },
+  { code: "+351", country: "Portogallo", flag: "🇵🇹" },
+  { code: "+44", country: "Regno Unito", flag: "🇬🇧" },
+  { code: "+353", country: "Irlanda", flag: "🇮🇪" },
+  { code: "+32", country: "Belgio", flag: "🇧🇪" },
+  { code: "+31", country: "Paesi Bassi", flag: "🇳🇱" },
+  { code: "+352", country: "Lussemburgo", flag: "🇱🇺" },
+  { code: "+377", country: "Monaco", flag: "🇲🇨" },
+  { code: "+356", country: "Malta", flag: "🇲🇹" },
+  { code: "+30", country: "Grecia", flag: "🇬🇷" },
+  { code: "+385", country: "Croazia", flag: "🇭🇷" },
+  { code: "+386", country: "Slovenia", flag: "🇸🇮" },
+  { code: "+355", country: "Albania", flag: "🇦🇱" },
+  { code: "+40", country: "Romania", flag: "🇷🇴" },
+  { code: "+48", country: "Polonia", flag: "🇵🇱" },
+  { code: "+1", country: "Stati Uniti e Canada", flag: "🇺🇸" },
+  { code: "+55", country: "Brasile", flag: "🇧🇷" },
+  { code: "+54", country: "Argentina", flag: "🇦🇷" },
+  { code: "+971", country: "Emirati Arabi", flag: "🇦🇪" },
+  { code: "+61", country: "Australia", flag: "🇦🇺" },
+] as const;
+export const defaultPhonePrefix = "+39";
+
+/**
+ * A phone split into dialling code and number: «+39 333 1234567» →
+ * {prefix: "+39", number: "333 1234567"}. Without a known code: Italy.
+ */
+export function splitPhone(phone: string) {
+  const text = phone.trim();
+  const compact = text.replace(/^00/, "+").replace(/^\+\s+/, "+");
+  if (compact.startsWith("+")) {
+    const found = phonePrefixes
+      .map((p) => p.code)
+      .toSorted((a, b) => b.length - a.length)
+      .find((code) => compact.startsWith(code));
+    if (found)
+      return {
+        prefix: found,
+        number: compact.slice(found.length).replace(/^[\s.-]+/, ""),
+      };
+  }
+  return { prefix: defaultPhonePrefix, number: text };
+}
+/** «+39» and «333 1234567» → «+39 333 1234567»; empty without a number. */
+export const joinPhone = (prefix: string, number: string) =>
+  number.trim() ? `${prefix} ${number.trim()}` : "";
+
+/** Seconds of «26:30» or «1:55:13»; undefined when not a duration. */
+export function durationSeconds(text: string) {
+  const parts = text.trim().split(":");
+  if (parts.length < 2 || parts.length > 3) return undefined;
+  if (parts.some((p, i) => !(i ? /^\d{2}$/ : /^\d{1,2}$/).test(p)))
+    return undefined;
+  const numbers = parts.map(Number);
+  if (numbers.slice(1).some((n) => n >= 60)) return undefined;
+  const seconds = numbers.reduce((total, n) => total * 60 + n, 0);
+  return seconds > 0 ? seconds : undefined;
+}
+/** «1:05:30» from hours, minutes and seconds; «26:30» under an hour. */
+export function formatIntakeDuration(seconds: number) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+/** How long the student has been training with constancy. */
+export const trainingSinceOptions = [
+  "Meno di 6 mesi",
+  "Da 6 mesi a 1 anno",
+  "Da 1 a 2 anni",
+  "Da 2 a 5 anni",
+  "Più di 5 anni",
+] as const;
 const cm = (key: string, label: string): IntakeField => ({
   key,
   label,
@@ -56,7 +145,13 @@ export const intakeSections: IntakeSection[] = [
     title: "Su di te",
     description: "Partiamo dalle basi, per conoscerti meglio.",
     fields: [
-      { key: "phone", label: "Telefono", type: "phone", required: true },
+      {
+        key: "phone",
+        label: "Telefono",
+        hint: "Scegli il prefisso del paese e scrivi il numero.",
+        type: "phone",
+        required: true,
+      },
       {
         key: "birthDate",
         label: "Data di nascita",
@@ -149,8 +244,13 @@ export const intakeSections: IntakeSection[] = [
       {
         key: "mealsPerDay",
         label: "Quanti pasti fai al giorno?",
-        type: "text",
+        hint: "Contando anche gli spuntini.",
+        type: "number",
+        unit: "pasti",
+        min: 1,
+        max: 10,
         required: true,
+        legacyText: true,
       },
       {
         key: "nutritionPlan",
@@ -204,15 +304,22 @@ export const intakeSections: IntakeSection[] = [
       },
       {
         key: "trainingFrequency",
-        label: "Con quale frequenza ti alleni?",
-        type: "text",
+        label: "Quante volte ti alleni a settimana?",
+        hint: "In media, contando tutte le attività.",
+        type: "number",
+        unit: "volte",
+        min: 0,
+        max: 14,
         required: true,
+        legacyText: true,
       },
       {
         key: "trainingSince",
         label: "Da quanto tempo ti alleni con costanza?",
-        type: "text",
+        type: "choice",
+        options: trainingSinceOptions,
         required: true,
+        legacyText: true,
       },
       {
         key: "favoriteTraining",
@@ -315,20 +422,23 @@ export const intakeSections: IntakeSection[] = [
       {
         key: "best5k",
         label: "Miglior tempo sui 5 km",
-        hint: "Es. 24:30",
-        type: "text",
+        type: "duration",
+        maxHours: 1,
+        legacyText: true,
       },
       {
         key: "best10k",
         label: "Miglior tempo sui 10 km",
-        hint: "Es. 52:10",
-        type: "text",
+        type: "duration",
+        maxHours: 2,
+        legacyText: true,
       },
       {
         key: "best21k",
         label: "Miglior tempo sulla mezza maratona",
-        hint: "Es. 1:55:00",
-        type: "text",
+        type: "duration",
+        maxHours: 4,
+        legacyText: true,
       },
       {
         key: "otherCompetitions",
@@ -430,7 +540,7 @@ export const intakeField = (key: string) =>
   intakeFields.find((f) => f.key === key);
 
 const textMax = { text: 300, textarea: 2000, phone: 30 } as const;
-function fieldSchema(field: IntakeField) {
+function fieldSchema(field: IntakeField): z.ZodType<string | number> {
   switch (field.type) {
     case "number": {
       const step = 10 ** (field.decimals ?? 0);
@@ -444,9 +554,18 @@ function fieldSchema(field: IntakeField) {
         );
     }
     case "choice":
-      return z.enum(field.options as [string, ...string[]]);
+      return z.enum(field.options as [string, ...string[]], {
+        error: "Scegli una delle risposte.",
+      });
     case "date":
       return z.string().refine(validDate, "Data non valida.");
+    case "duration":
+      return z.string().refine((text) => {
+        const seconds = durationSeconds(text);
+        return (
+          seconds !== undefined && seconds < ((field.maxHours ?? 9) + 1) * 3600
+        );
+      }, "Tempo non valido.");
     case "phone":
       return z
         .string()
@@ -465,6 +584,23 @@ export const intakeAnswers = z
     ),
   )
   .strict();
+/**
+ * Stored answers: as the form, but questionnaires sent before a question
+ * became a number, a choice or a time keep the text as it was written.
+ */
+const storedIntakeAnswers = z
+  .object(
+    Object.fromEntries(
+      intakeFields.map((f) => [
+        f.key,
+        (f.legacyText
+          ? z.union([fieldSchema(f), z.string().trim().max(textMax.textarea)])
+          : fieldSchema(f)
+        ).optional(),
+      ]),
+    ),
+  )
+  .strict();
 export type IntakeAnswers = Record<string, string | number | undefined>;
 
 export const maxIntakePhotos = 4;
@@ -479,7 +615,7 @@ export type IntakePhoto = z.infer<typeof intakePhoto>;
 
 export const intake = z.object({
   status: z.enum(["draft", "submitted"]),
-  answers: intakeAnswers,
+  answers: storedIntakeAnswers,
   /** Races the student wants to prepare; added to their calendar on sending. */
   races: z.array(raceInput).max(10),
   photos: z.array(intakePhoto).max(maxIntakePhotos),
@@ -623,7 +759,8 @@ export function intakeMaxes(
 /** Answer as text, with its unit, for the profile, the history and the connector. */
 export function intakeAnswerText(field: IntakeField, value: unknown) {
   if (!filled(value)) return "";
-  if (field.type === "number")
+  // An old free-text answer, not converted yet, reads as written.
+  if (field.type === "number" && typeof value === "number")
     return `${String(value).replace(".", ",")}${field.unit ? ` ${field.unit}` : ""}`;
   if (field.key.endsWith("Reps")) return `${String(value)}RM`;
   return String(value);
@@ -634,12 +771,21 @@ export type { RaceInput };
 /** Answers as the strings of the form inputs (decimal comma for numbers). */
 export function intakeInputValues(answers: IntakeAnswers | undefined) {
   return Object.fromEntries(
-    Object.entries(answers ?? {}).map(([key, value]) => [
-      key,
-      typeof value === "number"
-        ? String(value).replace(".", ",")
-        : String(value ?? ""),
-    ]),
+    Object.entries(answers ?? {}).flatMap(([key, value]) => {
+      const field = intakeFields.find((f) => f.key === key);
+      // An old free-text answer to a question that is now a number, a choice
+      // or a time: the form asks it again instead of blocking the draft.
+      if (field?.legacyText && !fieldSchema(field).safeParse(value).success)
+        return [];
+      return [
+        [
+          key,
+          typeof value === "number"
+            ? String(value).replace(".", ",")
+            : String(value ?? ""),
+        ],
+      ];
+    }),
   ) as Record<string, string>;
 }
 
@@ -660,14 +806,30 @@ export function parseIntakeValues(
         errors[field.key] = "Risposta obbligatoria.";
       continue;
     }
-    const value = field.type === "number" ? Number(raw.replace(",", ".")) : raw;
+    const value =
+      field.type === "number"
+        ? /^\d+(?:[.,]\d+)?$/.test(raw)
+          ? Number(raw.replace(",", "."))
+          : Number.NaN
+        : raw;
     const result = fieldSchema(field).safeParse(value);
-    if (result.success) answers[field.key] = result.data;
+    const phoneDigits =
+      field.type === "phone" ? splitPhone(raw).number.replace(/\D/g, "") : "";
+    if (
+      field.type === "phone" &&
+      (!raw.startsWith("+") ||
+        phoneDigits.length < 6 ||
+        phoneDigits.length > 15)
+    )
+      errors[field.key] = "Scegli il prefisso e scrivi un numero valido.";
+    else if (result.success) answers[field.key] = result.data;
     else
       errors[field.key] =
         field.type === "number"
           ? `Inserisci un numero da ${field.min ?? 0} a ${field.max ?? 10_000}${field.unit ? ` ${field.unit}` : ""}.`
-          : (result.error.issues[0]?.message ?? "Risposta non valida.");
+          : field.type === "duration"
+            ? "Scegli un tempo valido."
+            : (result.error.issues[0]?.message ?? "Risposta non valida.");
   }
   return { answers, errors };
 }

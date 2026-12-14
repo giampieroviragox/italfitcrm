@@ -15,14 +15,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { CheckboxControl } from "@/components/ui/checkbox-control";
+import { SelectControl } from "@/components/ui/select-control";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FormError, control } from "./ui";
 import { RaceForm, RaceLine } from "./cycle-feedback-view";
 import { prepareChatPhoto } from "./chat-photo";
 import {
+  durationSeconds,
+  formatIntakeDuration,
   intakeAnswerText,
   intakeInputValues,
+  joinPhone,
+  phonePrefixes,
+  splitPhone,
   intakeLifts,
   intakeSections,
   maxIntakePhotos,
@@ -104,7 +110,11 @@ function Question({
       .join(" ") || undefined;
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-[15px] font-medium leading-6">
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className="block text-[15px] font-medium leading-6"
+      >
         {field.label}
         {!field.required && (
           <span className="font-normal text-muted-foreground">
@@ -127,6 +137,143 @@ function Question({
         <p id={errorId} className="text-sm text-destructive">
           {error}
         </p>
+      )}
+    </div>
+  );
+}
+
+/** Dialling code with its flag, then the number. */
+function PhoneInput({
+  value,
+  inputClassName,
+  ...props
+}: {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+  value: string;
+  inputClassName: string;
+  onChange: (value: string) => void;
+}) {
+  const { prefix, number } = splitPhone(value);
+  const [code, setCode] = useState(prefix);
+  // The typed number keeps the chosen code even while it is empty.
+  const current = value ? prefix : code;
+  return (
+    <div className="flex gap-2">
+      <SelectControl
+        aria-label="Prefisso"
+        value={current}
+        className="h-11 w-32 shrink-0 text-base sm:text-sm [&_.country]:sr-only"
+        contentClassName="min-w-56"
+        onChange={(e) => {
+          setCode(e.target.value);
+          if (number) props.onChange(joinPhone(e.target.value, number));
+        }}
+      >
+        {phonePrefixes.map((p) => (
+          <option key={p.code} value={p.code}>
+            {p.flag} {p.code}
+            <span className="country ml-2 text-muted-foreground">
+              {p.country}
+            </span>
+          </option>
+        ))}
+      </SelectControl>
+      <input
+        id={props.id}
+        aria-describedby={props["aria-describedby"]}
+        aria-invalid={props["aria-invalid"]}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        maxLength={20}
+        className={cn(inputClassName, "min-w-0 flex-1")}
+        value={number}
+        onChange={(e) =>
+          props.onChange(
+            joinPhone(current, e.target.value.replace(/[^\d\s().-]/g, "")),
+          )
+        }
+      />
+    </div>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Hours, minutes and seconds from lists: no free text to misread. */
+function DurationInput({
+  field,
+  value,
+  onChange,
+  ...props
+}: {
+  field: IntakeField;
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const seconds = durationSeconds(value);
+  const parts =
+    seconds === undefined
+      ? { h: "", m: "", s: "" }
+      : {
+          h: String(Math.floor(seconds / 3600)),
+          m: String(Math.floor((seconds % 3600) / 60)),
+          s: String(seconds % 60),
+        };
+  const set = (key: "h" | "m" | "s", next: string) => {
+    const all = { ...parts, [key]: next };
+    if (!all.h && !all.m && !all.s) return onChange("");
+    const total =
+      Number(all.h || 0) * 3600 + Number(all.m || 0) * 60 + Number(all.s || 0);
+    onChange(total ? formatIntakeDuration(total) : "0:00");
+  };
+  const units = [
+    { key: "h", label: "ore", count: (field.maxHours ?? 9) + 1, Text: String },
+    { key: "m", label: "min", count: 60, Text: pad },
+    { key: "s", label: "sec", count: 60, Text: pad },
+  ] as const;
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${props.id}-label`}
+      aria-describedby={props["aria-describedby"]}
+      className="flex flex-wrap items-center gap-2"
+    >
+      {units.map(({ key, label, count, Text }, index) => (
+        <label key={key} className="flex items-center gap-1.5">
+          {/* Native lists: the wheel picker on phones, typing on computers. */}
+          <select
+            id={index === 0 ? props.id : undefined}
+            aria-label={`${field.label}: ${label}`}
+            aria-invalid={props["aria-invalid"]}
+            value={parts[key]}
+            className={`${control} h-11 w-20 text-base tabular-nums sm:text-sm`}
+            onChange={(e) => set(key, e.target.value)}
+          >
+            <option value="">—</option>
+            {Array.from({ length: count }, (_, n) => (
+              <option key={n} value={String(n)}>
+                {Text(n)}
+              </option>
+            ))}
+          </select>
+          <span className="text-sm text-muted-foreground">{label}</span>
+        </label>
+      ))}
+      {value && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-11"
+          onClick={() => onChange("")}
+        >
+          Cancella
+        </Button>
       )}
     </div>
   );
@@ -191,13 +338,27 @@ function FieldInput({
               </button>
             ))}
           </div>
+        ) : field.type === "phone" ? (
+          <PhoneInput
+            {...props}
+            value={value}
+            inputClassName={input}
+            onChange={onChange}
+          />
+        ) : field.type === "duration" ? (
+          <DurationInput
+            {...props}
+            field={field}
+            value={value}
+            onChange={onChange}
+          />
         ) : field.type === "number" ? (
           <div className="relative">
             <input
               {...props}
-              inputMode="decimal"
+              inputMode={field.decimals ? "decimal" : "numeric"}
               autoComplete="off"
-              className={`${input} pr-12 tabular-nums`}
+              className={`${input} pr-16 tabular-nums`}
               value={value}
               onChange={(e) => onChange(e.target.value)}
             />
@@ -210,9 +371,9 @@ function FieldInput({
         ) : (
           <input
             {...props}
-            type={field.type === "phone" ? "tel" : "text"}
-            autoComplete={field.type === "phone" ? "tel" : "off"}
-            maxLength={field.type === "phone" ? 30 : 300}
+            type="text"
+            autoComplete="off"
+            maxLength={300}
             className={input}
             value={value}
             onChange={(e) => onChange(e.target.value)}

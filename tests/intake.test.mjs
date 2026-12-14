@@ -4,9 +4,14 @@ import {
   applyIntake,
   intakeCommand,
   intakeFields,
+  intake,
+  intakeAnswerText,
+  intakeField,
   intakeInputValues,
+  joinPhone,
   missingIntakeFields,
   parseIntakeValues,
+  splitPhone,
 } from "../src/modules/crm/intake.ts";
 import { isCrmState } from "../src/modules/crm/schema.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
@@ -80,7 +85,13 @@ const complete = (extra = {}) => ({
       .filter((f) => f.required)
       .map((f) => [
         f.key,
-        f.type === "number" ? 70 : f.type === "date" ? "1990-05-04" : "Sì",
+        f.type === "number"
+          ? Math.min(70, f.max ?? 70)
+          : f.type === "date"
+            ? "1990-05-04"
+            : f.type === "choice"
+              ? f.options[0]
+              : "Sì",
       ]),
   ),
   phone: "+39 333 123 4567",
@@ -313,4 +324,107 @@ test("il connettore legge il questionario senza contatti", () => {
   assert.equal(forza.risposte["Squat: carico"], "100 kg");
   assert.equal(forza.risposte["Squat: ripetizioni"], "3RM");
   assert.deepEqual(result.gareIndicate, [race]);
+});
+
+test("il telefono ha il prefisso del paese", () => {
+  assert.deepEqual(splitPhone("+39 333 1234567"), {
+    prefix: "+39",
+    number: "333 1234567",
+  });
+  assert.deepEqual(splitPhone("+ 41 79 123 45 67"), {
+    prefix: "+41",
+    number: "79 123 45 67",
+  });
+  assert.deepEqual(splitPhone("+3783331234"), {
+    prefix: "+378",
+    number: "3331234",
+  });
+  assert.deepEqual(splitPhone("3331234567"), {
+    prefix: "+39",
+    number: "3331234567",
+  });
+  assert.equal(joinPhone("+44", " 7700 900123 "), "+44 7700 900123");
+  assert.equal(joinPhone("+44", ""), "");
+  const phone = (value) =>
+    parseIntakeValues({ phone: value }, [intakeField("phone")]);
+  assert.equal(phone("+39 333 1234567").answers.phone, "+39 333 1234567");
+  assert.match(phone("333 1234567").errors.phone, /prefisso/);
+  assert.match(phone("+39 12").errors.phone, /prefisso/);
+});
+
+test("pasti e allenamenti sono numeri, i tempi si scelgono", () => {
+  const { answers, errors } = parseIntakeValues({
+    mealsPerDay: "5",
+    trainingFrequency: "4/5",
+    trainingSince: "Da 2 a 5 anni",
+    best5k: "26:30",
+    best10k: "1:05:30",
+    best21k: "5:10:00",
+  });
+  assert.equal(answers.mealsPerDay, 5);
+  assert.equal(answers.trainingSince, "Da 2 a 5 anni");
+  assert.equal(answers.best5k, "26:30");
+  assert.equal(answers.best10k, "1:05:30");
+  assert.match(errors.trainingFrequency, /da 0 a 14 volte/);
+  assert.match(errors.best21k, /tempo valido/);
+  assert.match(
+    parseIntakeValues({ mealsPerDay: "3 più spuntini" }).errors.mealsPerDay,
+    /da 1 a 10 pasti/,
+  );
+  assert.equal(
+    intakeCommand.safeParse({
+      answers: { mealsPerDay: "5/6" },
+      races: [],
+      submit: false,
+    }).success,
+    false,
+  );
+});
+
+test("le vecchie risposte libere restano come sono state scritte", () => {
+  const stored = {
+    status: "submitted",
+    answers: { mealsPerDay: "3 pasti + 2 spuntini", best5k: "Circa 26 min" },
+    races: [],
+    photos: [],
+    startedAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    submittedAt: now.toISOString(),
+  };
+  assert.equal(intake.safeParse(stored).success, true);
+  assert.equal(
+    intakeAnswerText(intakeField("mealsPerDay"), "3 pasti + 2 spuntini"),
+    "3 pasti + 2 spuntini",
+  );
+  assert.equal(intakeAnswerText(intakeField("mealsPerDay"), 5), "5 pasti");
+  // A draft asks the old answers again instead of blocking every step.
+  assert.deepEqual(
+    intakeInputValues({
+      mealsPerDay: "3 pasti",
+      best5k: "26:30",
+      city: "Roma",
+    }),
+    { best5k: "26:30", city: "Roma" },
+  );
+  const sent = applyIntake(
+    state(),
+    "s",
+    command({ submit: true, privacy: true }),
+    today,
+    now,
+  );
+  sent.students[0].intake = {
+    ...sent.students[0].intake,
+    answers: {
+      ...sent.students[0].intake.answers,
+      mealsPerDay: "3 pasti + 2 spuntini",
+    },
+  };
+  const salute = mcpStudentIntake(sent, "s").sezioni.find(
+    (s) => s.titolo === "Alimentazione e salute",
+  );
+  assert.equal(
+    salute.risposte["Quanti pasti fai al giorno?"],
+    "3 pasti + 2 spuntini",
+  );
 });
