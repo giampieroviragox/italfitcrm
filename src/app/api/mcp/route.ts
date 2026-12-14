@@ -11,7 +11,14 @@ import {
   mcpStudentPlan,
   mcpStudents,
 } from "@/modules/crm/mcp-plans";
+import {
+  mcpChatMessages,
+  mcpClientProfile,
+  mcpPlansToPrepare,
+} from "@/modules/crm/mcp-client";
+import { chatAuthors, staffSeesChat } from "@/modules/crm/chat";
 import { mcpPrincipal, verifyMcpToken } from "@/modules/crm/server/mcp-auth";
+import { readChatContext, readChatPage } from "@/modules/crm/server/chat-store";
 import type { CrmState } from "@/modules/crm/model";
 import { HttpError } from "@/modules/crm/server/errors";
 import {
@@ -394,6 +401,104 @@ const handler = createMcpHandler(
       },
     );
     server.registerTool(
+      "programmi_da_preparare",
+      {
+        title: "Programmi da preparare",
+        description:
+          "La lista «Da fare» del Coaching online: i clienti il cui prossimo piano di 4 settimane va preparato, dal più urgente. Per ognuno: studenteId, nome confidenziale, date del prossimo ciclo, numero del piano nel pacchetto (es. 3 di 6), se è in ritardo e il titolo dell’ultimo piano.",
+        inputSchema: z.object({}),
+        annotations: readOnly,
+      },
+      async (_input, ctx) =>
+        json(mcpPlansToPrepare(await crmState(ctx.http?.authInfo))),
+    );
+    server.registerTool(
+      "leggi_scheda_cliente",
+      {
+        title: "Leggi la scheda del cliente",
+        description:
+          "Tutto quello che serve per preparare il prossimo piano di un cliente: nome confidenziale (come lo chiama il coach), età, tier e servizi, proprietà della scheda (obiettivo, esperienza, disponibilità…), pacchetto in corso (piano N di M, piani rimanenti, date del prossimo ciclo), storico di pacchetti e cicli, massimali attuali e storici, gare passate e future, stato del questionario e note dello staff (anche il testo originale dei questionari importati dal Drive). Niente contatti né importi.",
+        inputSchema: z.object({ studenteId: z.string().min(1).max(100) }),
+        annotations: readOnly,
+      },
+      async ({ studenteId }, ctx) => {
+        const state = await crmState(ctx.http?.authInfo);
+        // Notes live with the detail of the one student, not in the whole CRM.
+        const detail = state.students.some((s) => s.id === studenteId)
+          ? await readStudentDetail(studenteId)
+          : null;
+        const result = mcpClientProfile(
+          detail
+            ? {
+                ...state,
+                students: state.students.map((s) =>
+                  s.id === studenteId ? { ...s, ...detail.student } : s,
+                ),
+              }
+            : state,
+          studenteId,
+        );
+        return result.trovato
+          ? json(result)
+          : { ...json(result), isError: true };
+      },
+    );
+    server.registerTool(
+      "leggi_chat_studente",
+      {
+        title: "Leggi la chat del cliente",
+        description:
+          "Gli ultimi messaggi della chat tra il cliente e il team, dal più vecchio al più recente: data, autore (cliente o coach), testo e numero di foto. Leggila prima di preparare il nuovo piano: una settimana prima del rinnovo il cliente riceve la domanda «c’è qualcosa che vuoi dirmi?». Con primaDi (numero di un messaggio) legge i messaggi precedenti. La lettura non segna i messaggi come letti.",
+        inputSchema: z.object({
+          studenteId: z.string().min(1).max(100),
+          limite: z
+            .number()
+            .int()
+            .min(1)
+            .max(200)
+            .optional()
+            .describe("Quanti messaggi, da 1 a 200 (predefinito 50)."),
+          primaDi: z
+            .number()
+            .int()
+            .min(1)
+            .optional()
+            .describe("Numero del messaggio: legge quelli precedenti."),
+        }),
+        annotations: readOnly,
+      },
+      async ({ studenteId, limite, primaDi }, ctx) => {
+        const { userId, access } = mcpPrincipal(ctx.http?.authInfo);
+        const context = await readChatContext(studenteId);
+        if (!context.student || context.student.archived)
+          return {
+            ...json({ trovato: false, motivo: "Studente non trovato." }),
+            isError: true,
+          };
+        if (!staffSeesChat(context, access.record_id))
+          return {
+            ...json({ trovato: false, motivo: "Non segui questo studente." }),
+            isError: true,
+          };
+        const page = await readChatPage(studenteId, userId, {
+          ...(primaDi ? { before: primaDi } : {}),
+          limit: limite ?? 50,
+        });
+        return json({
+          trovato: true,
+          studente:
+            `${context.student.firstName} ${context.student.lastName}`.trim(),
+          messaggi: mcpChatMessages(
+            page.messages,
+            chatAuthors(context, page.messages),
+          ),
+          ...(page.messages.length
+            ? { primoNumero: page.messages[0]!.seq }
+            : {}),
+        });
+      },
+    );
+    server.registerTool(
       "elenca_modelli_piano",
       {
         title: "Elenca i modelli di piano",
@@ -538,9 +643,9 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "team-italfit-crm", version: "0.6.0" },
+    serverInfo: { name: "team-italfit-crm", version: "0.7.0" },
     instructions:
-      "Strumenti del CRM Team Italfit per consultare studenti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. Prima di salvare consulta formato_piano e conferma con l’admin il contenuto del piano e il destinatario (cliente o programma guidato). I piani durano cicli di 4 settimane.",
+      "Strumenti del CRM Team Italfit per consultare clienti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. I piani durano cicli di 4 settimane. Per preparare il prossimo piano di un cliente: 1) programmi_da_preparare (o cerca_studenti) per l’ID; 2) leggi_scheda_cliente (pacchetto e numero del piano, date del prossimo ciclo, massimali, gare, obiettivo, note dello staff); 3) leggi_questionario_iniziale; 4) leggi_piano_studente per l’ultimo piano con feedback di fine piano e registro degli allenamenti; 5) leggi_chat_studente per le richieste recenti; 6) formato_piano; 7) conferma con l’admin e salva_bozza_piano con il destinatario. Esprimi i carichi in percentuale dei massimali registrati (lift e loadBasis) così lo studente vede i kg. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano.",
   },
 );
 

@@ -4,6 +4,8 @@ Obiettivo: l’admin lavora ai piani nella chat di claude.ai con il proprio abbo
 
 Stato (9 novembre 2026): fasi 1–3 completate, più le modifiche mirate. Il connettore è collegato da claude.ai in produzione. Dopo ogni cambio dell’elenco o degli schemi degli strumenti serve ⋯ → “Aggiorna elenco strumenti” nel connettore su claude.ai.
 
+Lettura completa del cliente (14 dicembre 2026, versione 0.7.0): tre nuovi strumenti in sola lettura. `programmi_da_preparare` restituisce la lista «Da fare» del Coaching online (prossimo ciclo, piano N di M, ritardo, ultimo piano). `leggi_scheda_cliente` restituisce nome confidenziale, età, tier e servizi, proprietà della scheda senza contatti, pacchetto in corso (piani inclusi, consegnati anche prima del CRM, rimanenti, date e numero del prossimo ciclo), storico di pacchetti e cicli, massimali attuali e storici, gare passate e future e le ultime 30 note dello staff (dove l’import dal Drive ha messo il testo originale dei questionari); niente email, telefoni, link o importi. `leggi_chat_studente` restituisce gli ultimi messaggi (fino a 200, `primaDi` per i precedenti) con autore cliente o coach, solo per chi vede lo studente nella chat, senza segnarli come letti. Le istruzioni del server descrivono l’ordine di lettura prima di salvare una bozza. Dopo il rilascio serve «Aggiorna elenco strumenti» su claude.ai.
+
 Questionario iniziale (10 dicembre 2026, versione 0.6.0): `leggi_questionario_iniziale` restituisce il questionario compilato dallo studente nell’area studente (sezioni con le domande come etichette, gare indicate, numero di foto), inviato o in bozza; telefono e data di nascita restano nel CRM e al loro posto c’è l’età. `cerca_studenti` indica `questionarioIniziale` (inviato, bozza o assente). Dopo il rilascio serve «Aggiorna elenco strumenti» su claude.ai.
 
 Cicli e destinatario (26 novembre 2026, versione 0.4.0): `salva_bozza_piano` richiede `destinatario` per una nuova bozza, `{ studenteId }` per un cliente del Coaching online (con `requireStudent` per i coach) oppure `{ programmaGuidato }` (`hyrox`, `old-school`, `hybrid`, `home-edition`); sostituendo una bozza il destinatario si conserva e non si può cambiare. Il `link` restituito porta alla pagina del cliente o del programma, `linkPiano` al dettaglio. `leggi_piano_studente` accetta `data` (AAAA-MM-GG, il ciclo che la comprende) o `mese` e restituisce `periodo`; `cerca_studenti` restituisce `cicli` e `programmiGuidati` invece di `mesiConPiano`. Dopo il rilascio serve «Aggiorna elenco strumenti» su claude.ai.
@@ -53,12 +55,18 @@ Componenti da aggiungere:
 
 ## Strumenti esposti a Claude
 
-| Tool                | Effetto   | Dati restituiti                                                                                                                                                              |
-| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cerca_studenti`    | Lettura   | ID, nome, servizi attivi (piani sì/no). Niente contatti, note o proprietà.                                                                                                   |
-| `leggi_piano`       | Lettura   | Piano assegnato a uno studente per un mese, o un modello esistente.                                                                                                          |
-| `formato_piano`     | Lettura   | Schema e regole: settimane, giorni, tipo forza/corsa, serie, ripetizioni, recuperi, zone di passo, massimo 52 sessioni.                                                      |
-| `salva_bozza_piano` | Scrittura | Crea o aggiorna **solo piani in stato bozza**; mai pubblicazione, archiviazione o cancellazione. Errori leggibili per far correggere Claude. Restituisce il link alla bozza. |
+| Tool                                          | Effetto   | Dati restituiti                                                                                                                                                         |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programmi_da_preparare`                      | Lettura   | Clienti con il prossimo piano da preparare: date del ciclo, piano N di M, ritardo, ultimo piano.                                                                        |
+| `cerca_studenti`                              | Lettura   | ID, nome, tier, cicli, programmi guidati, stato del questionario.                                                                                                       |
+| `leggi_scheda_cliente`                        | Lettura   | Nome confidenziale, età, servizi, proprietà (senza contatti), pacchetto e prossimo ciclo, storico, massimali, gare, note dello staff. Niente email, telefoni o importi. |
+| `leggi_questionario_iniziale`                 | Lettura   | Risposte del questionario iniziale per sezione, gare indicate, numero di foto.                                                                                          |
+| `leggi_piano_studente`                        | Lettura   | Piano di un ciclo con feedback di fine piano, registro degli allenamenti e gare in programma.                                                                           |
+| `leggi_chat_studente`                         | Lettura   | Ultimi messaggi della chat (autore, data, testo, foto); non li segna come letti.                                                                                        |
+| `elenca_modelli_piano`, `leggi_modello_piano` | Lettura   | Piani del CRM e contenuto completo di un piano.                                                                                                                         |
+| `formato_piano`                               | Lettura   | Schema e regole dei piani.                                                                                                                                              |
+| `salva_bozza_piano`                           | Scrittura | Crea o sostituisce **solo bozze**, con destinatario obbligatorio; mai pubblicazione, assegnazione o cancellazione.                                                      |
+| `modifica_bozza_piano`                        | Scrittura | Modifiche mirate a una bozza (sessioni ed esercizi).                                                                                                                    |
 
 Ogni scrittura passa da `validateStaffUpdate` e `crm_write` con controllo di revisione, quindi resta nella cronologia con autore. In cronologia aggiungiamo l’origine “tramite Claude”.
 
@@ -67,7 +75,7 @@ Ogni scrittura passa da `validateStaffUpdate` e `crm_write` con controllo di rev
 - Utente e ruolo ricavati solo dal token verificato e da `crm_access`; gli studenti che completassero l’OAuth ricevono 403 su ogni tool e vengono rifiutati già nella pagina di consenso.
 - La registrazione dinamica è aperta per natura: il filtro è la pagina di consenso (login staff + redirect consentiti).
 - Hardening consigliato: policy RLS `RESTRICTIVE` che negano l’accesso diretto PostgREST ai token con `client_id` sulle tabelle CRM, così il token di Claude funziona solo attraverso `/api/mcp`.
-- Limite di dimensione delle richieste, limitazione di frequenza per utente, nessun dato di contatto nelle risposte.
+- Limite di dimensione delle richieste, limitazione di frequenza per utente, nessun dato di contatto né importo nelle risposte. Le note dello staff e la chat si leggono solo per gli studenti che il membro del team vede nel CRM.
 
 ## Azioni richieste all’owner (dashboard Supabase)
 

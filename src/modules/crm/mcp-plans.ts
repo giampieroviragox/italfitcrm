@@ -26,7 +26,8 @@ import { studentTierLabel } from "./student-tiers.ts";
 import { studentAccess } from "./tier-access.ts";
 
 // Projections and draft writes for the MCP connector. Reads never include
-// contacts, internal notes, CRM properties, history or other admins.
+// contacts, history or other admins; the client profile (mcp-client.ts) adds
+// properties without contacts and the staff notes.
 
 const normalize = (value: string) =>
   value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
