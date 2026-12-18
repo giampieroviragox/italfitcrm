@@ -431,6 +431,31 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
           </p>
         )
       )}
+      {money && (student.shopPurchases?.length ?? 0) > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Acquisti dal sito</h3>
+          <ul className="divide-y rounded-xl border text-sm">
+            {student.shopPurchases!.toReversed().map((p) => (
+              <li
+                key={p.orderId}
+                className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3"
+              >
+                <div>
+                  <p className="font-medium">
+                    {p.items.map((i) => i.name).join(", ")}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Ordine n. {p.orderId} · pagato il {formatDate(p.paidOn)}
+                  </p>
+                </div>
+                <p className="font-medium tabular-nums">
+                  {euro(p.items.reduce((sum, i) => sum + i.amount, 0))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {money && (student.onlineReceipts?.length ?? 0) > 0 && (
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">

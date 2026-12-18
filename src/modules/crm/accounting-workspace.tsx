@@ -258,7 +258,11 @@ export function AccountingWorkspace() {
               value={euro(online.sold)}
               hint="Abbonamenti che iniziano nel mese"
             />
-            <Stat label="Incassato nel mese" value={euro(online.collected)} />
+            <Stat
+              label="Incassato nel mese"
+              value={euro(online.collected)}
+              hint="Abbonamenti e programmi guidati"
+            />
             <Stat
               label="Da incassare"
               value={euro(online.open)}
@@ -316,9 +320,10 @@ export function AccountingWorkspace() {
           />
           <h2 className="text-lg font-semibold">Incassi del mese</h2>
           <Table
-            head={["Studente", "Data", "Registrato da", "Importo"]}
+            head={["Studente", "Acquisto", "Data", "Registrato da", "Importo"]}
             rows={online.payments.map((p) => [
               studentLink(p.studentId, p.studentName, "coaching"),
+              p.item,
               formatDate(p.date.slice(0, 10)),
               p.by ?? "—",
               euro(p.amount),

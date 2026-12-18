@@ -1,18 +1,77 @@
-import type { CrmState, CrmStudent } from "./model.ts";
+import { z } from "zod";
+import { validDate, type CrmState, type CrmStudent } from "./model.ts";
 import {
   coachingPrices,
   defaultEndDate,
   type CoachingDuration,
   type OnlineSubscription,
 } from "./online-coaching.ts";
-import { shiftDay } from "./plan-cycles.ts";
+import {
+  guidedCategories,
+  guidedLabel,
+  shiftDay,
+  type GuidedCategory,
+  type GuidedEnrollment,
+} from "./plan-cycles.ts";
+import { studentTierIds } from "./student-tiers.ts";
 
 /**
  * Purchases on the website (WooCommerce). A paid order creates or updates the
- * client's record and records the online coaching package with its payment.
+ * client's record with the tier of what was bought: an online coaching package
+ * or the enrollment in a guided program, both already paid.
  * The automatic invite that follows is paused until SHOP_AUTO_INVITE=true
  * (decided by the user on 14/12/2026).
  */
+
+/**
+ * What a client bought on the website, one entry per order: it keeps the same
+ * order from being applied twice and holds the payments of guided programs
+ * (those of coaching packages are on the subscription).
+ */
+export const shopPurchases = z
+  .array(
+    z.object({
+      orderId: z.string().min(1).max(40),
+      paidOn: z.string().refine(validDate, "Data non valida."),
+      items: z
+        .array(
+          z.object({
+            name: z.string().max(200),
+            amount: z.number().int().min(0).max(10_000_000),
+            /** Set when the item is a guided program. */
+            guided: z
+              .enum(
+                guidedCategories.map((c) => c.id) as [
+                  GuidedCategory,
+                  ...GuidedCategory[],
+                ],
+              )
+              .optional(),
+          }),
+        )
+        .max(50),
+    }),
+  )
+  .max(500);
+export type ShopPurchase = z.infer<typeof shopPurchases>[number];
+export const shopName = "Sito Team Italfit";
+/** Time of a website payment: midday in Rome on the day it was made. */
+export const shopPaymentDate = (paidOn: string) => `${paidOn}T11:00:00.000Z`;
+/** Payments of guided programs bought on the website. */
+export const guidedPayments = (student: Pick<CrmStudent, "shopPurchases">) =>
+  (student.shopPurchases ?? []).flatMap((p) =>
+    p.items.flatMap((i) =>
+      i.guided && i.amount
+        ? [
+            {
+              date: shopPaymentDate(p.paidOn),
+              amount: i.amount,
+              item: `Programma guidato ${guidedLabel(i.guided)}`,
+            },
+          ]
+        : [],
+    ),
+  );
 
 export interface ShopOrder {
   id: string;
@@ -79,21 +138,65 @@ export const isPaidOrder = (order: ShopOrder) =>
   Boolean(order.paidOn);
 
 /**
- * Online coaching packages recognized from the product name or SKU, e.g.
- * «Percorso personalizzato – 3 mesi», «Coaching online annuale». Anything else
- * is left to the staff.
+ * Website products that are services, by WooCommerce product ID: the ID stays
+ * the same when a product is renamed. Read from the shop on 18/12/2026.
  */
-export function coachingMonths(item: {
-  name: string;
-  sku: string;
-}): CoachingDuration | null {
-  const label = `${item.name} ${item.sku}`.toLowerCase();
-  if (!/personalizzat|coaching|percorso/.test(label)) return null;
+const coachingProducts: Record<string, CoachingDuration> = {
+  "3443": 3,
+  "3445": 6,
+  "3447": 12,
+};
+const guidedProducts: Record<string, GuidedCategory> = {
+  "3441": "hyrox",
+  "3439": "hybrid",
+  "3438": "old-school",
+  "3436": "home-edition",
+};
+
+type ShopItem = Pick<ShopOrder["items"][number], "productId" | "name" | "sku">;
+const itemLabel = (item: ShopItem) => `${item.name} ${item.sku}`.toLowerCase();
+const coachingLabel = /percorso\s+personalizzat|coaching\s+online/;
+
+/**
+ * Length of an online coaching package, from the product ID or, for a product
+ * added later, from its name («Percorso personalizzato – 3 mesi», «Coaching
+ * online annuale»).
+ */
+export function coachingMonths(item: ShopItem): CoachingDuration | null {
+  const known = coachingProducts[item.productId];
+  if (known) return known;
+  const label = itemLabel(item);
+  if (!coachingLabel.test(label)) return null;
   if (/\b12\s*mesi\b|annual/.test(label)) return 12;
   if (/\b6\s*mesi\b|semestral/.test(label)) return 6;
   if (/\b3\s*mesi\b|trimestral/.test(label)) return 3;
   return null;
 }
+
+const guidedName = /programma\s+guidato/;
+/** Category of a guided program, from the product ID or, if new, its name. */
+export function guidedProgram(item: ShopItem): GuidedCategory | null {
+  const known = guidedProducts[item.productId];
+  if (known) return known;
+  const label = itemLabel(item);
+  if (!guidedName.test(label)) return null;
+  if (/hyrox/.test(label)) return "hyrox";
+  if (/ibrid|hybrid/.test(label)) return "hybrid";
+  if (/old\s*school/.test(label)) return "old-school";
+  if (/home\s*edition/.test(label)) return "home-edition";
+  return null;
+}
+
+const isGuided = (item: ShopItem) =>
+  Boolean(guidedProgram(item)) || guidedName.test(itemLabel(item));
+/** Coaching and guided programs; everything else is merchandise. */
+const isProgram = (item: ShopItem) =>
+  Boolean(coachingMonths(item)) ||
+  coachingLabel.test(itemLabel(item)) ||
+  isGuided(item);
+
+/** An order of merchandise only never reaches the CRM. */
+export const hasPrograms = (order: ShopOrder) => order.items.some(isProgram);
 
 /** First Monday on or after a day: new cycles start on Mondays. */
 export function nextMonday(day: string) {
@@ -105,17 +208,23 @@ export interface ShopOrderResult {
   state: CrmState;
   studentId: string;
   created: boolean;
-  /** Packages recorded now (none when the order was already applied). */
+  /** The order was applied before: nothing changes. */
+  already: boolean;
+  /** Packages recorded now. */
   subscriptions: OnlineSubscription[];
-  /** Products the CRM could not recognize: the staff completes the record. */
+  /** Guided programs bought now, with the day they start from. */
+  guided: GuidedEnrollment[];
+  /** Programs the CRM cannot record by itself: the staff completes the record. */
   unknown: string[];
 }
 
 /**
- * Applies a paid order: finds the client by email (or creates the record
- * with the Coaching online tier) and records each coaching package, paid on
- * the order day. The package starts on the next Monday, after the end of any
- * package already running. Applying the same order twice changes nothing.
+ * Applies a paid order: finds the client by email (or creates the record) and
+ * gives the tiers of what was bought. A coaching package is recorded as paid on
+ * the order day and starts on the next Monday, after the end of any package
+ * already running. A guided program enrolls the client from the order day, at
+ * the Base level; who already follows it keeps their enrollment. Merchandise in
+ * the order is ignored. Applying the same order twice changes nothing.
  */
 export function applyShopOrder(
   state: CrmState,
@@ -123,89 +232,141 @@ export function applyShopOrder(
   options: { coachId: string; coachName: string; now: Date },
 ): ShopOrderResult {
   if (!isPaidOrder(order)) throw new Error("Ordine non pagato.");
-  const tier = state.tiers.find((t) => t.id === "online" && !t.archived);
-  if (!tier) throw new Error("Tier Coaching online non disponibile.");
-  let student: CrmStudent | undefined = state.students.find(
-    (s) => s.email.toLowerCase() === order.email,
-  );
-  const created = !student;
-  if (!student) {
-    student = {
-      id: crypto.randomUUID(),
-      firstName: order.firstName || order.email.split("@")[0]!,
-      lastName: order.lastName,
-      email: order.email,
-      ...(order.phone ? { phone: order.phone } : {}),
-      coach: options.coachName,
-      status: "active",
-      tierId: tier.id,
-      tierIds: [tier.id],
-      joinedAt: order.paidOn!,
-      properties: {},
+  const paidOn = order.paidOn!;
+  const items = order.items.filter(isProgram);
+  if (!items.length) throw new Error("Ordine senza programmi.");
+  const old = state.students.find((s) => s.email.toLowerCase() === order.email);
+  if (
+    old?.shopPurchases?.some((p) => p.orderId === order.id) ||
+    old?.onlineSubscriptions?.some((s) => s.orderId === order.id)
+  )
+    return {
+      state,
+      studentId: old.id,
+      created: false,
+      already: true,
+      subscriptions: [],
+      guided: [],
+      unknown: [],
     };
-  } else if (!(student.tierIds ?? [student.tierId]).includes(tier.id)) {
-    const tierIds = [...(student.tierIds ?? [student.tierId]), tier.id];
-    student = { ...student, tierIds, tierId: tierIds[0]! };
+
+  const bought: string[] = [];
+  if (items.some((i) => !isGuided(i))) {
+    const tier = state.tiers.find((t) => t.id === "online" && !t.archived);
+    if (!tier) throw new Error("Tier Coaching online non disponibile.");
+    bought.push(tier.id);
   }
-  if (!student.phone && order.phone)
-    student = { ...student, phone: order.phone };
-  const existing = student.onlineSubscriptions ?? [];
-  const already = existing.some((s) => s.orderId === order.id);
-  const added: OnlineSubscription[] = [];
-  const unknown: string[] = [];
-  if (!already)
-    for (const item of order.items) {
-      const months = coachingMonths(item);
-      if (!months) {
-        unknown.push(item.name || item.sku || item.productId);
-        continue;
-      }
-      const last = [...existing, ...added]
-        .map((s) => s.endsOn)
-        .toSorted()
-        .at(-1);
-      const from =
-        last && last >= order.paidOn! ? shiftDay(last, 1) : order.paidOn!;
-      const startsOn = nextMonday(from);
-      const price = item.total || coachingPrices[months];
-      added.push({
+  if (items.some(isGuided)) {
+    // By its explicit service, never by name; the one for guided programs only.
+    const tiers = state.tiers.filter(
+      (t) => !t.archived && t.entitlements?.guided,
+    );
+    const tier =
+      tiers.find((t) => !t.entitlements!.plans && !t.entitlements!.lessons) ??
+      tiers[0];
+    if (!tier) throw new Error("Tier Programma guidato non disponibile.");
+    bought.push(tier.id);
+  }
+  const tierIds = [
+    ...new Set([...(old ? studentTierIds(old) : []), ...bought]),
+  ];
+  const student: CrmStudent = old
+    ? { ...old, tierIds, tierId: tierIds[0]! }
+    : {
         id: crypto.randomUUID(),
-        createdAt: options.now.toISOString(),
-        durationMonths: months,
-        startsOn,
-        endsOn: defaultEndDate(startsOn, months),
-        coachId: options.coachId,
-        price,
-        orderId: order.id,
-        ...(item.total
-          ? {
-              payments: [
-                {
-                  amount: item.total,
-                  date: `${order.paidOn}T11:00:00.000Z`,
-                  by: "Sito Team Italfit",
-                },
-              ],
-            }
-          : {}),
-      });
+        firstName: order.firstName || order.email.split("@")[0]!,
+        lastName: order.lastName,
+        email: order.email,
+        coach: options.coachName,
+        status: "active",
+        tierId: tierIds[0]!,
+        tierIds,
+        joinedAt: paidOn,
+        properties: {},
+      };
+  if (!student.phone && order.phone) student.phone = order.phone;
+
+  const existing = student.onlineSubscriptions ?? [];
+  const added: OnlineSubscription[] = [];
+  const enrollments = [...(student.guidedPrograms ?? [])];
+  const guided: GuidedEnrollment[] = [];
+  const unknown: string[] = [];
+  const purchase: ShopPurchase = { orderId: order.id, paidOn, items: [] };
+  for (const item of items) {
+    const name = item.name || item.sku || item.productId;
+    const category = guidedProgram(item);
+    purchase.items.push({
+      name,
+      amount: item.total,
+      ...(category ? { guided: category } : {}),
+    });
+    if (category) {
+      let enrollment = enrollments.find((g) => g.category === category);
+      if (!enrollment) {
+        enrollment = { category, startsOn: paidOn, level: "base" };
+        enrollments.push(enrollment);
+      }
+      if (!guided.includes(enrollment)) guided.push(enrollment);
+      continue;
     }
+    const months = coachingMonths(item);
+    if (!months) {
+      unknown.push(name);
+      continue;
+    }
+    const last = [...existing, ...added]
+      .map((s) => s.endsOn)
+      .toSorted()
+      .at(-1);
+    const startsOn = nextMonday(
+      last && last >= paidOn ? shiftDay(last, 1) : paidOn,
+    );
+    added.push({
+      id: crypto.randomUUID(),
+      createdAt: options.now.toISOString(),
+      durationMonths: months,
+      startsOn,
+      endsOn: defaultEndDate(startsOn, months),
+      coachId: options.coachId,
+      price: item.total || coachingPrices[months],
+      orderId: order.id,
+      ...(item.total
+        ? {
+            payments: [
+              {
+                amount: item.total,
+                date: shopPaymentDate(paidOn),
+                by: shopName,
+              },
+            ],
+          }
+        : {}),
+    });
+  }
   const next: CrmStudent = {
     ...student,
-    onlineSubscriptions: [...existing, ...added].toSorted((a, b) =>
-      a.startsOn.localeCompare(b.startsOn),
-    ),
+    ...(added.length
+      ? {
+          onlineSubscriptions: [...existing, ...added].toSorted((a, b) =>
+            a.startsOn.localeCompare(b.startsOn),
+          ),
+        }
+      : {}),
+    ...(guided.length ? { guidedPrograms: enrollments } : {}),
+    shopPurchases: [...(student.shopPurchases ?? []), purchase],
   };
   return {
     state: {
       ...state,
-      students: created
-        ? [next, ...state.students]
-        : state.students.map((s) => (s.id === next.id ? next : s)),
+      students: old
+        ? state.students.map((s) => (s.id === next.id ? next : s))
+        : [next, ...state.students],
     },
     studentId: next.id,
-    created,
+    created: !old,
+    already: false,
     subscriptions: added,
+    guided,
     unknown,
   };
 }

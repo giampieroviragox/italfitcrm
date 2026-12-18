@@ -1,5 +1,6 @@
 import { lessonWallet } from "./lesson-wallet.ts";
 import { onlineReceipts, onlineSubscriptions } from "./online-coaching.ts";
+import { shopPurchases } from "./shop-orders.ts";
 import { maxRecords } from "./workout-log.ts";
 import { bodyMeasurements, testResults } from "./progress-records.ts";
 import { cycleFeedbacks, races } from "./cycle-feedback.ts";
@@ -180,6 +181,8 @@ export function isCrmState(v: unknown): v is CrmState {
             ))) &&
         (s.onlineReceipts === undefined ||
           onlineReceipts.safeParse(s.onlineReceipts).success) &&
+        (s.shopPurchases === undefined ||
+          shopPurchases.safeParse(s.shopPurchases).success) &&
         (s.onlineSubscriptions === undefined ||
           onlineSubscriptions.safeParse(s.onlineSubscriptions).success) &&
         (s.workoutEntries === undefined ||

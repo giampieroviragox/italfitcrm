@@ -158,6 +158,7 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
         payments: [],
       }));
       delete next.onlineReceipts;
+      delete next.shopPurchases;
     }
     return next;
   });

@@ -4,11 +4,19 @@ import test from "node:test";
 import {
   applyShopOrder,
   coachingMonths,
+  guidedProgram,
+  hasPrograms,
   isPaidOrder,
   nextMonday,
   parseShopOrder,
 } from "../src/modules/crm/shop-orders.ts";
 import { validShopSignature } from "../src/modules/crm/shop-signature.ts";
+import {
+  accountingMonths,
+  onlineMonth,
+} from "../src/modules/crm/accounting.ts";
+import { projectState, staffScope } from "../src/modules/crm/permissions.ts";
+import { studentAccess } from "../src/modules/crm/tier-access.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
 
 const wooOrder = (extra = {}) => ({
@@ -42,6 +50,18 @@ const baseState = (students = []) => ({
       description: "",
       archived: false,
       entitlements: { plans: true, lessons: false, monthlyBookingLimit: null },
+    },
+    {
+      id: "tier-guidato",
+      name: "Nome qualsiasi",
+      description: "",
+      archived: false,
+      entitlements: {
+        plans: false,
+        lessons: false,
+        monthlyBookingLimit: null,
+        guided: true,
+      },
     },
   ],
   properties: [],
@@ -116,6 +136,153 @@ test("riconosce i pacchetti di coaching dal nome del prodotto", () => {
   assert.equal(nextMonday("2026-12-14"), "2026-12-14");
 });
 
+test("riconosce i prodotti del sito dall'ID, anche se rinominati", () => {
+  const months = (productId) =>
+    coachingMonths({ productId, name: "Nome nuovo", sku: "" });
+  assert.deepEqual(["3443", "3445", "3447"].map(months), [3, 6, 12]);
+  assert.equal(months("3441"), null);
+  const guided = (productId, name = "Nome nuovo") =>
+    guidedProgram({ productId, name, sku: "" });
+  assert.deepEqual(
+    ["3441", "3439", "3438", "3436", "3443"].map((id) => guided(id)),
+    ["hyrox", "hybrid", "old-school", "home-edition", null],
+  );
+  assert.equal(guided("9999", "Programma Guidato Ibrido 2027"), "hybrid");
+  const order = (...line_items) => parseShopOrder(wooOrder({ line_items }));
+  for (const product_id of [3443, 3445, 3447, 3441, 3439, 3438, 3436])
+    assert.equal(hasPrograms(order({ product_id, name: "Nome nuovo" })), true);
+});
+
+test("un ordine di solo merchandising non tocca il CRM", () => {
+  const order = parseShopOrder(
+    wooOrder({
+      line_items: [
+        { product_id: 6189, name: "EARLY MORNINGS HOODIE", total: "46" },
+        { product_id: 4854, name: "CAP TEAM ITALFIT", total: "19" },
+      ],
+    }),
+  );
+  assert.equal(isPaidOrder(order), true);
+  assert.equal(hasPrograms(order), false);
+  assert.throws(() => applyShopOrder(baseState(), order, options));
+});
+
+const guidedOrder = (extra = {}) =>
+  parseShopOrder(
+    wooOrder({
+      id: 8000,
+      line_items: [
+        {
+          product_id: 3441,
+          name: "Programma Guidato Hyrox",
+          total: "32.70",
+          total_tax: "7.20",
+        },
+        { product_id: 4854, name: "CAP TEAM ITALFIT", total: "19" },
+      ],
+      ...extra,
+    }),
+  );
+
+test("un programma guidato dà tier, iscrizione e pagamento, una volta sola", () => {
+  const first = applyShopOrder(baseState(), guidedOrder(), options);
+  const student = first.state.students[0];
+  assert.equal(first.created, true);
+  assert.deepEqual(first.unknown, []);
+  // Solo il tier guidato, trovato dal servizio e non dal nome.
+  assert.deepEqual(student.tierIds, ["tier-guidato"]);
+  const access = studentAccess(first.state, student);
+  assert.deepEqual([access.guided, access.coaching], [true, false]);
+  assert.equal(student.onlineSubscriptions, undefined);
+  assert.deepEqual(student.guidedPrograms, [
+    { category: "hyrox", startsOn: "2026-12-10", level: "base" },
+  ]);
+  assert.deepEqual(student.shopPurchases, [
+    {
+      orderId: "8000",
+      paidOn: "2026-12-10",
+      items: [
+        { name: "Programma Guidato Hyrox", amount: 3990, guided: "hyrox" },
+      ],
+    },
+  ]);
+  assert.doesNotThrow(() => prepareTransition(baseState(), first.state));
+  // In contabilità conta come incasso, non come piano con un valore.
+  const month = onlineMonth(first.state, "2026-12");
+  assert.equal(month.collected, 3990);
+  assert.equal(month.payments[0].item, "Programma guidato Hyrox");
+  assert.equal(month.planValue, 0);
+  assert.equal(month.open, 0);
+  assert.ok(accountingMonths(first.state, "2027-01-10").includes("2026-12"));
+  // Lo stesso ordine aggiornato sul sito non cambia niente.
+  const again = applyShopOrder(first.state, guidedOrder(), options);
+  assert.equal(again.already, true);
+  assert.equal(again.state, first.state);
+});
+
+test("un secondo acquisto dello stesso programma aggiunge solo il pagamento", () => {
+  const first = applyShopOrder(baseState(), guidedOrder(), options).state;
+  first.students[0].guidedPrograms[0].level = "advanced";
+  const { state } = applyShopOrder(
+    first,
+    guidedOrder({ id: 8001, date_paid_gmt: "2027-01-08T09:00:00" }),
+    options,
+  );
+  assert.deepEqual(state.students[0].guidedPrograms, [
+    { category: "hyrox", startsOn: "2026-12-10", level: "advanced" },
+  ]);
+  assert.equal(state.students[0].shopPurchases.length, 2);
+  assert.equal(onlineMonth(state, "2027-01").collected, 3990);
+});
+
+test("percorso e programma guidato nello stesso ordine danno entrambi i tier", () => {
+  const order = parseShopOrder(
+    wooOrder({
+      line_items: [
+        { product_id: 3443, name: "Percorso 3 mesi", total: "390" },
+        { product_id: 3436, name: "Home Edition", total: "39.90" },
+      ],
+    }),
+  );
+  const { state } = applyShopOrder(baseState(), order, options);
+  assert.deepEqual(state.students[0].tierIds, ["online", "tier-guidato"]);
+  // Ogni importo è contato una volta.
+  assert.equal(onlineMonth(state, "2026-12").collected, 42990);
+});
+
+test("un programma nuovo non riconosciuto avvisa lo staff una volta sola", () => {
+  const order = parseShopOrder(
+    wooOrder({
+      line_items: [
+        {
+          product_id: 9999,
+          name: "Programma Guidato Maratona",
+          total: "39.90",
+        },
+      ],
+    }),
+  );
+  const first = applyShopOrder(baseState(), order, options);
+  assert.deepEqual(first.unknown, ["Programma Guidato Maratona"]);
+  assert.deepEqual(first.state.students[0].tierIds, ["tier-guidato"]);
+  assert.equal(applyShopOrder(first.state, order, options).already, true);
+});
+
+test("chi non vede gli incassi non vede gli acquisti dal sito", () => {
+  const { state } = applyShopOrder(baseState(), guidedOrder(), options);
+  state.admins.push({
+    id: "marta",
+    name: "Giorgio Galbiati",
+    email: "marta@example.com",
+    role: "admin",
+    status: "active",
+    teamRole: "coach",
+  });
+  const seen = projectState(state, staffScope(state, "marta")).students;
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].shopPurchases, undefined);
+});
+
 test("un ordine pagato crea la scheda con abbonamento e incasso, una volta sola", () => {
   const order = parseShopOrder(wooOrder());
   const first = applyShopOrder(baseState(), order, options);
@@ -188,7 +355,8 @@ test("un rinnovo di un cliente esistente parte dopo il pacchetto in corso", () =
   const renewal = student.onlineSubscriptions.at(-1);
   assert.equal(renewal.startsOn, "2026-12-21");
   assert.equal(renewal.durationMonths, 6);
-  assert.deepEqual(result.unknown, ["Borraccia"]);
+  // Il merchandising nello stesso ordine viene ignorato.
+  assert.deepEqual(result.unknown, []);
 });
 
 test("la firma del webhook è verificata sul corpo esatto", () => {

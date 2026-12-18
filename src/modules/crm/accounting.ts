@@ -15,6 +15,7 @@ import {
   subscriptionOpen,
 } from "./online-coaching.ts";
 import { byStart } from "./plan-cycles.ts";
+import { guidedPayments, shopName } from "./shop-orders.ts";
 
 /** Monthly figures for online coaching, lessons and coach compensation (cents). */
 const romeMonth = (iso: string) =>
@@ -143,6 +144,8 @@ export interface OnlineMonth {
     studentId: string;
     studentName: string;
     amount: number;
+    /** What was paid: the coaching package or a guided program. */
+    item: string;
     by?: string;
   }[];
 }
@@ -151,16 +154,25 @@ export function onlineMonth(state: CrmState, month: string): OnlineMonth {
     (student.onlineSubscriptions ?? []).map((sub) => ({ student, sub })),
   );
   const rows = planRows(state, month);
-  const payments = subs
-    .flatMap(({ student, sub }) =>
-      (sub.payments ?? [])
+  const payments = state.students
+    .flatMap((student) =>
+      [
+        ...(student.onlineSubscriptions ?? []).flatMap((sub) =>
+          (sub.payments ?? []).map((p) => ({
+            date: p.date,
+            amount: p.amount,
+            item: `Coaching online ${sub.durationMonths} mesi`,
+            by: p.by,
+          })),
+        ),
+        ...guidedPayments(student).map((p) => ({ ...p, by: shopName })),
+      ]
         .filter((p) => romeMonth(p.date) === month)
-        .map((p) => ({
-          date: p.date,
+        .map(({ by, ...p }) => ({
+          ...p,
           studentId: student.id,
           studentName: name(student),
-          amount: p.amount,
-          ...(p.by ? { by: p.by } : {}),
+          ...(by ? { by } : {}),
         })),
     )
     .toSorted((a, b) => b.date.localeCompare(a.date));
@@ -245,6 +257,7 @@ export function accountingMonths(state: CrmState, today: string) {
       months.add(sub.startsOn.slice(0, 7));
       for (const p of sub.payments ?? []) months.add(romeMonth(p.date));
     }
+    for (const p of guidedPayments(s)) months.add(romeMonth(p.date));
     const w = s.lessonWallet;
     if (w)
       for (const item of [...w.credits, ...w.lessons]) {

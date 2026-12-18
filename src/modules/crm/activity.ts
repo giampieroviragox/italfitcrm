@@ -28,6 +28,7 @@ import {
   type GuidedEnrollment,
 } from "./plan-cycles.ts";
 import { overallRatings, sessionLengths, type Race } from "./cycle-feedback.ts";
+import type { ShopPurchase } from "./shop-orders.ts";
 import { intakeAnswerText, intakeField } from "./intake.ts";
 
 type Change = { text: string; details?: string[] };
@@ -218,6 +219,7 @@ export function studentChanges(
     if (properties.length)
       changes.push({ text: "Proprietà CRM aggiornate", details: properties });
     changes.push(...subscriptionChanges(old, student, next));
+    changes.push(...shopChanges(old.shopPurchases, student.shopPurchases));
     changes.push(...maxChanges(old, student));
     changes.push(...progressChanges(old, student));
     changes.push(...feedbackChanges(old, student, next));
@@ -655,6 +657,20 @@ function walletChanges(old: CrmStudent, student: CrmStudent): Change[] {
         ],
       });
   return changes;
+}
+
+function shopChanges(
+  before: ShopPurchase[] | undefined,
+  after: ShopPurchase[] | undefined,
+): Change[] {
+  return (after ?? [])
+    .filter((p) => !before?.some((x) => x.orderId === p.orderId))
+    .map((p) => ({
+      text: `Acquisto dal sito · ordine n. ${p.orderId}`,
+      details: p.items.map(
+        (i) => `${i.name} · ${euros(i.amount)} · pagato il ${day(p.paidOn)}`,
+      ),
+    }));
 }
 
 type ReceiptLike = NonNullable<CrmStudent["onlineReceipts"]>[number];

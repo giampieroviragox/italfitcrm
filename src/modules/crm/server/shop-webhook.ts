@@ -1,7 +1,8 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CrmState } from "../model";
-import { applyShopOrder, type ShopOrder } from "../shop-orders";
+import { formatDay, guidedLabel, levelLabel } from "../plan-cycles";
+import { applyShopOrder, shopName, type ShopOrder } from "../shop-orders";
 import { defaultCoachName } from "../student-coach";
 import { prepareTransition } from "../transition";
 import { prepareAccessLink } from "./access-link";
@@ -28,6 +29,7 @@ export interface ShopOrderOutcome {
   studentId: string;
   created: boolean;
   subscriptions: number;
+  guided: number;
   unknown: string[];
   invite: "sent" | "already" | "paused" | "disabled" | "failed";
 }
@@ -57,7 +59,7 @@ export async function applyPaidShopOrder(
     .single();
   if (owner.error || !owner.data)
     throw new Error("Nessun proprietario attivo.");
-  const actor = { id: owner.data.record_id, name: "Sito Team Italfit" };
+  const actor = { id: owner.data.record_id, name: shopName };
   let current = await readCrm(owner.data.user_id);
   let result;
   for (let attempt = 0; ; attempt++) {
@@ -68,15 +70,19 @@ export async function applyPaidShopOrder(
       coachName: defaultCoachName,
       now: new Date(),
     });
-    let next = result.state;
+    if (result.already) break;
     const buyerId = result.studentId;
-    const buyer = next.students.find((s) => s.id === buyerId);
+    const buyer = result.state.students.find((s) => s.id === buyerId);
     const note = [
       result.created ? "Nuovo cliente dal sito" : "Nuovo acquisto dal sito",
       `(ordine n. ${order.id} del ${(order.paidOn ?? "").split("-").reverse().join("/")}).`,
       ...result.subscriptions.map(
         (s) =>
           `Abbonamento ${s.durationMonths} mesi registrato dal ${s.startsOn.split("-").reverse().join("/")}: controlla la data di inizio.`,
+      ),
+      ...result.guided.map(
+        (g) =>
+          `Programma guidato ${guidedLabel(g.category)} pagato: iscritto dal ${formatDay(g.startsOn)}, livello ${levelLabel(g.level)}.`,
       ),
       ...(result.unknown.length
         ? [
@@ -87,25 +93,24 @@ export async function applyPaidShopOrder(
         ? ["Invito non inviato: mandalo dalla scheda quando è pronto."]
         : []),
     ].join(" ");
-    if (result.subscriptions.length || result.unknown.length || result.created)
-      next = {
-        ...next,
-        students: next.students.map((s) =>
-          s.id === result!.studentId
-            ? {
-                ...s,
-                notes: [
-                  ...(s.notes ?? []),
-                  {
-                    id: crypto.randomUUID(),
-                    text: note,
-                    createdAt: new Date().toISOString(),
-                  },
-                ],
-              }
-            : s,
-        ),
-      };
+    const next = {
+      ...result.state,
+      students: result.state.students.map((s) =>
+        s.id === buyerId
+          ? {
+              ...s,
+              notes: [
+                ...(s.notes ?? []),
+                {
+                  id: crypto.randomUUID(),
+                  text: note,
+                  createdAt: new Date().toISOString(),
+                },
+              ],
+            }
+          : s,
+      ),
+    };
     try {
       await writeCrm(
         owner.data.user_id,
@@ -152,6 +157,7 @@ export async function applyPaidShopOrder(
     studentId: student.id,
     created: result.created,
     subscriptions: result.subscriptions.length,
+    guided: result.guided.length,
     unknown: result.unknown,
     invite,
   };
