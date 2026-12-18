@@ -3,7 +3,7 @@ import { defaultCoachName } from "./student-coach";
 import { CoachSelect } from "./coach-select";
 import { TierPicker } from "./tier-picker";
 import { studentTierIds } from "./student-tiers";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { RadioChoiceGroup } from "@/components/ui/radio-choice-group";
 import { useCrm, updateCrm, useRemoteMode } from "./store";
@@ -12,7 +12,15 @@ import {
   type PropertyValue,
   validPropertyValue,
 } from "./model";
-import { EditorCancel, Editor, Field, control, FormError } from "./ui";
+import {
+  EditorCancel,
+  Editor,
+  Field,
+  control,
+  FormError,
+  useEditorDirty,
+} from "./ui";
+import { birthDatePropertyId } from "./student-age";
 import { PropertyField } from "./property-fields";
 import { InviteDialog } from "./invite-button";
 import { PhoneField } from "./phone-field";
@@ -222,6 +230,61 @@ export function StudentCreateDialog({
     </Editor>
   );
 }
+
+/** Fields with a place of their own in the form; the others keep their group. */
+const knownProperties = new Set([
+  birthDatePropertyId,
+  "nome-confidenziale",
+  studentVenuePropertyId,
+]);
+
+/** A card of the form: what it is about on the left, its fields on the right. */
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="@container rounded-2xl border bg-card p-4 sm:p-6">
+      <div className="grid gap-5 @3xl:grid-cols-[220px_minmax(0,1fr)] @3xl:gap-8">
+        <div>
+          <h2 className="text-base font-semibold">{title}</h2>
+          {description && (
+            <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+        <div className="@container min-w-0">
+          <div className="grid items-start gap-x-4 gap-y-5 @lg:grid-cols-2">
+            {children}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Shown only when there is something to save. */
+function SaveBar({ disabled }: { disabled?: boolean }) {
+  if (!useEditorDirty()) return null;
+  return (
+    <div className="crm-form-actions items-center">
+      <p className="mr-auto px-2 text-sm text-muted-foreground max-sm:hidden">
+        Modifiche non salvate
+      </p>
+      <EditorCancel />
+      <Button type="submit" disabled={disabled}>
+        Salva modifiche
+      </Button>
+    </div>
+  );
+}
+
 export function StudentEditor({
   student,
   close,
@@ -240,11 +303,29 @@ export function StudentEditor({
   const [error, setError] = useState("");
   const set = <K extends keyof CrmStudent>(key: K, value: CrmStudent[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  const properties = state.properties.filter((p) => !p.archived);
+  const propertyField = (id: string) => {
+    const property = properties.find((p) => p.id === id);
+    return property ? (
+      <PropertyField
+        property={property}
+        value={draft.properties[id]}
+        onChange={(v) =>
+          setDraft((d) => ({
+            ...d,
+            properties: { ...d.properties, [id]: v },
+          }))
+        }
+      />
+    ) : null;
+  };
+  const otherProperties = properties.filter((p) => !knownProperties.has(p.id));
   return (
     <Editor
       inline
-      title="Scheda studente"
-      description={`Anagrafica e servizi · Aggiunto il ${formatDate(student.joinedAt)}`}
+      plain
+      title="Dati dello studente"
+      description=""
       close={close}
     >
       <form
@@ -310,7 +391,10 @@ export function StudentEditor({
           }
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FormSection
+          title="Anagrafica"
+          description={`Aggiunto il ${formatDate(student.joinedAt)}`}
+        >
           <Field label="Nome *">
             <input
               className={control}
@@ -327,71 +411,75 @@ export function StudentEditor({
               onChange={(e) => set("lastName", e.target.value)}
             />
           </Field>
-          <Field
-            label="Email *"
-            hint={
-              student.access
-                ? "Email collegata all’account personale."
-                : undefined
-            }
-          >
-            <input
-              className={control}
-              required
-              type="email"
-              value={draft.email}
-              readOnly={Boolean(student.access)}
-              onChange={(e) => set("email", e.target.value)}
+          {propertyField(birthDatePropertyId)}
+          {propertyField("nome-confidenziale")}
+        </FormSection>
+        <FormSection
+          title="Contatti"
+          description="L’email è anche quella con cui lo studente accede."
+        >
+          <div className="@lg:col-span-2">
+            <Field
+              label="Email *"
+              hint={
+                student.access
+                  ? "Collegata all’account personale: non si può cambiare da qui."
+                  : undefined
+              }
+            >
+              <input
+                className={control}
+                required
+                type="email"
+                value={draft.email}
+                readOnly={Boolean(student.access)}
+                onChange={(e) => set("email", e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="@lg:col-span-2">
+            <PhoneField
+              value={draft.phone ?? ""}
+              onChange={(v) => set("phone", v)}
             />
-          </Field>
+          </div>
+        </FormSection>
+        <FormSection
+          title="Percorso"
+          description="I servizi decidono cosa vede lo studente nella sua area."
+        >
+          <div className="@lg:col-span-2">
+            <TierPicker
+              tiers={state.tiers}
+              value={studentTierIds(draft)}
+              onChange={(ids) =>
+                setDraft((d) => ({ ...d, tierId: ids[0] ?? "", tierIds: ids }))
+              }
+            />
+          </div>
           <CoachSelect value={draft.coach} onChange={(v) => set("coach", v)} />
-        </div>
-        <PhoneField
-          value={draft.phone ?? ""}
-          onChange={(v) => set("phone", v)}
-        />
-        <section className="border-t pt-5">
-          <TierPicker
-            tiers={state.tiers}
-            value={studentTierIds(draft)}
-            onChange={(ids) =>
-              setDraft((d) => ({ ...d, tierId: ids[0] ?? "", tierIds: ids }))
-            }
-          />
-        </section>
-        {Array.from(
-          new Set(
-            state.properties.filter((p) => !p.archived).map((p) => p.group),
-          ),
-        ).map((group) => (
-          <section key={group} className="space-y-5 border-t pt-6">
-            <h3 className="text-sm font-medium text-muted-foreground">
-              {group}
-            </h3>
-            {state.properties
-              .filter((p) => !p.archived && p.group === group)
+          {propertyField(studentVenuePropertyId)}
+        </FormSection>
+        {[...new Set(otherProperties.map((p) => p.group))].map((group) => (
+          <FormSection key={group} title={group}>
+            {otherProperties
+              .filter((p) => p.group === group)
               .map((p) => (
-                <PropertyField
+                <div
                   key={p.id}
-                  property={p}
-                  value={draft.properties[p.id]}
-                  onChange={(v) =>
-                    setDraft((d) => ({
-                      ...d,
-                      properties: { ...d.properties, [p.id]: v },
-                    }))
+                  className={
+                    ["textarea", "multiselect", "radio"].includes(p.type)
+                      ? "@lg:col-span-2"
+                      : undefined
                   }
-                />
+                >
+                  {propertyField(p.id)}
+                </div>
               ))}
-          </section>
+          </FormSection>
         ))}
         <FormError message={error} />
-        <div className="crm-form-actions">
-          <EditorCancel />
-          <Button type="submit" disabled={student.archived}>
-            Salva modifiche
-          </Button>
-        </div>
+        <SaveBar disabled={student.archived} />
       </form>
     </Editor>
   );

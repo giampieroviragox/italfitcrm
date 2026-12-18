@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { StudentIdentity } from "@/modules/students/components/student-identity";
 import { validPropertyValue } from "./model";
 import {
   useCrm,
@@ -21,8 +20,7 @@ import { StudentEditor } from "./student-editor";
 import { AssignedPlan, RemoveAssignmentDialog } from "./plans-workspace";
 import type { PlanAssignment } from "./fitness-model";
 import { lessonDate } from "./lessons-workspace";
-import { StudentAccessControl } from "./student-access-control";
-import { studentAccessEnabled, studentAccessLabel } from "./student-access";
+import { bookedCharges, bookedFromPacks } from "./lesson-accrual";
 import { LessonWalletView } from "./lesson-wallet-view";
 import { StudentOverview } from "./student-overview";
 import { PaymentHistoryList } from "./payments-workspace";
@@ -35,24 +33,71 @@ import { StaffIntake } from "./intake-view";
 import { todayRome } from "./fitness-logic";
 import { assignmentPeriod } from "./plan-cycles";
 import { OnlineCoachingPanel, PlanCoachSelect } from "./online-coaching-view";
-import { MessageCircle } from "lucide-react";
-import { useChatInbox } from "./chat-provider";
-import { chatPath } from "./staff-chat";
-const profileTabs = [
-  "overview",
-  "properties",
-  "coaching",
-  "intake",
-  "plans",
-  "training",
-  "lessons",
-  "packages",
-  "payments",
-  "notes",
-  "history",
+import { ChevronRight } from "lucide-react";
+import { PageTabs } from "@/components/ui/page-tabs";
+import { StudentProfileHeader } from "./student-profile-header";
+import { ReceiptList } from "./receipts-view";
+import { coachingOutstanding } from "./online-coaching";
+/**
+ * Sections of the profile. A section with more parts shows them as a second
+ * level; every part keeps its own id, so links with ?tab= keep working.
+ */
+const sections: {
+  id: string;
+  label: string;
+  parts: { id: string; label: string }[];
+}[] = [
+  {
+    id: "overview",
+    label: "Panoramica",
+    parts: [{ id: "overview", label: "Panoramica" }],
+  },
+  {
+    id: "data",
+    label: "Dati",
+    parts: [
+      { id: "properties", label: "Scheda" },
+      { id: "intake", label: "Questionario iniziale" },
+    ],
+  },
+  {
+    id: "coaching",
+    label: "Coaching",
+    parts: [
+      { id: "coaching", label: "Abbonamento" },
+      { id: "plans", label: "Piani" },
+    ],
+  },
+  {
+    id: "training",
+    label: "Progressi",
+    parts: [{ id: "training", label: "Progressi" }],
+  },
+  {
+    id: "lessons",
+    label: "Lezioni",
+    parts: [{ id: "lessons", label: "Lezioni" }],
+  },
+  {
+    id: "payments",
+    label: "Pagamenti",
+    parts: [{ id: "payments", label: "Pagamenti" }],
+  },
+  {
+    id: "notes",
+    label: "Note",
+    parts: [
+      { id: "notes", label: "Commenti" },
+      { id: "history", label: "Cronologia" },
+    ],
+  },
 ];
-/** Old links keep working after the wallet was split into sections. */
-const tabAliases: Record<string, string> = { wallet: "payments" };
+const profileTabs = sections.flatMap((x) => x.parts.map((p) => p.id));
+/** Old links keep working after the sections were merged. */
+const tabAliases: Record<string, string> = {
+  wallet: "payments",
+  packages: "lessons",
+};
 const timestamp = (value: string) =>
   new Intl.DateTimeFormat("it-IT", {
     dateStyle: "medium",
@@ -84,9 +129,8 @@ export function StudentProfile({
     hydrated = useHydrated();
   const request = useNavigationRequest();
   const can = useCan();
-  const chatEnabled = useChatInbox().enabled;
-  const visibleTabs = profileTabs.filter(
-    (t) => !["packages", "payments"].includes(t) || can("payments"),
+  const visibleSections = sections.filter(
+    (x) => x.id !== "payments" || can("payments"),
   );
   const [editorVersion, setEditorVersion] = useState(0);
   const [savedMessage, setSavedMessage] = useState("");
@@ -96,12 +140,33 @@ export function StudentProfile({
   const [commentResult, setCommentResult] = useState("");
   const [removingAssignment, setRemovingAssignment] =
     useState<PlanAssignment | null>(null);
-  const [tab, setTab] = useState(() => {
+  const [tab, selectTab] = useState(() => {
       const wanted = initialTab && (tabAliases[initialTab] ?? initialTab);
       return wanted && profileTabs.includes(wanted) ? wanted : "overview";
     }),
     [note, setNote] = useState(""),
     [error, setError] = useState("");
+  const setTab = (next: string) => {
+    selectTab(next);
+    // The address follows the section, so a reload or a shared link opens it.
+    if (!embedded) {
+      const url = new URL(window.location.href);
+      if (next === "overview") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", next);
+      window.history.replaceState(null, "", url);
+    }
+  };
+  const section = sections.find((x) => x.parts.some((p) => p.id === tab))!;
+  // On phones the sections scroll sideways: keep the open one in view.
+  const tabList = useRef<HTMLDivElement>(null);
+  const ready = hydrated && state.students.some((s) => s.id === id);
+  useEffect(() => {
+    const list = tabList.current;
+    const open = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (list && open)
+      list.scrollLeft =
+        open.offsetLeft - (list.clientWidth - open.offsetWidth) / 2;
+  }, [section.id, ready]);
   const student = state.students.find((s) => s.id === id);
   const detail = useStudentDetail(id);
   if (!hydrated)
@@ -122,10 +187,21 @@ export function StudentProfile({
         </Button>
       </>
     );
+  // Lessons already counted are in the history of the wallet.
+  const openBookings = (state.bookings ?? []).filter(
+    (b) =>
+      b.studentId === id &&
+      !b.cancelled &&
+      !state.lessons?.find((l) => l.id === b.lessonId)?.settlement,
+  );
   const properties = state.properties.filter((p) => !p.archived),
     missing = properties.filter(
       (p) => p.required && !validPropertyValue(p, student.properties[p.id]),
     );
+  const receiptsToApprove = [
+    ...(student.lessonWallet?.receipts ?? []),
+    ...(student.onlineReceipts ?? []),
+  ].some((x) => x.status === "pending");
   const run = async (action: () => void | Promise<void>) => {
     try {
       await action();
@@ -137,29 +213,7 @@ export function StudentProfile({
   return (
     <>
       <LocalNotice />
-      <div
-        className={`mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card ${embedded ? "p-4" : "p-5 sm:p-6"}`}
-      >
-        <StudentIdentity student={student} large />
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1.5 rounded-full border bg-subtle px-2.5 py-1 text-xs text-muted-foreground">
-            <span
-              aria-hidden
-              className={`size-1.5 rounded-full ${studentAccessEnabled(student) ? "bg-emerald-500/100" : "bg-neutral-300"}`}
-            />
-            {studentAccessLabel(student)}
-          </span>
-          {chatEnabled && !student.archived && (
-            <Button asChild variant="outline">
-              <Link href={chatPath(student.id)}>
-                <MessageCircle aria-hidden />
-                Chat
-              </Link>
-            </Button>
-          )}
-          {can("students.edit") && <StudentAccessControl student={student} />}
-        </div>
-      </div>
+      <StudentProfileHeader student={student} />
       <FormError message={error} />
       {missing.length > 0 && (
         <p className="mb-5 rounded-[10px] border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-[13px] text-amber-900 dark:text-amber-200">
@@ -169,11 +223,12 @@ export function StudentProfile({
       <div className="grid items-start gap-6">
         <div className="min-w-0 space-y-6">
           <div
+            ref={tabList}
             role="tablist"
             aria-label="Dettagli studente"
             onKeyDown={(e) => {
-              const ids = visibleTabs;
-              const index = ids.indexOf(tab);
+              const ids = visibleSections.map((x) => x.id);
+              const index = ids.indexOf(section.id);
               const next =
                 e.key === "ArrowRight"
                   ? (index + 1) % ids.length
@@ -191,7 +246,7 @@ export function StudentProfile({
                     '[role="tab"]',
                   )[next];
                 request(() => {
-                  setTab(ids[next]!);
+                  setTab(visibleSections[next]!.parts[0]!.id);
                   target?.focus();
                 });
               }
@@ -205,69 +260,55 @@ export function StudentProfile({
               embedded ? "top-3" : "top-[76px]",
             )}
           >
-            {[
-              { id: "overview", label: "Panoramica" },
-              { id: "properties", label: "Proprietà" },
-              { id: "coaching", label: "Coaching online" },
-              { id: "intake", label: "Questionario" },
-              { id: "plans", label: "Piani" },
-              { id: "training", label: "Progressi e gare" },
-              { id: "lessons", label: "Lezioni" },
-              { id: "packages", label: "Pacchetti" },
-              {
-                id: "payments",
-                label: (
-                  <>
-                    Pagamenti
-                    {[
-                      ...(student.lessonWallet?.receipts ?? []),
-                      ...(student.onlineReceipts ?? []),
-                    ].some((r) => r.status === "pending") ? (
-                      <span
-                        className="size-1.5 rounded-full bg-[var(--workspace-accent)]"
-                        aria-label="Pagamenti da verificare"
-                      />
-                    ) : null}
-                  </>
-                ),
-              },
-              {
-                id: "notes",
-                label: (
-                  <>
-                    Commenti
-                    {student.notes?.length ? (
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {student.notes.length}
-                      </span>
-                    ) : null}
-                  </>
-                ),
-              },
-              { id: "history", label: "Cronologia" },
-            ]
-              .filter((t) => visibleTabs.includes(t.id))
-              .map((t) => (
+            {visibleSections.map((x) => {
+              const selected = x.id === section.id;
+              const count = x.id === "notes" ? student.notes?.length : 0;
+              return (
                 <button
                   type="button"
-                  key={t.id}
+                  key={x.id}
                   role="tab"
-                  tabIndex={tab === t.id ? 0 : -1}
-                  id={`tab-${t.id}`}
-                  aria-selected={tab === t.id}
-                  aria-controls={`panel-${t.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  id={`tab-${x.id}`}
+                  aria-selected={selected}
+                  aria-controls={`panel-${x.id}`}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-offset-[-2px]",
-                    tab === t.id
+                    "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-offset-[-2px] sm:px-4",
+                    selected
                       ? "bg-muted text-foreground"
                       : "text-muted-foreground hover:bg-subtle hover:text-foreground",
                   )}
-                  onClick={() => request(() => setTab(t.id))}
+                  onClick={() => {
+                    if (!selected) request(() => setTab(x.parts[0]!.id));
+                  }}
                 >
-                  {t.label}
+                  {x.label}
+                  {x.id === "payments" && receiptsToApprove && (
+                    <span
+                      className="size-1.5 rounded-full bg-[var(--workspace-accent)]"
+                      aria-label="Ricevute da approvare"
+                    />
+                  )}
+                  {count ? (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {count}
+                    </span>
+                  ) : null}
                 </button>
-              ))}
+              );
+            })}
           </div>
+          {section.parts.length > 1 && (
+            <PageTabs
+              label={`Parti di ${section.label}`}
+              value={tab}
+              onChange={(next) => request(() => setTab(next))}
+              tabs={section.parts.map((p) => ({
+                value: p.id,
+                label: p.label,
+              }))}
+            />
+          )}
           {detail.loading &&
             ["overview", "training", "notes", "history"].includes(tab) && (
               <p role="status" className="text-sm text-muted-foreground">
@@ -327,8 +368,8 @@ export function StudentProfile({
           ) : null}
           <section
             role="tabpanel"
-            id={`panel-${tab}`}
-            aria-labelledby={`tab-${tab}`}
+            id={`panel-${section.id}`}
+            aria-labelledby={`tab-${section.id}`}
             className="space-y-5"
           >
             {tab === "properties" && (
@@ -480,66 +521,86 @@ export function StudentProfile({
               />
             )}
             {tab === "lessons" && (
-              <div className="space-y-6">
-                <section>
-                  <h2 className="text-sm font-medium text-muted-foreground">
-                    Lezioni prenotate (di gruppo)
-                  </h2>
-                  <div className="mt-2 divide-y rounded-xl border px-4 empty:hidden">
-                    {(state.bookings ?? [])
-                      .filter((b) => b.studentId === id && !b.cancelled)
-                      .map((b) => {
-                        const l = state.lessons?.find(
-                          (l) => l.id === b.lessonId,
-                        );
-                        return l ? (
-                          <Link
-                            className="block py-3 text-sm"
-                            key={b.id}
-                            href={`/admin/lezioni/${encodeURIComponent(l.id)}`}
-                          >
-                            {l.title}
-                            {l.cancelled ? " · Annullata" : ""}
-                            <span className="mt-1 block text-xs text-muted-foreground">
-                              {lessonDate(l.startsAt)}
-                            </span>
-                          </Link>
-                        ) : null;
-                      })}
-                  </div>
-                  {!state.bookings?.some(
-                    (b) => b.studentId === id && !b.cancelled,
-                  ) && (
-                    <p className="mt-2 rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                      Nessuna prenotazione.
-                    </p>
-                  )}
-                </section>
+              <div className="space-y-8">
                 {can("payments") && (
                   <LessonWalletView
                     only="lessons"
                     wallet={student.lessonWallet}
+                    booked={bookedFromPacks(
+                      bookedCharges(state, student).charges.values(),
+                    )}
                     staff={{ studentId: id, archived: !!student.archived }}
                   />
                 )}
+                <section>
+                  <h2 className="mb-3 text-base font-semibold">
+                    Lezioni prenotate
+                  </h2>
+                  {openBookings.length ? (
+                    <ul className="divide-y rounded-2xl border bg-card px-4">
+                      {openBookings.map((b) => {
+                        const l = state.lessons?.find(
+                          (l) => l.id === b.lessonId,
+                        );
+                        return l ? (
+                          <li key={b.id}>
+                            <Link
+                              className="flex items-center justify-between gap-3 py-3 text-sm hover:underline"
+                              href={`/admin/lezioni/${encodeURIComponent(l.id)}`}
+                            >
+                              <span className="min-w-0">
+                                <span className="block font-medium">
+                                  {l.title}
+                                  {l.cancelled ? " · Annullata" : ""}
+                                </span>
+                                <span className="block text-muted-foreground first-letter:uppercase">
+                                  {lessonDate(l.startsAt)}
+                                </span>
+                              </span>
+                              <ChevronRight
+                                className="size-4 shrink-0 text-muted-foreground"
+                                aria-hidden
+                              />
+                            </Link>
+                          </li>
+                        ) : null;
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                      Nessuna lezione prenotata.
+                    </p>
+                  )}
+                </section>
               </div>
             )}
-            {tab === "packages" && can("payments") && (
-              <LessonWalletView
-                only="packages"
-                wallet={student.lessonWallet}
-                staff={{ studentId: id, archived: !!student.archived }}
-              />
-            )}
             {tab === "payments" && can("payments") && (
-              <div className="space-y-6">
+              <div className="space-y-8">
                 <LessonWalletView
                   only="payments"
                   wallet={student.lessonWallet}
                   staff={{ studentId: id, archived: !!student.archived }}
                 />
-                <section className="space-y-2">
-                  <h3 className="text-sm font-semibold">Storico pagamenti</h3>
+                {(can("coaching") || can("accounting.online")) &&
+                  (student.onlineReceipts?.length ?? 0) > 0 && (
+                    <section>
+                      <h2 className="mb-3 text-base font-semibold">
+                        Ricevute del Coaching online
+                      </h2>
+                      <ReceiptList
+                        receipts={student.onlineReceipts ?? []}
+                        staff={{
+                          studentId: id,
+                          outstanding: coachingOutstanding(student),
+                          kind: "coaching",
+                        }}
+                      />
+                    </section>
+                  )}
+                <section>
+                  <h2 className="mb-3 text-base font-semibold">
+                    Storico pagamenti delle lezioni
+                  </h2>
                   <PaymentHistoryList
                     rows={paymentHistory([student])}
                     showStudent={false}
@@ -611,7 +672,7 @@ export function StudentProfile({
                       ref={commentList}
                       aria-label="Commenti salvati"
                       tabIndex={0}
-                      className="max-h-[32rem] divide-y overflow-y-auto overscroll-contain rounded-xl border focus-visible:outline-2 focus-visible:outline-primary"
+                      className="max-h-[32rem] divide-y overflow-y-auto overscroll-contain rounded-2xl border bg-card focus-visible:outline-2 focus-visible:outline-primary"
                       style={{ scrollbarGutter: "stable" }}
                     >
                       {student.notes
@@ -652,7 +713,7 @@ export function StudentProfile({
                 <ol
                   aria-label="Attività della scheda"
                   tabIndex={0}
-                  className="max-h-[40rem] divide-y overflow-y-auto empty:hidden overscroll-contain rounded-xl border px-4 focus-visible:outline-2 focus-visible:outline-primary"
+                  className="max-h-[40rem] divide-y overflow-y-auto empty:hidden overscroll-contain rounded-2xl border bg-card px-4 focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {(student.history ?? [])
                     .toSorted(

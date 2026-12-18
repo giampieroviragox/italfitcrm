@@ -1,5 +1,6 @@
 import { csvCell } from "./csv.ts";
 import {
+  advanceAmount,
   emptyWallet,
   outstandingAmount,
   paidAmount,
@@ -60,6 +61,10 @@ export function paymentHistory(students: CrmStudent[]): PaymentRow[] {
           name: `${l.title} · ${shortDate(romeDay(l.startsAt))}`,
           payments: l.payments,
         })),
+        {
+          name: "Acconto non ancora usato",
+          payments: wallet.advances ?? [],
+        },
       ];
       const registered: PaymentRow[] = items.flatMap((item) =>
         item.payments
@@ -151,7 +156,9 @@ export function balances(students: CrmStudent[]): BalanceRow[] {
         studentId: student.id,
         studentName: `${student.firstName} ${student.lastName}`.trim(),
         total: items.reduce((sum, i) => sum + i.price, 0),
-        paid: items.reduce((sum, i) => sum + paidAmount(i), 0),
+        paid:
+          items.reduce((sum, i) => sum + paidAmount(i), 0) +
+          advanceAmount(wallet),
         open: outstandingAmount(wallet),
         waiting: (wallet.receipts ?? [])
           .filter((r) => r.status === "pending")

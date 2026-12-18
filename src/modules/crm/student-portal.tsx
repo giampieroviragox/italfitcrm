@@ -33,6 +33,8 @@ import {
   parseStudentPortalData,
   type StudentPortalData,
 } from "./student-portal-model";
+import { bookedFromPacks } from "./lesson-accrual";
+import { StudentPayments, paymentSubjects } from "./student-payments";
 import { LessonWalletView } from "./lesson-wallet-view";
 import { StudentProgress } from "./student-progress";
 import { loggedSessions, type MaxCommand } from "./workout-log";
@@ -58,6 +60,7 @@ const views: Record<string, StudentView> = {
   "/area-studente/prenotazioni": "prenotazioni",
   "/area-studente/profilo": "profilo",
   "/area-studente/chat": "chat",
+  "/area-studente/pagamenti": "pagamenti",
   "/area-studente/questionario": "questionario",
 };
 export function StudentPortal({
@@ -318,6 +321,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
     prenotazioni: "Allenamento in sede",
     profilo: "Il mio profilo",
     chat: "Chat con il coach",
+    pagamenti: "Pagamenti",
     questionario: "Questionario iniziale",
   };
   const history = loggedSessions(data.assignments, data.workoutEntries ?? []);
@@ -337,6 +341,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
         data.services,
         Boolean(data.lessonWallet) ||
           data.lessons.some((lesson) => lesson.enrolled),
+        paymentSubjects(data).length > 0,
       )}
       actions={
         <div className="flex items-center gap-2">
@@ -423,11 +428,6 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
           coaching={data.coaching}
           today={todayRome()}
           outstanding={data.coachingOutstanding ?? 0}
-          receipts={data.onlineReceipts ?? []}
-          onSubmitReceipt={(form) => {
-            form.set("scope", "coaching");
-            return sendReceipt(form);
-          }}
         />
       )}
       {message && (
@@ -464,10 +464,17 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
           <div className="mt-8">
             <LessonWalletView
               wallet={data.lessonWallet}
-              onSubmitReceipt={sendReceipt}
+              booked={bookedFromPacks(
+                data.lessons.flatMap((l) =>
+                  l.enrolled && l.charge ? [l.charge] : [],
+                ),
+              )}
             />
           </div>
         )}
+      {view === "pagamenti" && paymentSubjects(data).length > 0 && (
+        <StudentPayments data={data} onSubmit={sendReceipt} />
+      )}
       {((view === "piano" && (data.services.coaching ?? data.services.plans)) ||
         (view === "programma" &&
           (data.services.guided ?? data.services.plans))) && (
@@ -564,6 +571,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
             !(data.services.coaching ?? data.services.plans)) ||
           (view === "programma" &&
             !(data.services.guided ?? data.services.plans)) ||
+          (view === "pagamenti" && !paymentSubjects(data).length) ||
           (view === "prenotazioni" &&
             !data.services.lessons &&
             !data.lessons.length &&

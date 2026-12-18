@@ -28,6 +28,7 @@ import {
   type GuidedEnrollment,
 } from "./plan-cycles.ts";
 import { overallRatings, sessionLengths, type Race } from "./cycle-feedback.ts";
+import type { LessonCharge } from "./lesson-wallet.ts";
 import type { ShopPurchase } from "./shop-orders.ts";
 import { intakeAnswerText, intakeField } from "./intake.ts";
 
@@ -356,7 +357,13 @@ export function studentChanges(
     const previousLesson = current.lessons?.find(
       (l) => l.id === booking.lessonId,
     );
-    if (previousLesson && different(previousLesson, lesson))
+    // Counting a lesson and how it is paid are logged with the wallet.
+    const visible = (l: Lesson) => ({
+      ...l,
+      settlement: undefined,
+      billing: undefined,
+    });
+    if (previousLesson && different(visible(previousLesson), visible(lesson)))
       changes.push({
         text:
           !previousLesson.cancelled && lesson.cancelled
@@ -644,18 +651,42 @@ function walletChanges(old: CrmStudent, student: CrmStudent): Change[] {
   if (!after || !different(before, after)) return [];
   const changes: Change[] = [];
   changes.push(...receiptChanges(before?.receipts, after.receipts, ""));
-  for (const l of after.lessons)
-    if (
-      l.id.startsWith("manual-") &&
-      !before?.lessons.some((x) => x.id === l.id)
-    )
+  const line = (l: LessonCharge) =>
+    `${l.title} · ${dateTime(l.startsAt)} · ${l.minutes} min · ${l.participants} ${l.participants === 1 ? "partecipante" : "partecipanti"}`;
+  const paidHow = (l: LessonCharge) =>
+    l.creditId ? "Scalata da un pacchetto" : `Prezzo ${euros(l.price)}`;
+  for (const l of after.lessons) {
+    const old = before?.lessons.find((x) => x.id === l.id);
+    if (!old)
       changes.push({
         text: "Lezione svolta registrata",
+        details: [line(l), paidHow(l)],
+      });
+    else if (old.creditId !== l.creditId || old.price !== l.price)
+      changes.push({
+        text: "Lezione svolta corretta",
+        details: [line(l), `${paidHow(old)} → ${paidHow(l)}`],
+      });
+  }
+  for (const l of before?.lessons ?? [])
+    if (!after.lessons.some((x) => x.id === l.id))
+      changes.push({
+        text: "Lezione svolta tolta",
+        details: [line(l), paidHow(l)],
+      });
+  for (const c of after.credits)
+    for (const a of (c.adjustments ?? []).slice(
+      before?.credits.find((x) => x.id === c.id)?.adjustments?.length ?? 0,
+    )) {
+      const amount = Math.abs(a.amount) / (c.unit === "minutes" ? 60 : 1);
+      changes.push({
+        text: "Pacchetto corretto",
         details: [
-          `${l.title} · ${dateTime(l.startsAt)} · ${l.minutes} min · ${l.participants} ${l.participants === 1 ? "partecipante" : "partecipanti"}`,
-          l.creditId ? "Scalata da un pacchetto" : `Prezzo ${euros(l.price)}`,
+          `${c.name} · ${a.amount > 0 ? "+" : "−"}${amount.toLocaleString("it-IT")} ${c.unit === "minutes" ? "ore" : "lezioni"}`,
+          `Motivo: ${a.reason}`,
         ],
       });
+    }
   return changes;
 }
 

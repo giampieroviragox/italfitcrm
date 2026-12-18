@@ -62,18 +62,8 @@ export const isPermission = (v: unknown): v is Permission =>
 export const teamRoles = {
   admin: {
     label: "Admin",
-    hint: "Gestisce studenti, piani, calendario e coaching online. Non vede pagamenti e contabilità delle lezioni.",
-    permissions: [
-      "students.all",
-      "students.edit",
-      "plans",
-      "agenda",
-      "lessons",
-      "coaching",
-      "accounting.online",
-      "compensation.all",
-      "settings",
-    ] as Permission[],
+    hint: "Vede e gestisce tutto, compresi pagamenti e contabilità. Solo il super admin gestisce il team.",
+    permissions: allPermissions,
   },
   coach: {
     label: "Coach",

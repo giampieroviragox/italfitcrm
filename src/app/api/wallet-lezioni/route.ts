@@ -13,10 +13,13 @@ export function POST(request: Request) {
         "Controlla i dati del wallet.",
       );
       try {
-        // Closing a lesson belongs to the calendar; the rest is money.
+        // Closing a lesson belongs to the calendar; the rest, corrections
+        // included, is money.
         requirePermission(
           scope,
-          command.action === "settle" ? "lessons" : "payments",
+          command.action === "settle" && !command.correct
+            ? "lessons"
+            : "payments",
         );
         if (command.action !== "settle")
           requireStudent(scope, command.studentId);

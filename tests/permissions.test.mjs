@@ -171,11 +171,8 @@ test("ruoli: super admin tutto, admin e coach dai preset, permessi personalizzat
   const s = state();
   assert.equal(memberPermissions(s.admins[0]).size, 11);
   const admin = memberPermissions(s.admins[1]);
-  assert.ok(
-    admin.has("accounting.online") &&
-      !admin.has("payments") &&
-      !admin.has("accounting.lessons"),
-  );
+  // Gli admin vedono tutto (18/12/2026); il team resta al super admin.
+  assert.equal(admin.size, 11);
   assert.deepEqual([...memberPermissions(s.admins[2])], ["plans", "agenda"]);
   // I membri salvati prima dei ruoli restano admin.
   assert.ok(
@@ -218,10 +215,10 @@ test("il coach vede solo i propri studenti, senza wallet né incassi", () => {
     view.admins.find((a) => a.id === "marta").compensationPercent,
     40,
   );
-  // L'admin vede tutti ma non i pagamenti delle lezioni.
+  // L'admin vede tutto, compresi i pagamenti delle lezioni.
   const admin = projectState(s, staffScope(s, "annalisa"));
   assert.equal(admin.students.length, 3);
-  assert.equal(admin.students[0].lessonWallet, undefined);
+  assert.ok(admin.students[0].lessonWallet);
   assert.equal(admin.students[0].onlineSubscriptions[0].payments.length, 1);
   assert.equal(projectState(s, staffScope(s, "giorgio")), s);
 });
@@ -360,20 +357,27 @@ test("ricevute del Coaching online: invio, approvazione sugli abbonamenti più v
     () => submitOnlineReceipt(s, "anna", input, undefined, "2026-11-17"),
     /Allega/,
   );
+  // Un rinnovo si può dichiarare prima che esista l'abbonamento: la ricevuta
+  // aspetta e si approva solo quando c'è qualcosa da saldare.
+  const early = submitOnlineReceipt(
+    s,
+    "sara",
+    { ...input, what: "coaching" },
+    file,
+    "2026-11-17",
+    new Date(),
+    "r0",
+  );
+  assert.ok(isCrmState(early));
   assert.throws(
     () =>
-      submitOnlineReceipt(
-        s,
-        "anna",
-        { ...input, amount: 60000 },
-        file,
-        "2026-11-17",
-      ),
-    /supera/,
-  );
-  assert.throws(
-    () => submitOnlineReceipt(s, "sara", input, file, "2026-11-17"),
-    /Non hai importi/,
+      applyCoachingCommand(early, {
+        action: "review",
+        studentId: "sara",
+        receiptId: "r0",
+        decision: "approve",
+      }),
+    /crea prima il nuovo abbonamento/,
   );
   const sent = submitOnlineReceipt(
     s,

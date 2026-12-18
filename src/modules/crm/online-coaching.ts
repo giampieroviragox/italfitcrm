@@ -533,13 +533,6 @@ export function submitOnlineReceipt(
     throw new Error("La data del pagamento non può essere nel futuro.");
   if (input.method !== "contanti" && !file)
     throw new Error("Allega la ricevuta o lo screenshot del pagamento.");
-  const outstanding = coachingOutstanding(student);
-  if (!outstanding)
-    throw new Error("Non hai importi da saldare per il Coaching online.");
-  if (input.amount > outstanding)
-    throw new Error(
-      `L’importo supera quanto da saldare (${(outstanding / 100).toFixed(2).replace(".", ",")} €).`,
-    );
   const receipts = student.onlineReceipts ?? [];
   if (
     receipts.filter((r) => r.status === "pending").length >=
@@ -592,7 +585,9 @@ function reviewOnlineReceipt(
   if (command.decision === "approve") {
     let left = reviewed.approvedAmount!;
     if (left > coachingOutstanding(student))
-      throw new Error("L’importo supera quanto resta da incassare.");
+      throw new Error(
+        "L’importo supera quanto resta da incassare. Se è un rinnovo, crea prima il nuovo abbonamento in Coaching online e poi approva.",
+      );
     const order = subscriptions
       .filter((s) => subscriptionOpen(s) > 0)
       .toSorted(

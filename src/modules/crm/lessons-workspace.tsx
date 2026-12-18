@@ -15,7 +15,7 @@ import {
   FormError,
   LocalNotice,
 } from "./ui";
-import { useCrm, updateCrm, useHydrated, useViewer } from "./store";
+import { useCan, useCrm, updateCrm, useHydrated, useViewer } from "./store";
 import { todayRome, addDays, romeLocal, romeToIso } from "./fitness-logic";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { Lesson } from "./fitness-model";
@@ -26,8 +26,15 @@ import {
   publishedAvailability,
   withPublishedAvailability,
 } from "./availability-lessons";
+import { bookedCharges } from "./lesson-accrual";
 import { AvailabilityCalendar } from "./availability-calendar";
-import { lessonHasEnded } from "./lesson-wallet";
+import { lessonHasEnded, type LessonBilling } from "./lesson-wallet";
+import {
+  ChargeLabel,
+  LessonBillingFields,
+  StudentPackBalance,
+  billingLabel,
+} from "./lesson-billing";
 import { LessonWalletSettlement } from "./lesson-wallet-settlement";
 import { bookableStudents, staffBooking } from "./lesson-booking";
 import { NewStudentButton, StudentPicker } from "./lesson-students";
@@ -67,6 +74,7 @@ function LessonEditor({
 }) {
   const state = useCrm(),
     viewer = useViewer(),
+    managesPayments = useCan()("payments"),
     clock = useClock();
   const member = state.admins.find((admin) =>
     viewer ? admin.id === viewer.recordId : admin.role === "owner",
@@ -88,6 +96,12 @@ function LessonEditor({
     ),
     [coach, setCoach] = useState(
       coachName(lesson?.coach ?? member?.name ?? defaultCoachName),
+    ),
+    [duration, setDuration] = useState(
+      lesson?.durationMinutes ?? initial?.duration ?? 60,
+    ),
+    [billing, setBilling] = useState<LessonBilling | undefined>(
+      lesson?.billing,
     ),
     // «Lezione / Milano / Rossi» until the title is typed by hand.
     [customTitle, setCustomTitle] = useState<string | null>(
@@ -148,7 +162,6 @@ function LessonEditor({
           e.preventDefault();
           if (saving) return;
           try {
-            const f = new FormData(e.currentTarget);
             if (!title.trim()) throw new Error("Inserisci il titolo.");
             if (students.some((id) => !allowed.some((s) => s.id === id)))
               throw new Error(
@@ -161,7 +174,8 @@ function LessonEditor({
                 : {}),
               title: title.trim(),
               startsAt: romeToIso(when),
-              durationMinutes: Number(f.get("duration")),
+              durationMinutes: duration,
+              ...(billing ? { billing } : {}),
               capacity,
               coach: coachName(coach),
               location: location.trim(),
@@ -227,7 +241,8 @@ function LessonEditor({
               required
               min={15}
               max={240}
-              defaultValue={lesson?.durationMinutes ?? initial?.duration ?? 60}
+              value={duration || ""}
+              onChange={(e) => setDuration(Number(e.target.value))}
             />
           </Field>
           <Field
@@ -291,6 +306,17 @@ function LessonEditor({
               anche iscriverli dopo, dalla lezione.
             </p>
           </div>
+        )}
+        {managesPayments && (
+          <LessonBillingFields
+            students={enrolled.flatMap(
+              (id) => state.students.find((s) => s.id === id) ?? [],
+            )}
+            location={location}
+            minutes={duration}
+            value={billing}
+            onChange={setBilling}
+          />
         )}
         <FormError message={error} />
         <div className="crm-form-actions">
@@ -393,6 +419,7 @@ export function LessonsWorkspace() {
 export function LessonDetail({ id }: { id: string }) {
   const now = useClock();
   const state = useCrm(),
+    managesPayments = useCan()("payments"),
     hydrated = useHydrated();
   const [editing, setEditing] = useState(false),
     [confirm, setConfirm] = useState(false),
@@ -549,6 +576,10 @@ export function LessonDetail({ id }: { id: string }) {
         <div className="divide-y rounded-xl border px-4 empty:hidden">
           {bookings.map((b) => {
             const student = state.students.find((s) => s.id === b.studentId);
+            const charge =
+              managesPayments && student
+                ? bookedCharges(state, student).charges.get(id)
+                : undefined;
             return (
               <div
                 key={b.id}
@@ -559,6 +590,17 @@ export function LessonDetail({ id }: { id: string }) {
                   className="text-sm hover:underline"
                 >
                   {student?.firstName} {student?.lastName}
+                  {managesPayments && student && (
+                    <span className="block text-xs text-muted-foreground">
+                      {charge && (
+                        <>
+                          <ChargeLabel charge={charge} />
+                          {" · "}
+                        </>
+                      )}
+                      <StudentPackBalance student={student} />
+                    </span>
+                  )}
                 </Link>
                 <Button
                   size="sm"
@@ -579,6 +621,14 @@ export function LessonDetail({ id }: { id: string }) {
             Nessuno studente iscritto.
           </p>
         )}
+        {managesPayments &&
+          lesson.billing &&
+          !lesson.availability &&
+          !lesson.settlement && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {billingLabel(lesson.billing)}
+            </p>
+          )}
       </section>
       {!lesson.cancelled &&
         (lesson.settlement || lessonHasEnded(lesson, now)) && (

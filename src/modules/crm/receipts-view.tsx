@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { FileText, Paperclip, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SelectControl } from "@/components/ui/select-control";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { formatDate } from "@/lib/format";
 import { decodeImage, isHeic } from "@/lib/decode-image";
@@ -14,7 +15,9 @@ import {
   paymentMethods,
   receiptFileTypes,
   receiptStatusLabels,
+  receiptSubjects,
   type Receipt,
+  type ReceiptSubject,
 } from "./lesson-wallet";
 import { euro } from "./money";
 import type { CrmStudent } from "./model";
@@ -84,16 +87,19 @@ async function prepareFile(file: File): Promise<File> {
   }
 }
 
-/** Student form: amount, method, date, receipt and an optional note. */
+/** Student form: what was paid, amount, method, date, receipt and a note. */
 export function ReceiptForm({
-  outstanding,
+  subjects,
   onSubmit,
 }: {
-  outstanding: number;
+  subjects: ReceiptSubject[];
   /** Returns an error message, or "" when sent. */
   onSubmit: (form: FormData) => Promise<string>;
 }) {
   const [open, setOpen] = useState(false);
+  const [what, setWhat] = useState<ReceiptSubject | "">(
+    subjects.length === 1 ? subjects[0]! : "",
+  );
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<keyof typeof paymentMethods>("paypal");
   const [paidOn, setPaidOn] = useState(todayRome());
@@ -113,12 +119,9 @@ export function ReceiptForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const cents = toCents(amount);
+    if (!what) return setError("Scegli che cosa hai pagato.");
     if (!Number.isInteger(cents) || cents <= 0)
       return setError("Inserisci l’importo pagato.");
-    if (cents > outstanding)
-      return setError(
-        `L’importo supera quanto da saldare (${euro(outstanding)}).`,
-      );
     if (method !== "contanti" && !file)
       return setError("Allega la ricevuta o lo screenshot del pagamento.");
     setPending(true);
@@ -128,6 +131,7 @@ export function ReceiptForm({
       if (ready && ready.size > maxReceiptBytes)
         return setError("Il file è troppo grande: massimo 4 MB.");
       const form = new FormData();
+      form.set("what", what);
       form.set("amount", String(cents));
       form.set("method", method);
       form.set("paidOn", paidOn);
@@ -136,7 +140,9 @@ export function ReceiptForm({
       const failure = await onSubmit(form);
       if (failure) setError(failure);
       else {
-        setSent(`Pagamento di ${euro(cents)} inviato: il team lo verificherà.`);
+        setSent(
+          `Ricevuta di ${euro(cents)} inviata. Il pagamento sarà segnato quando il team la approva.`,
+        );
         reset();
       }
     } finally {
@@ -155,16 +161,14 @@ export function ReceiptForm({
           </p>
         )}
         <Button
-          variant="outline"
-          className="w-full rounded-full sm:w-auto"
-          disabled={!outstanding}
+          className="min-h-11 w-full rounded-full sm:w-auto"
           onClick={() => {
             setSent("");
             setOpen(true);
           }}
         >
           <Upload className="size-4" />
-          Ho fatto un pagamento
+          Carica una ricevuta
         </Button>
       </div>
     );
@@ -175,13 +179,26 @@ export function ReceiptForm({
       aria-busy={pending}
     >
       <div>
-        <h3 className="font-semibold">Registra un pagamento</h3>
+        <h2 className="font-semibold">Carica una ricevuta</h2>
         <p className="text-sm text-muted-foreground">
-          Da saldare: {euro(outstanding)}. Il team verifica la ricevuta e
-          aggiorna il saldo.
+          Il pagamento viene segnato quando il team approva la ricevuta.
         </p>
       </div>
-      <fieldset disabled={pending} className="space-y-4">
+      <fieldset disabled={pending} className="min-w-0 space-y-4">
+        <Field label="Che cosa hai pagato">
+          <SelectControl
+            className={control}
+            value={what}
+            onChange={(e) => setWhat(e.target.value as ReceiptSubject | "")}
+          >
+            <option value="">Scegli…</option>
+            {subjects.map((s) => (
+              <option key={s} value={s}>
+                {receiptSubjects[s]}
+              </option>
+            ))}
+          </SelectControl>
+        </Field>
         <div
           role="radiogroup"
           aria-label="Metodo di pagamento"
@@ -196,7 +213,7 @@ export function ReceiptForm({
                 aria-checked={method === m}
                 onClick={() => setMethod(m)}
                 className={cn(
-                  "h-11 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                  "h-11 min-w-0 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
                   method === m
                     ? "border-primary bg-primary/15"
                     : "hover:bg-muted",
@@ -213,7 +230,7 @@ export function ReceiptForm({
               required
               inputMode="decimal"
               className={`${control} text-base tabular-nums sm:text-sm`}
-              placeholder={String(outstanding / 100).replace(".", ",")}
+              placeholder="Es. 70"
               value={amount}
               onChange={(e) =>
                 setAmount(e.target.value.replace(/[^\d.,]/g, ""))
@@ -296,7 +313,7 @@ function ReviewActions({
 }) {
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   const [amount, setAmount] = useState(
-    String(Math.min(receipt.amount, outstanding) / 100).replace(".", ","),
+    String(receipt.amount / 100).replace(".", ","),
   );
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
@@ -345,7 +362,13 @@ function ReviewActions({
       {mode === "approve" ? (
         <Field
           label="Importo ricevuto (€)"
-          hint={`Dichiarato ${euro(receipt.amount)} · da saldare ${euro(outstanding)}. Viene applicato alle voci aperte, dalla più vecchia.`}
+          hint={`Da saldare ${euro(outstanding)}. ${
+            kind === "coaching"
+              ? "Salda gli abbonamenti aperti, dal più vecchio."
+              : receipt.what === "pack"
+                ? "Salda il pacchetto; se non è ancora assegnato resta come acconto finché non lo assegni."
+                : "Salda le voci aperte, dalla più vecchia; quello che avanza resta come acconto."
+          }`}
         >
           <input
             inputMode="decimal"
@@ -407,7 +430,7 @@ export function ReceiptList({
   );
   if (!sorted.length) return null;
   return (
-    <ul className="divide-y rounded-xl border">
+    <ul className="divide-y rounded-2xl border bg-card">
       {sorted.map((r) => (
         <li
           key={r.id}
@@ -415,6 +438,7 @@ export function ReceiptList({
         >
           <div className="min-w-0 space-y-0.5">
             <p className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+              {r.what ? `${receiptSubjects[r.what]} · ` : ""}
               {euro(r.amount)} · {paymentMethods[r.method]}
               <ReceiptStatus status={r.status} />
             </p>

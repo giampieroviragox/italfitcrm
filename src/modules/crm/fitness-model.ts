@@ -104,6 +104,8 @@ export interface PlanAssignment {
 }
 export interface Lesson {
   settlement?: import("./lesson-wallet.ts").LessonSettlement;
+  /** Staff only: how the lesson will be paid. Never sent to students. */
+  billing?: import("./lesson-wallet.ts").LessonBilling;
   availability?: { adminId: string };
   id: string;
   title: string;

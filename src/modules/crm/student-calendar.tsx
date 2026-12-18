@@ -10,6 +10,7 @@ import {
   RefreshCw,
   UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { ConfirmDialog } from "./confirm-dialog";
 import { FormError } from "./ui";
+import { StudentChargeNote } from "./lesson-billing";
 import { addDays, romeLocal, todayRome, weekStart } from "./fitness-logic";
 import { useClock } from "./use-clock";
 import { WeekNavigation } from "./week-navigation";
@@ -382,6 +384,21 @@ export function StudentCalendar({
                   </div>
                 ))}
               </div>
+              {selected.charge && !selected.cancelled && (
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Wallet className="size-3.5" />
+                    Costo
+                  </p>
+                  <p className="mt-1.5 text-sm leading-5 font-medium">
+                    <StudentChargeNote
+                      charge={selected.charge}
+                      people={selected.occupied + (selected.enrolled ? 0 : 1)}
+                      hasPack={Boolean(data.lessonWallet?.credits.length)}
+                    />
+                  </p>
+                </div>
+              )}
               {(selected.enrolled
                 ? selected.cancelRestriction
                 : selected.restriction) && (

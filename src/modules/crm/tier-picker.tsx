@@ -18,7 +18,7 @@ export function TierPicker({
     <fieldset disabled={saving}>
       <legend className="text-sm font-medium">Tier *</legend>
       <p className="mt-0.5 mb-2 text-xs text-muted-foreground">
-        Seleziona uno o entrambi i servizi.
+        Seleziona uno o più servizi.
       </p>
       <div className="divide-y overflow-hidden rounded-[10px] border">
         {tiers

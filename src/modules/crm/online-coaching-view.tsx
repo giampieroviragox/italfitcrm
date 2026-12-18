@@ -335,7 +335,7 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
         />
       )}
       {subscriptions.length ? (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y rounded-2xl border bg-card">
           {subscriptions.map((s) => {
             const status = subscriptionStatus(s, today);
             const assigned = assignmentsInPeriod(

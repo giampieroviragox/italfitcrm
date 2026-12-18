@@ -3,13 +3,11 @@
 import {
   ArrowUpRight,
   CalendarDays,
-  ClipboardCheck,
-  CreditCard,
+  ChevronRight,
   Dumbbell,
-  Flag,
   Laptop,
-  Package,
-  UserRound,
+  MessageSquareText,
+  Receipt as ReceiptIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
@@ -21,26 +19,25 @@ import {
 } from "./cycle-feedback";
 import { todayRome } from "./fitness-logic";
 import { useClock } from "./use-clock";
+import { bookedCharges, bookedFromPacks } from "./lesson-accrual";
 import {
   emptyWallet,
   outstandingAmount,
   remainingCredit,
 } from "./lesson-wallet";
 import type { CrmState, CrmStudent } from "./model";
-import { euro } from "./money";
+import { euro, units } from "./money";
 import {
-  assignmentCoachId,
   assignmentsInPeriod,
+  coachingOutstanding,
   currentSubscription,
   includedPlans,
   plansDelivered,
   subscriptionStatus,
 } from "./online-coaching";
 import { SubscriptionStatusBadge, coachLabel } from "./online-coaching-view";
-import { paymentHistory } from "./payment-history";
-import { studentAccessLabel } from "./student-access";
-import { coachName } from "./student-coach";
-import { studentTierLabel } from "./student-tiers";
+import { useCan } from "./store";
+import { studentAccess } from "./tier-access";
 import { loggedSessions } from "./workout-log";
 import { currentAssignment, periodLabel } from "./plan-cycles";
 
@@ -57,10 +54,6 @@ const romeDay = (iso: string) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(
     new Date(iso),
   );
-const hours = (minutes: number) =>
-  minutes % 60
-    ? `${Math.floor(minutes / 60)} h ${minutes % 60} min`
-    : `${minutes / 60} h`;
 
 function Card({
   title,
@@ -75,13 +68,13 @@ function Card({
 }) {
   return (
     <section className="flex min-w-0 flex-col rounded-2xl border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <span className="text-muted-foreground" aria-hidden>
             {icon}
           </span>
           {title}
-        </h3>
+        </h2>
         {action && (
           <button
             type="button"
@@ -93,23 +86,26 @@ function Card({
           </button>
         )}
       </div>
-      <div className="flex-1 space-y-2 px-4 py-3 text-sm">{children}</div>
+      <div className="flex-1 px-4 pt-3 pb-4 text-sm sm:px-5">{children}</div>
     </section>
   );
 }
+function Rows({ children }: { children: ReactNode }) {
+  return <dl className="divide-y">{children}</dl>;
+}
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="min-w-0 text-right font-medium break-words tabular-nums">
+    <div className="flex items-baseline justify-between gap-4 py-2 last:pb-0">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right font-medium break-words tabular-nums">
         {children}
-      </span>
+      </dd>
     </div>
   );
 }
 const empty = (text: string) => <p className="text-muted-foreground">{text}</p>;
 
-/** Everything known about a student at a glance, with links to each section. */
+/** What matters about a student today, with links to each section. */
 export function StudentOverview({
   student,
   state,
@@ -119,15 +115,17 @@ export function StudentOverview({
   state: CrmState;
   open: (tab: string) => void;
 }) {
+  const can = useCan();
   const today = todayRome();
   const now = useClock();
+  const services = studentAccess(state, student);
   const assignments = (state.assignments ?? []).filter(
     (a) => a.studentId === student.id,
   );
   const subscription = currentSubscription(student.onlineSubscriptions, today);
   const plan = currentAssignment(assignments, today);
   const entries = student.workoutEntries ?? [];
-  const history = loggedSessions(assignments, entries);
+  const workouts = loggedSessions(assignments, entries);
   const planDone = plan
     ? new Set(
         entries
@@ -140,254 +138,305 @@ export function StudentOverview({
           .map((e) => e.sessionId),
       ).size
     : 0;
-  const bookings = (state.bookings ?? [])
+  const nextLesson = (state.bookings ?? [])
     .filter((b) => b.studentId === student.id && !b.cancelled)
     .flatMap((b) => {
       const lesson = state.lessons?.find((l) => l.id === b.lessonId);
-      return lesson && !lesson.cancelled ? [lesson] : [];
-    });
-  const nextLesson = bookings
-    .filter((l) => Date.parse(l.startsAt) > now)
+      return lesson && !lesson.cancelled && Date.parse(lesson.startsAt) > now
+        ? [lesson]
+        : [];
+    })
     .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const wallet = student.lessonWallet ?? emptyWallet;
   const thisMonth = wallet.lessons.filter((l) =>
     romeDay(l.startsAt).startsWith(today.slice(0, 7)),
   );
-  const pendingReceipts = (wallet.receipts ?? []).filter(
-    (r) => r.status === "pending",
+  const left = (unit: "minutes" | "lessons") =>
+    wallet.credits
+      .filter((c) => c.unit === unit)
+      .reduce((sum, c) => sum + remainingCredit(wallet, c), 0);
+  const remaining =
+    (["minutes", "lessons"] as const)
+      .filter((unit) => left(unit) > 0)
+      .map((unit) => units(left(unit), unit))
+      .join(" e ") || (wallet.credits.length ? "Finito" : "—");
+  const booked = bookedFromPacks(
+    bookedCharges(state, student).charges.values(),
   );
-  const lastPayment = paymentHistory([student]).find(
-    (r) => r.kind !== "rejected",
-  );
-  const remainingMinutes = wallet.credits
-    .filter((c) => c.unit === "minutes")
-    .reduce((sum, c) => sum + remainingCredit(wallet, c), 0);
-  const remainingLessons = wallet.credits
-    .filter((c) => c.unit === "lessons")
-    .reduce((sum, c) => sum + remainingCredit(wallet, c), 0);
+  const bookedText = (["minutes", "lessons"] as const)
+    .filter((unit) => booked[unit] > 0)
+    .map((unit) => units(booked[unit], unit))
+    .join(" e ");
   const races = upcomingRaces(student.races, today);
-  const lastFeedback = (student.cycleFeedback ?? []).toSorted((a, b) =>
+  const feedback = (student.cycleFeedback ?? []).toSorted((a, b) =>
     b.submittedAt.localeCompare(a.submittedAt),
   )[0];
-  const feedbackPlan = lastFeedback
-    ? assignments.find((a) => a.id === lastFeedback.assignmentId)
-    : undefined;
+  const notes = (student.notes ?? [])
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3);
+
+  const seesPayments = can("payments");
+  const seesCoaching = can("coaching") || can("accounting.online");
+  const toPay =
+    (seesPayments ? outstandingAmount(wallet) : 0) +
+    (seesCoaching ? coachingOutstanding(student) : 0);
+  const waiting = [
+    ...(seesPayments ? (wallet.receipts ?? []) : []),
+    ...(seesCoaching ? (student.onlineReceipts ?? []) : []),
+  ].filter((r) => r.status === "pending");
+  // Only the services the student has, or had: no empty boxes for the rest.
+  const training =
+    services.plans || Boolean(subscription) || assignments.length > 0;
+  const inVenue =
+    services.lessons ||
+    Boolean(nextLesson) ||
+    wallet.lessons.length + wallet.credits.length > 0;
+  const delivered =
+    subscription &&
+    plansDelivered(
+      assignmentsInPeriod(state.assignments ?? [], student.id, subscription),
+      subscription,
+    );
+
+  const figures = [
+    ...(seesPayments || seesCoaching
+      ? [
+          {
+            label: "Da saldare",
+            value: euro(toPay),
+            detail: toPay ? "Lezioni, pacchetti e coaching" : "Tutto in regola",
+            accent: toPay > 0,
+            tab: seesPayments ? "payments" : "coaching",
+          },
+        ]
+      : []),
+    ...(training
+      ? [
+          {
+            label: "Programma",
+            value: subscription
+              ? `${delivered} di ${includedPlans(subscription)}`
+              : "—",
+            detail: subscription
+              ? `Pacchetto fino al ${formatDate(subscription.endsOn)}`
+              : "Nessun abbonamento",
+            tab: "coaching",
+          },
+        ]
+      : []),
+    ...(inVenue
+      ? [
+          ...(seesPayments
+            ? [
+                {
+                  label: "Ore nel pacchetto",
+                  value: remaining,
+                  detail: bookedText
+                    ? `${bookedText} già prenotate`
+                    : wallet.credits.length
+                      ? "Nessuna prenotata"
+                      : "Nessun pacchetto",
+                  tab: "lessons",
+                },
+              ]
+            : []),
+          {
+            label: "Prossima lezione",
+            value: nextLesson ? dateTime(nextLesson.startsAt) : "—",
+            detail: nextLesson
+              ? `${nextLesson.location} · ${nextLesson.coach}`
+              : "Nessuna prenotata",
+            tab: "lessons",
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <Card
-        title="Anagrafica e accesso"
-        icon={<UserRound className="size-4" />}
-        action={{ label: "Proprietà", onClick: () => open("properties") }}
-      >
-        <Row label="Email">{student.email || "—"}</Row>
-        <Row label="Telefono">{student.phone || "—"}</Row>
-        <Row label="Tier">{studentTierLabel(student, state.tiers)}</Row>
-        <Row label="Accesso">{studentAccessLabel(student)}</Row>
-        <Row label="Coach di riferimento">{coachName(student.coach)}</Row>
-        <Row label="Aggiunto il">
-          {student.joinedAt ? formatDate(student.joinedAt) : "—"}
-        </Row>
-      </Card>
-
-      <Card
-        title="Coaching online"
-        icon={<Laptop className="size-4" />}
-        action={{ label: "Abbonamenti", onClick: () => open("coaching") }}
-      >
-        {subscription ? (
-          <>
-            <Row label="Abbonamento">
-              <span className="inline-flex items-center gap-2">
-                {subscription.durationMonths} mesi
-                <SubscriptionStatusBadge
-                  status={subscriptionStatus(subscription, today)}
-                />
-              </span>
-            </Row>
-            <Row label="Periodo">
-              {formatDate(subscription.startsOn)} →{" "}
-              {formatDate(subscription.endsOn)}
-            </Row>
-            <Row label="Coach">{coachLabel(state, subscription.coachId)}</Row>
-            <Row label="Piani">
-              {plansDelivered(
-                assignmentsInPeriod(
-                  state.assignments ?? [],
-                  student.id,
-                  subscription,
-                ),
-                subscription,
-              )}{" "}
-              di {includedPlans(subscription)}
-            </Row>
-          </>
-        ) : (
-          empty("Nessun abbonamento Coaching online.")
-        )}
-      </Card>
-
-      <Card
-        title="Piano e allenamenti"
-        icon={<Dumbbell className="size-4" />}
-        action={{ label: "Piani", onClick: () => open("plans") }}
-      >
-        {plan ? (
-          <>
-            <Row label="Piano">
-              <span className="first-letter:uppercase">
-                {plan.snapshot.title} · {periodLabel(plan)}
-              </span>
-            </Row>
-            <Row label="Coach del piano">
-              {(() => {
-                const id = assignmentCoachId(state, plan);
-                return id ? coachLabel(state, id) : "—";
-              })()}
-            </Row>
-            <Row label="Sessioni completate">
-              {planDone} di {plan.snapshot.sessions.length}
-            </Row>
-            <Row label="Ultimo allenamento">
-              {history[0] ? formatDate(history[0].date) : "—"}
-            </Row>
-            <Row label="Questionario">
-              {feedbackFor(student, plan) ? "Compilato" : "Non ancora"}
-            </Row>
-          </>
-        ) : (
-          empty("Nessun piano assegnato.")
-        )}
-      </Card>
-
-      <Card
-        title="Lezioni in sede"
-        icon={<CalendarDays className="size-4" />}
-        action={{ label: "Lezioni", onClick: () => open("lessons") }}
-      >
-        <Row label="Prossima lezione">
-          {nextLesson ? (
-            <>
-              {nextLesson.title}
-              <span className="block text-xs font-normal text-muted-foreground">
-                {dateTime(nextLesson.startsAt)}
-              </span>
-            </>
-          ) : (
-            "—"
-          )}
-        </Row>
-        <Row label="Lezioni svolte">
-          {wallet.lessons.length} · {thisMonth.length} questo mese
-        </Row>
-        <Row label="Individuali / di gruppo">
-          {wallet.lessons.filter((l) => l.id.startsWith("manual-")).length} /{" "}
-          {wallet.lessons.filter((l) => !l.id.startsWith("manual-")).length}
-        </Row>
-      </Card>
-
-      <Card
-        title="Pacchetti"
-        icon={<Package className="size-4" />}
-        action={{ label: "Pacchetti", onClick: () => open("packages") }}
-      >
-        {wallet.credits.length ? (
-          <>
-            <Row label="Pacchetti">{wallet.credits.length}</Row>
-            {remainingMinutes > 0 && (
-              <Row label="Ore residue">{hours(remainingMinutes)}</Row>
-            )}
-            {remainingLessons > 0 && (
-              <Row label="Lezioni residue">{remainingLessons}</Row>
-            )}
-            {!remainingMinutes && !remainingLessons && (
-              <Row label="Residuo">Esaurito</Row>
-            )}
-          </>
-        ) : (
-          empty("Nessun pacchetto lezioni individuali.")
-        )}
-      </Card>
-
-      <Card
-        title="Pagamenti"
-        icon={<CreditCard className="size-4" />}
-        action={{ label: "Pagamenti", onClick: () => open("payments") }}
-      >
-        <Row label="Da saldare">
-          <span
-            className={
-              outstandingAmount(wallet) ? "text-[var(--workspace-accent)]" : ""
-            }
-          >
-            {euro(outstandingAmount(wallet))}
+    <div className="@container space-y-4">
+      {waiting.length > 0 && (
+        <button
+          type="button"
+          onClick={() => open(seesPayments ? "payments" : "coaching")}
+          className="flex w-full items-center gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-left text-sm text-amber-900 transition-colors hover:bg-amber-500/15 dark:text-amber-200"
+        >
+          <ReceiptIcon className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 font-medium">
+            {waiting.length === 1
+              ? "Una ricevuta da approvare"
+              : `${waiting.length} ricevute da approvare`}{" "}
+            · {euro(waiting.reduce((sum, r) => sum + r.amount, 0))}
           </span>
-        </Row>
-        <Row label="Da verificare">
-          {pendingReceipts.length
-            ? `${pendingReceipts.length} · ${euro(pendingReceipts.reduce((s, r) => s + r.amount, 0))}`
-            : "—"}
-        </Row>
-        <Row label="Ultimo pagamento">
-          {lastPayment
-            ? `${euro(lastPayment.amount)} · ${formatDate(romeDay(lastPayment.date))}`
-            : "—"}
-        </Row>
-      </Card>
-
-      <Card
-        title="Gare"
-        icon={<Flag className="size-4" />}
-        action={{ label: "Progressi e gare", onClick: () => open("training") }}
-      >
-        {races[0] ? (
-          <>
-            <Row label="Prossima">
-              {races[0].name}
-              <span className="block text-xs font-normal text-muted-foreground">
-                {formatDate(races[0].date)} · tra{" "}
-                {daysUntil(today, races[0].date)} giorni
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
+        </button>
+      )}
+      {figures.length > 0 && (
+        <div className="grid gap-px overflow-hidden rounded-2xl border bg-border grid-cols-2 @4xl:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
+          {figures.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              onClick={() => open(f.tab)}
+              className="min-w-0 bg-card px-4 py-3.5 text-left last:odd:col-span-2 @4xl:last:odd:col-span-1 transition-colors hover:bg-subtle focus-visible:outline-offset-[-3px] sm:px-5"
+            >
+              <span className="block text-[13px] text-muted-foreground">
+                {f.label}
               </span>
-            </Row>
-            <Row label="In programma">{races.length}</Row>
-          </>
-        ) : (
-          empty("Nessuna gara in programma.")
-        )}
-      </Card>
-
-      <Card
-        title="Ultimo feedback"
-        icon={<ClipboardCheck className="size-4" />}
-        action={{ label: "Progressi e gare", onClick: () => open("training") }}
-      >
-        {lastFeedback ? (
-          <>
-            <Row label="Piano">
-              <span className="first-letter:uppercase">
-                {feedbackPlan
-                  ? `${feedbackPlan.snapshot.title} · ${periodLabel(feedbackPlan)}`
-                  : "—"}
+              <span
+                className={`mt-1 block text-base leading-6 font-semibold tracking-tight tabular-nums @4xl:text-lg ${"accent" in f && f.accent ? "text-[var(--workspace-accent)]" : ""}`}
+              >
+                {f.value}
               </span>
-            </Row>
-            <Row label="Com’è andato">
-              {
-                overallRatings[
-                  lastFeedback.rating as keyof typeof overallRatings
-                ]
-              }
-            </Row>
-            <Row label="Sessioni/settimana">{lastFeedback.sessionsPerWeek}</Row>
-            {lastFeedback.notes && (
-              <p className="line-clamp-3 rounded-lg bg-muted px-3 py-2 text-muted-foreground">
-                {lastFeedback.notes}
-              </p>
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                {f.detail}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid gap-4 @3xl:grid-cols-2">
+        {training && (
+          <Card
+            title="Coaching online"
+            icon={<Laptop className="size-4" />}
+            action={{ label: "Apri", onClick: () => open("coaching") }}
+          >
+            {subscription || plan ? (
+              <Rows>
+                {subscription && (
+                  <>
+                    <Row label="Abbonamento">
+                      <span className="inline-flex items-center gap-2">
+                        {subscription.durationMonths} mesi
+                        <SubscriptionStatusBadge
+                          status={subscriptionStatus(subscription, today)}
+                        />
+                      </span>
+                    </Row>
+                    <Row label="Periodo">
+                      {formatDate(subscription.startsOn)} →{" "}
+                      {formatDate(subscription.endsOn)}
+                    </Row>
+                    <Row label="Coach">
+                      {coachLabel(state, subscription.coachId)}
+                    </Row>
+                  </>
+                )}
+                <Row label="Piano in corso">
+                  {plan ? (
+                    <button
+                      type="button"
+                      onClick={() => open("plans")}
+                      className="text-right underline-offset-4 first-letter:uppercase hover:underline"
+                    >
+                      {plan.snapshot.title} · {periodLabel(plan)}
+                    </button>
+                  ) : (
+                    "Nessuno"
+                  )}
+                </Row>
+              </Rows>
+            ) : (
+              empty("Nessun abbonamento e nessun piano in corso.")
             )}
-          </>
-        ) : (
-          empty("Nessun questionario compilato.")
+          </Card>
         )}
-      </Card>
+        {training && (
+          <Card
+            title="Allenamenti"
+            icon={<Dumbbell className="size-4" />}
+            action={{ label: "Progressi", onClick: () => open("training") }}
+          >
+            <Rows>
+              <Row label="Sessioni del piano">
+                {plan
+                  ? `${planDone} di ${plan.snapshot.sessions.length} completate`
+                  : "—"}
+              </Row>
+              <Row label="Ultimo allenamento">
+                {workouts[0] ? formatDate(workouts[0].date) : "—"}
+              </Row>
+              <Row label="Prossima gara">
+                {races[0] ? (
+                  <>
+                    {races[0].name}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {formatDate(races[0].date)} · tra{" "}
+                      {daysUntil(today, races[0].date)} giorni
+                    </span>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </Row>
+              <Row label="Ultimo feedback">
+                {feedback
+                  ? overallRatings[
+                      feedback.rating as keyof typeof overallRatings
+                    ]
+                  : plan && !feedbackFor(student, plan)
+                    ? "Non ancora compilato"
+                    : "—"}
+              </Row>
+            </Rows>
+          </Card>
+        )}
+        {inVenue && (
+          <Card
+            title="Lezioni in sede"
+            icon={<CalendarDays className="size-4" />}
+            action={{ label: "Apri", onClick: () => open("lessons") }}
+          >
+            <Rows>
+              <Row label="Prossima">
+                {nextLesson ? (
+                  <>
+                    {nextLesson.title}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {dateTime(nextLesson.startsAt)}
+                    </span>
+                  </>
+                ) : (
+                  "Nessuna prenotata"
+                )}
+              </Row>
+              {seesPayments && (
+                <Row label="Svolte">
+                  {wallet.lessons.length}
+                  {wallet.lessons.length
+                    ? ` · ${thisMonth.length} questo mese`
+                    : ""}
+                </Row>
+              )}
+            </Rows>
+          </Card>
+        )}
+        <Card
+          title="Note del team"
+          icon={<MessageSquareText className="size-4" />}
+          action={{
+            label: notes.length ? "Tutte" : "Scrivi",
+            onClick: () => open("notes"),
+          }}
+        >
+          {notes.length ? (
+            <ul className="divide-y">
+              {notes.map((n) => (
+                <li key={n.id} className="py-2 last:pb-0">
+                  <p className="line-clamp-3 break-words whitespace-pre-wrap">
+                    {n.text}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {n.actorName || "Team"} · {formatDate(romeDay(n.createdAt))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            empty("Nessuna nota. Le vede solo il team.")
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

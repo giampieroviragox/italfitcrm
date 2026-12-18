@@ -36,7 +36,15 @@ const receiptFile = z.object({
   ),
   size: z.number().int().min(1).max(maxReceiptBytes),
 });
+/** What a student says the payment is for. */
+export const receiptSubjects = {
+  lessons: "Lezioni in sede",
+  pack: "Pacchetto di lezioni",
+  coaching: "Coaching online",
+} as const;
+export type ReceiptSubject = keyof typeof receiptSubjects;
 export const receiptInput = z.object({
+  what: z.enum(["lessons", "pack", "coaching"]).optional(),
   amount: positiveCents,
   method: paymentMethod,
   paidOn: day,
@@ -55,7 +63,7 @@ export const receipt = receiptInput.extend({
 export type Receipt = z.infer<typeof receipt>;
 export type ReceiptInput = z.infer<typeof receiptInput>;
 export const receiptStatusLabels = {
-  pending: "Da verificare",
+  pending: "Da approvare",
   approved: "Approvato",
   rejected: "Rifiutato",
 } as const;
@@ -77,6 +85,21 @@ const lessonCredit = z.object({
   purchasedAt: timestamp,
   /** Last day of validity (Rome). Informational: older packs have none. */
   expiresAt: day.optional(),
+  /** Minutes or lessons already used before the pack entered the CRM. */
+  usedBefore: z.number().int().min(0).max(60_000).optional(),
+  /** Hours or lessons the team added (+) or took away (−) by hand. */
+  adjustments: z
+    .array(
+      z.object({
+        id: identifier,
+        amount: z.number().int().min(-60_000).max(60_000),
+        reason: z.string().min(1).max(300),
+        at: timestamp,
+        by: z.string().max(200).optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
   payments: z.array(payment),
 });
 const lessonCharge = z.object({
@@ -89,12 +112,25 @@ const lessonCharge = z.object({
   allocatedPrice: cents.optional(),
   venue: lessonVenue,
   participants: z.number().int().min(1).max(200),
+  /** A 1:1 lesson put on the calendar by the team, not a bookable period. */
+  individual: z.literal(true).optional(),
   payments: z.array(payment),
 });
 export const lessonWallet = z.object({
   credits: z.array(lessonCredit),
   lessons: z.array(lessonCharge),
   receipts: z.array(receipt).max(500).optional(),
+  /** Money received and not used yet: it pays the next open items by itself. */
+  advances: z
+    .array(
+      payment.extend({
+        id: identifier,
+        /** Meant for a pack: it waits for one instead of paying lessons. */
+        for: z.literal("pack").optional(),
+      }),
+    )
+    .max(500)
+    .optional(),
 });
 export type LessonWallet = z.infer<typeof lessonWallet>;
 export type LessonCredit = z.infer<typeof lessonCredit>;
@@ -103,8 +139,20 @@ export const lessonSettlement = z.object({
   closedAt: timestamp,
   venue: lessonVenue,
   participants: z.number().int().min(0).max(200),
+  /** Counted by the nightly job: everyone enrolled was taken as present. */
+  auto: z.literal(true).optional(),
 });
 export type LessonSettlement = z.infer<typeof lessonSettlement>;
+/**
+ * How a lesson added by the team will be paid: from the student's pack or on
+ * its own, at an agreed price per person (the list price when missing). It is
+ * a choice made in advance: the settlement proposes it and can change it.
+ */
+export const lessonBilling = z.discriminatedUnion("from", [
+  z.object({ from: z.literal("pack") }),
+  z.object({ from: z.literal("price"), price: cents.optional() }),
+]);
+export type LessonBilling = z.infer<typeof lessonBilling>;
 export const milanoPrivateCredit = {
   name: "Milano 1:1 · 10 ore + 1 in regalo",
   kind: "package",
@@ -129,6 +177,29 @@ export function lessonPrice(
   return tariffs[venue][participants - 1];
 }
 
+/** Venue of a lesson from its place, when it names one. */
+export const venueOfLocation = (location: string): LessonVenue | undefined =>
+  /milano/i.test(location)
+    ? "milano"
+    : /monza|brianza/i.test(location)
+      ? "monza"
+      : undefined;
+
+/**
+ * A bookable period with several places: a group lesson for whoever books it.
+ * If in the end only one student comes, it counts as an individual lesson.
+ */
+export const isGroupPeriod = (
+  lesson: Pick<Lesson, "availability" | "capacity">,
+) => Boolean(lesson.availability) && lesson.capacity > 1;
+
+/** 1:1 lessons: recorded by hand or put on the calendar by the team. */
+export const isIndividualLesson = (
+  lesson: Pick<LessonCharge, "id" | "individual" | "participants">,
+) =>
+  Boolean(lesson.individual) ||
+  (lesson.id.startsWith("manual-") && lesson.participants === 1);
+
 export const emptyWallet: LessonWallet = { credits: [], lessons: [] };
 
 const romeDay = (when: Date | string) =>
@@ -152,13 +223,22 @@ export function paidAmount(item: LessonCredit | LessonCharge) {
   return item.payments.reduce((total, p) => total + p.amount, 0);
 }
 
+/** Minutes or lessons of a pack, with the corrections made by the team. */
+export const creditTotal = (
+  credit: Pick<LessonCredit, "quantity" | "adjustments">,
+) =>
+  (credit.adjustments ?? []).reduce(
+    (sum, a) => sum + a.amount,
+    credit.quantity,
+  );
+
 export function remainingCredit(wallet: LessonWallet, credit: LessonCredit) {
   return wallet.lessons.reduce(
     (remaining, lesson) =>
       lesson.creditId === credit.id
         ? remaining - (credit.unit === "minutes" ? lesson.minutes : 1)
         : remaining,
-    credit.quantity,
+    creditTotal(credit) - (credit.usedBefore ?? 0),
   );
 }
 
@@ -176,6 +256,23 @@ export function canUseLessonCredit(
   );
 }
 
+/** Packs that can cover a 1:1 lesson: valid ones first, then the oldest. */
+export function usableCredits(
+  wallet: LessonWallet | undefined,
+  venue: LessonVenue,
+  minutes: number,
+  on: Date | string = new Date(),
+) {
+  if (!wallet) return [];
+  return wallet.credits
+    .filter((c) => canUseLessonCredit(wallet, c, venue, 1, minutes))
+    .toSorted(
+      (a, b) =>
+        Number(creditExpired(a, on)) - Number(creditExpired(b, on)) ||
+        a.purchasedAt.localeCompare(b.purchasedAt),
+    );
+}
+
 export const walletCommand = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("credit"),
@@ -184,6 +281,11 @@ export const walletCommand = z.discriminatedUnion("action", [
       ...planFields,
       /** Defaults to one year after the purchase. */
       expiresAt: day.optional(),
+      /** Day of the purchase; defaults to today. */
+      purchasedOn: day.optional(),
+      /** The whole price was already collected, on the day of the purchase. */
+      paid: z.boolean().optional(),
+      usedBefore: z.number().int().min(0).max(60_000).optional(),
     }),
   }),
   z.object({
@@ -211,28 +313,60 @@ export const walletCommand = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("record"),
     studentId: identifier,
-    /** Individual lesson agreed directly with the coach. */
+    /** Lesson already held and not on the calendar, individual or of group. */
     lesson: z.object({
       title: z.string().trim().min(1).max(100),
       startsAt: timestamp,
       minutes: z.number().int().min(15).max(240),
       venue: lessonVenue,
-      participants: z.literal(1),
+      /** People there, this student included. */
+      participants: z.number().int().min(1).max(200),
     }),
     /** Agreed price per person; defaults to the list price. */
     manualPrice: cents.optional(),
     creditId: identifier.optional(),
   }),
   z.object({
+    /** Corrects one lesson already counted, for this student only. */
+    action: z.literal("lesson"),
+    studentId: identifier,
+    lessonId: identifier,
+    change: z.discriminatedUnion("to", [
+      z.object({ to: z.literal("removed") }),
+      z.object({ to: z.literal("pack"), creditId: identifier }),
+      z.object({ to: z.literal("price"), price: cents }),
+    ]),
+  }),
+  z.object({
+    /** Adds (+) or takes away (−) minutes or lessons of a pack. */
+    action: z.literal("adjust"),
+    studentId: identifier,
+    creditId: identifier,
+    amount: z
+      .number()
+      .int()
+      .min(-60_000)
+      .max(60_000)
+      .refine((n) => n !== 0),
+    reason: z.string().trim().min(1).max(300),
+  }),
+  z.object({
     action: z.literal("settle"),
+    /** Replaces a settlement already saved, keeping what was collected. */
+    correct: z.literal(true).optional(),
     lessonId: identifier,
     venue: lessonVenue,
+    /**
+     * Price per person. On lessons added by the team it replaces the list
+     * price; on bookable periods it only fills the gaps of the list.
+     */
     manualPrice: cents.optional(),
     roster: z
       .array(
         z.object({
           bookingId: identifier,
           present: z.boolean(),
+          /** Pack covering the lesson: only when one student was present. */
           creditId: identifier.optional(),
         }),
       )
@@ -241,9 +375,58 @@ export const walletCommand = z.discriminatedUnion("action", [
 ]);
 export type WalletCommand = z.infer<typeof walletCommand>;
 
+type SettleCommand = Extract<WalletCommand, { action: "settle" }>;
+
+/**
+ * Corrects who was there or how a lesson is paid after it was counted: the old
+ * charges go away (the pack gets its hour back) and what was already collected
+ * becomes an advance, which pays the new charges.
+ */
+function correctSettlement(
+  state: CrmState,
+  command: SettleCommand,
+  now: Date,
+): CrmState {
+  const { lessonId } = command;
+  if (!state.lessons?.find((l) => l.id === lessonId)?.settlement)
+    throw new Error("La lezione non ha ancora un consuntivo da correggere.");
+  const enrolled = new Set(
+    (state.bookings ?? [])
+      .filter((b) => b.lessonId === lessonId && !b.cancelled)
+      .map((b) => b.studentId),
+  );
+  const reopened: CrmState = {
+    ...state,
+    lessons: state.lessons.map((l) => {
+      if (l.id !== lessonId) return l;
+      const open = { ...l };
+      delete open.settlement;
+      return open;
+    }),
+    students: state.students.map((s) => {
+      const charge = enrolled.has(s.id)
+        ? s.lessonWallet?.lessons.find((l) => l.id === lessonId)
+        : undefined;
+      if (!charge || !s.lessonWallet) return s;
+      return {
+        ...s,
+        lessonWallet: {
+          ...s.lessonWallet,
+          lessons: s.lessonWallet.lessons.filter((l) => l !== charge),
+          advances: [
+            ...(s.lessonWallet.advances ?? []),
+            ...splitPayments(charge.payments, 0).released,
+          ],
+        },
+      };
+    }),
+  };
+  return settleLesson(reopened, command, now);
+}
+
 function settleLesson(
   state: CrmState,
-  command: Extract<WalletCommand, { action: "settle" }>,
+  command: SettleCommand,
   now: Date,
 ): CrmState {
   const lesson = state.lessons?.find((item) => item.id === command.lessonId);
@@ -265,15 +448,44 @@ function settleLesson(
   )
     throw new Error("Gli iscritti sono cambiati. Riapri il consuntivo.");
 
-  if (command.roster.some((entry) => entry.creditId))
-    throw new Error(
-      "Le lezioni di gruppo si pagano a listino: i pacchetti valgono solo per le lezioni individuali.",
-    );
   const present = bookings.filter((b) => roster.get(b.id)?.present);
-  const tariff =
-    lessonPrice(command.venue, present.length, lesson.durationMinutes) ??
-    command.manualPrice;
-  if (present.length && tariff === undefined)
+  // One student present makes a lesson individual, whatever it was meant to
+  // be; with more people a bookable period is always at list price.
+  const individual = present.length === 1;
+  const group = isGroupPeriod(lesson) && !individual;
+  const creditId = command.roster.find((entry) => entry.creditId)?.creditId;
+  if (creditId && (!individual || !roster.get(present[0]?.id ?? "")?.creditId))
+    throw new Error(
+      "Il pacchetto copre la lezione solo con un presente: con più persone si paga a parte.",
+    );
+  // Never bill on its own, by mistake, a lesson the student's pack covers.
+  const solo = individual
+    ? state.students.find((s) => s.id === present[0]?.studentId)
+    : undefined;
+  if (
+    solo &&
+    !creditId &&
+    command.manualPrice === undefined &&
+    lesson.billing?.from !== "price" &&
+    usableCredits(
+      solo.lessonWallet,
+      command.venue,
+      lesson.durationMinutes,
+      lesson.startsAt,
+    ).length
+  )
+    throw new Error(
+      "Lo studente ha un pacchetto che copre questa lezione: chi gestisce i pagamenti sceglie se scalarla o farla pagare a parte.",
+    );
+  const listPrice = lessonPrice(
+    command.venue,
+    present.length,
+    lesson.durationMinutes,
+  );
+  const tariff = group
+    ? (listPrice ?? command.manualPrice)
+    : (command.manualPrice ?? listPrice);
+  if (present.length && !creditId && tariff === undefined)
     throw new Error(
       "Per questa durata o capienza inserisci la tariffa a persona.",
     );
@@ -301,6 +513,21 @@ function settleLesson(
       const booking = byStudent.get(student.id);
       if (!booking) return student;
       const wallet = student.lessonWallet ?? emptyWallet;
+      const credit = creditId
+        ? wallet.credits.find((c) => c.id === creditId)
+        : undefined;
+      if (
+        creditId &&
+        (!credit ||
+          !canUseLessonCredit(
+            wallet,
+            credit,
+            command.venue,
+            present.length,
+            lesson.durationMinutes,
+          ))
+      )
+        throw new Error("Il pacchetto scelto non copre questa lezione.");
       const entry: LessonCharge = {
         id: lesson.id,
         title: lesson.title,
@@ -308,7 +535,18 @@ function settleLesson(
         minutes: lesson.durationMinutes,
         venue: command.venue,
         participants: present.length,
-        price: tariff ?? 0,
+        ...(individual ? { individual: true } : {}),
+        price: credit ? 0 : (tariff ?? 0),
+        ...(credit
+          ? {
+              creditId: credit.id,
+              allocatedPrice: creditShare(
+                wallet,
+                credit,
+                lesson.durationMinutes,
+              ),
+            }
+          : {}),
         payments: [],
       };
       return {
@@ -325,14 +563,24 @@ function creditShare(
   credit: LessonCredit,
   minutes: number,
 ) {
-  const used = credit.quantity - remainingCredit(wallet, credit);
+  const total = Math.max(1, creditTotal(credit));
+  const used = total - remainingCredit(wallet, credit);
   const portion = credit.unit === "minutes" ? minutes : 1;
   const allocated = (quantity: number) =>
-    Math.round((credit.price * quantity) / credit.quantity);
-  return allocated(used + portion) - allocated(used);
+    Math.round((credit.price * quantity) / total);
+  // Hours changed along the way move the shares: never above the pack price.
+  const left = wallet.lessons.reduce(
+    (sum, l) =>
+      l.creditId === credit.id ? sum - (l.allocatedPrice ?? 0) : sum,
+    credit.price,
+  );
+  return Math.max(
+    0,
+    Math.min(left, allocated(used + portion) - allocated(used)),
+  );
 }
 
-/** An individual (1:1) lesson agreed directly with the coach and already held. */
+/** A lesson already held that is not on the calendar, added by hand. */
 function recordLesson(
   state: CrmState,
   command: Extract<WalletCommand, { action: "record" }>,
@@ -343,8 +591,6 @@ function recordLesson(
   );
   if (!student) throw new Error("Studente non disponibile.");
   const { lesson } = command;
-  if (lesson.participants !== 1)
-    throw new Error("Si registrano a mano solo le lezioni individuali.");
   if (Date.parse(lesson.startsAt) > +now)
     throw new Error("Registra la lezione dopo averla svolta.");
   const wallet = student.lessonWallet ?? emptyWallet;
@@ -395,14 +641,108 @@ function recordLesson(
   };
 }
 
+/**
+ * The team corrects one lesson of one student: it takes it away (the hour goes
+ * back to the pack, the amount is no longer due), charges it to a pack or sets
+ * another price. The other students of the same lesson do not change.
+ */
+function editLesson(
+  state: CrmState,
+  command: Extract<WalletCommand, { action: "lesson" }>,
+): CrmState {
+  const student = state.students.find((s) => s.id === command.studentId);
+  const wallet = student?.lessonWallet;
+  const lesson = wallet?.lessons.find((l) => l.id === command.lessonId);
+  if (!wallet || !lesson)
+    throw new Error("La lezione non è più nello storico. Aggiorna la pagina.");
+  const { change } = command;
+  // Money above the new price stays with the student as an advance.
+  const { kept, released } = splitPayments(
+    lesson.payments,
+    change.to === "price" ? change.price : 0,
+  );
+  const advances = [...(wallet.advances ?? []), ...released];
+  // What the wallet looks like without this lesson: its hour is free again.
+  const free = {
+    ...wallet,
+    lessons: wallet.lessons.filter((l) => l !== lesson),
+  };
+  let next: LessonWallet;
+  let lessons = state.lessons;
+  if (change.to === "removed") {
+    next = { ...free, advances };
+    lessons = lessons?.map((l) =>
+      l.id === lesson.id && l.settlement
+        ? {
+            ...l,
+            settlement: {
+              ...l.settlement,
+              participants: Math.max(0, l.settlement.participants - 1),
+            },
+          }
+        : l,
+    );
+  } else {
+    const updated: LessonCharge = { ...lesson, payments: kept };
+    delete updated.creditId;
+    delete updated.allocatedPrice;
+    if (change.to === "price") {
+      updated.price = change.price;
+    } else {
+      // An explicit choice of the team: any lesson, also of group.
+      const credit = wallet.credits.find((c) => c.id === change.creditId);
+      const needed = credit?.unit === "lessons" ? 1 : lesson.minutes;
+      if (!credit || remainingCredit(free, credit) < needed)
+        throw new Error("Il pacchetto scelto non ha abbastanza ore residue.");
+      updated.price = 0;
+      updated.creditId = credit.id;
+      updated.allocatedPrice = creditShare(free, credit, lesson.minutes);
+    }
+    next = {
+      ...wallet,
+      lessons: wallet.lessons.map((l) => (l === lesson ? updated : l)),
+      advances,
+    };
+  }
+  return {
+    ...state,
+    lessons,
+    students: state.students.map((s) =>
+      s === student ? { ...s, lessonWallet: next } : s,
+    ),
+  };
+}
+
+/** Every command, then the advances pay whatever is open. */
 export function applyWalletCommand(
   state: CrmState,
   command: WalletCommand,
   now = new Date(),
   actorName?: string,
 ): CrmState {
-  if (command.action === "settle") return settleLesson(state, command, now);
+  const next = runWalletCommand(state, command, now, actorName);
+  return {
+    ...next,
+    students: next.students.map((s) =>
+      s.lessonWallet?.advances
+        ? { ...s, lessonWallet: settleAdvances(s.lessonWallet) }
+        : s,
+    ),
+  };
+}
+
+function runWalletCommand(
+  state: CrmState,
+  command: WalletCommand,
+  now: Date,
+  actorName?: string,
+): CrmState {
+  if (command.action === "settle")
+    return command.correct
+      ? correctSettlement(state, command, now)
+      : settleLesson(state, command, now);
   if (command.action === "record") return recordLesson(state, command, now);
+  if (command.action === "lesson") return editLesson(state, command);
   if (command.action === "review")
     return reviewReceipt(state, command, now, actorName);
   const student = state.students.find((s) => s.id === command.studentId);
@@ -419,22 +759,57 @@ export function applyWalletCommand(
         c.id === command.creditId ? { ...c, expiresAt: command.expiresAt } : c,
       ),
     };
+  } else if (command.action === "adjust") {
+    const credit = wallet.credits.find((c) => c.id === command.creditId);
+    if (!credit) throw new Error("Pacchetto non trovato.");
+    if (remainingCredit(wallet, credit) + command.amount < 0)
+      throw new Error("Non puoi togliere più ore di quelle rimaste.");
+    const adjustment = {
+      id: crypto.randomUUID(),
+      amount: command.amount,
+      reason: command.reason,
+      at: now.toISOString(),
+      ...(actorName ? { by: actorName } : {}),
+    };
+    next = {
+      ...wallet,
+      credits: wallet.credits.map((c) =>
+        c === credit
+          ? { ...c, adjustments: [...(c.adjustments ?? []), adjustment] }
+          : c,
+      ),
+    };
   } else if (command.action === "credit") {
-    if (command.credit.expiresAt && command.credit.expiresAt < romeDay(now))
+    const { purchasedOn, paid, usedBefore, ...fields } = command.credit;
+    const today = romeDay(now);
+    if (fields.expiresAt && fields.expiresAt < today)
       throw new Error("La scadenza non può essere nel passato.");
+    if (purchasedOn && purchasedOn > today)
+      throw new Error("La data di acquisto non può essere nel futuro.");
+    if (usedBefore && usedBefore > fields.quantity)
+      throw new Error("Le lezioni già usate superano quelle del pacchetto.");
+    // Noon keeps the chosen day in Rome all year round.
+    const purchasedAt =
+      purchasedOn && purchasedOn !== today
+        ? `${purchasedOn}T12:00:00.000Z`
+        : now.toISOString();
     next = {
       ...wallet,
       credits: [
         ...wallet.credits,
         {
-          ...command.credit,
+          ...fields,
+          ...(usedBefore ? { usedBefore } : {}),
           // Packs cover individual lessons only; group lessons use the list price.
           kind: "package",
           individual: true,
           id: crypto.randomUUID(),
-          purchasedAt: now.toISOString(),
-          expiresAt: command.credit.expiresAt ?? defaultExpiry(now),
-          payments: [],
+          purchasedAt,
+          expiresAt: fields.expiresAt ?? defaultExpiry(purchasedAt),
+          payments:
+            paid && fields.price
+              ? [{ amount: fields.price, date: purchasedAt }]
+              : [],
         },
       ],
     };
@@ -451,6 +826,7 @@ export function applyWalletCommand(
         ? { ...entry, payments: [...entry.payments, payment] }
         : entry;
     next = {
+      ...wallet,
       credits: key === "credits" ? wallet.credits.map(add) : wallet.credits,
       lessons: key === "lessons" ? wallet.lessons.map(add) : wallet.lessons,
     };
@@ -475,61 +851,67 @@ export function outstandingAmount(wallet: LessonWallet) {
   );
 }
 
-/** Spreads an amount over the open items, oldest first. */
-export function allocatePayment(
-  wallet: LessonWallet,
-  amount: number,
-  date: string,
-  receiptId?: string,
-): LessonWallet {
-  if (amount > outstandingAmount(wallet))
-    throw new Error("L’importo supera il saldo da pagare.");
-  const items = [
-    ...wallet.credits.map((c) => ({
-      key: "credits" as const,
-      id: c.id,
-      when: c.purchasedAt,
-      open: c.price - paidAmount(c),
-    })),
-    ...wallet.lessons.map((l) => ({
-      key: "lessons" as const,
-      id: l.id,
-      when: l.startsAt,
-      open: l.price - paidAmount(l),
-    })),
-  ]
-    .filter((i) => i.open > 0)
-    .toSorted(
-      (a, b) => a.when.localeCompare(b.when) || a.id.localeCompare(b.id),
-    );
-  const shares = new Map<string, number>();
-  let left = amount;
-  for (const item of items) {
-    if (!left) break;
-    const share = Math.min(left, item.open);
-    shares.set(`${item.key}:${item.id}`, share);
-    left -= share;
+type Payments = LessonCharge["payments"];
+/** Keeps payments up to a limit; what exceeds becomes advances. */
+function splitPayments(payments: Payments, limit: number) {
+  const kept: Payments = [];
+  const released: NonNullable<LessonWallet["advances"]> = [];
+  let left = limit;
+  for (const p of payments) {
+    const keep = Math.min(left, p.amount);
+    left -= keep;
+    if (keep) kept.push({ ...p, amount: keep });
+    if (p.amount > keep)
+      released.push({
+        ...p,
+        id: crypto.randomUUID(),
+        amount: p.amount - keep,
+      });
   }
-  const pay = <T extends LessonCredit | LessonCharge>(
-    key: string,
-    item: T,
-  ): T => {
-    const share = shares.get(`${key}:${item.id}`);
-    return share
-      ? {
-          ...item,
-          payments: [
-            ...item.payments,
-            { amount: share, date, ...(receiptId ? { receiptId } : {}) },
-          ],
-        }
-      : item;
-  };
-  return {
+  return { kept, released };
+}
+
+/** Money received from a student and not used yet, in cents. */
+export const advanceAmount = (wallet: LessonWallet) =>
+  (wallet.advances ?? []).reduce((sum, a) => sum + a.amount, 0);
+
+/**
+ * Uses the advances to pay the open items, oldest first. An advance meant for
+ * a pack only pays packs. What is left waits for the next item.
+ */
+export function settleAdvances(wallet: LessonWallet): LessonWallet {
+  const advances = (wallet.advances ?? []).map((a) => ({ ...a }));
+  const credits = wallet.credits.map((c) => ({ ...c }));
+  const lessons = wallet.lessons.map((l) => ({ ...l }));
+  const items = [
+    ...credits.map((item) => ({ item, pack: true, when: item.purchasedAt })),
+    ...lessons.map((item) => ({ item, pack: false, when: item.startsAt })),
+  ].toSorted(
+    (a, b) =>
+      a.when.localeCompare(b.when) || a.item.id.localeCompare(b.item.id),
+  );
+  for (const { item, pack } of items)
+    for (const advance of advances) {
+      const share = Math.min(advance.amount, item.price - paidAmount(item));
+      if (share <= 0 || (advance.for === "pack" && !pack)) continue;
+      advance.amount -= share;
+      item.payments = [
+        ...item.payments,
+        {
+          amount: share,
+          date: advance.date,
+          ...(advance.receiptId ? { receiptId: advance.receiptId } : {}),
+        },
+      ];
+    }
+  const next: LessonWallet = {
     ...wallet,
-    credits: wallet.credits.map((c) => pay("credits", c)),
-    lessons: wallet.lessons.map((l) => pay("lessons", l)),
+    credits,
+    lessons,
+    advances: advances.filter((a) => a.amount > 0),
   };
+  if (!next.advances!.length) delete next.advances;
+  return next;
 }
 
 export const maxPendingReceipts = 20;
@@ -552,12 +934,6 @@ export function submitReceipt(
     throw new Error("La data del pagamento non può essere nel futuro.");
   if (input.method !== "contanti" && !file)
     throw new Error("Allega la ricevuta o lo screenshot del pagamento.");
-  const outstanding = outstandingAmount(wallet);
-  if (!outstanding) throw new Error("Non hai importi da saldare.");
-  if (input.amount > outstanding)
-    throw new Error(
-      `L’importo supera quanto da saldare (${(outstanding / 100).toFixed(2).replace(".", ",")} €).`,
-    );
   const receipts = wallet.receipts ?? [];
   if (
     receipts.filter((r) => r.status === "pending").length >= maxPendingReceipts
@@ -611,14 +987,21 @@ function reviewReceipt(
           ...(reviewer ? { reviewedBy: reviewer } : {}),
           ...(command.reason ? { rejectionReason: command.reason } : {}),
         };
-  const paid =
+  const paid: LessonWallet =
     command.decision === "approve"
-      ? allocatePayment(
-          wallet,
-          reviewed.approvedAmount!,
-          now.toISOString(),
-          receipt.id,
-        )
+      ? {
+          ...wallet,
+          advances: [
+            ...(wallet.advances ?? []),
+            {
+              id: crypto.randomUUID(),
+              amount: reviewed.approvedAmount!,
+              date: now.toISOString(),
+              receiptId: receipt.id,
+              ...(receipt.what === "pack" ? { for: "pack" as const } : {}),
+            },
+          ],
+        }
       : wallet;
   return {
     ...state,

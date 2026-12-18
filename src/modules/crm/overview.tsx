@@ -53,6 +53,7 @@ const reminderMonth = new Intl.DateTimeFormat("it-IT", {
 const reminderIcons = {
   plan: Dumbbell,
   guided: Layers,
+  lesson: CalendarDays,
   message: MessageSquareWarning,
   race: Flag,
   subscription: Receipt,
@@ -80,6 +81,7 @@ export default function OverviewPage() {
     days: reminderDays,
     plans: can("plans"),
     coaching: can("coaching") || can("accounting.online"),
+    lessons: can("lessons"),
   });
   // Former clients (package over, no new one) are not waiting for a plan.
   const unassigned = students.filter((s) => {
@@ -271,8 +273,8 @@ export default function OverviewPage() {
             />
             <p className="border-b bg-subtle px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
               Prossimi {reminderDays} giorni: programmi e blocchi guidati da
-              preparare, messaggi automatici non inviati, gare, abbonamenti in
-              scadenza e compleanni.
+              preparare, lezioni da confermare, messaggi automatici non inviati,
+              gare, abbonamenti in scadenza e compleanni.
             </p>
             {reminders.length ? (
               <ul className="divide-y">

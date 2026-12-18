@@ -1,4 +1,4 @@
-import { lessonSettlement } from "./lesson-wallet.ts";
+import { lessonBilling, lessonSettlement } from "./lesson-wallet.ts";
 import {
   availabilityLessonId,
   publishedAvailability,
@@ -236,6 +236,8 @@ export function isFitnessData(v: Record<string, unknown>): boolean {
             typeof l.cancelled === "boolean" &&
             (l.settlement === undefined ||
               lessonSettlement.safeParse(l.settlement).success) &&
+            (l.billing === undefined ||
+              lessonBilling.safeParse(l.billing).success) &&
             (l.availability === undefined ||
               (obj(l.availability) &&
                 typeof l.availability.adminId === "string")),

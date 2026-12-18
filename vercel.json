@@ -3,6 +3,7 @@
   "regions": ["dub1"],
   "crons": [
     { "path": "/cron/supabase", "schedule": "0 5 * * *" },
-    { "path": "/cron/messaggi-coaching", "schedule": "0 8 * * *" }
+    { "path": "/cron/messaggi-coaching", "schedule": "0 8 * * *" },
+    { "path": "/cron/lezioni", "schedule": "0 22 * * *" }
   ]
 }

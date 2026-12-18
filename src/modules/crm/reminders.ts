@@ -11,12 +11,19 @@ import {
   guidedState,
   shiftDay,
 } from "./plan-cycles.ts";
+import { lessonsToCount } from "./lesson-accrual.ts";
 import { coachingNotices } from "./coaching-notices.ts";
 import { studentAccessEnabled } from "./student-access.ts";
 import { ageOn, birthDatePropertyId } from "./student-age.ts";
 
 export type ReminderKind =
-  "plan" | "guided" | "message" | "race" | "birthday" | "subscription";
+  | "plan"
+  | "guided"
+  | "lesson"
+  | "message"
+  | "race"
+  | "birthday"
+  | "subscription";
 
 /** Something the team should remember, on a day, about a student. */
 export interface Reminder {
@@ -33,11 +40,17 @@ export interface Reminder {
 const kindOrder: Record<ReminderKind, number> = {
   plan: 0,
   guided: 1,
-  message: 2,
-  race: 3,
-  subscription: 4,
-  birthday: 5,
+  lesson: 2,
+  message: 3,
+  race: 4,
+  subscription: 5,
+  birthday: 6,
 };
+
+const romeDay = (iso: string) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(
+    new Date(iso),
+  );
 
 /** Next birthday on or after `today` (29 February counts on 28 in other years). */
 function nextBirthday(birthDate: string, today: string) {
@@ -61,7 +74,13 @@ export function upcomingReminders(
     days = 10,
     plans = true,
     coaching = true,
-  }: { days?: number; plans?: boolean; coaching?: boolean } = {},
+    lessons = true,
+  }: {
+    days?: number;
+    plans?: boolean;
+    coaching?: boolean;
+    lessons?: boolean;
+  } = {},
 ): Reminder[] {
   const until = shiftDay(today, days);
   const students = state.students.filter((s) => !s.archived);
@@ -117,6 +136,25 @@ export function upcomingReminders(
           href: `/admin/programmi-guidati/${encodeURIComponent(category)}`,
         });
       }
+  // Lessons of past days that the evening count could not close by itself.
+  if (lessons)
+    for (const lesson of lessonsToCount(state)) {
+      const date = romeDay(lesson.startsAt);
+      const booking = (state.bookings ?? []).find(
+        (b) => b.lessonId === lesson.id && !b.cancelled,
+      );
+      const student = state.students.find((s) => s.id === booking?.studentId);
+      if (!student || date >= today) continue;
+      reminders.push({
+        id: `lesson:${lesson.id}`,
+        kind: "lesson",
+        date,
+        student,
+        title: "Lezione da confermare",
+        detail: `${lesson.title} · manca la sede o il prezzo`,
+        href: `/admin/lezioni/${encodeURIComponent(lesson.id)}`,
+      });
+    }
   // Automatic chat messages that cannot leave: who has no account yet.
   if (coaching)
     for (const notice of coachingNotices(state, today)) {

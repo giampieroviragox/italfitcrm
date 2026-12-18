@@ -1,6 +1,7 @@
 import type { PlanAssignment } from "./fitness-model.ts";
 import {
   emptyWallet,
+  isIndividualLesson,
   lessonVenues,
   outstandingAmount,
   type LessonVenue,
@@ -218,8 +219,8 @@ export function lessonsMonth(state: CrmState, month: string): LessonsMonth {
   );
   const venues = (Object.keys(lessonVenues) as LessonVenue[]).map((venue) => {
     const here = lessons.filter((l) => l.venue === venue);
-    const individual = here.filter((l) => l.id.startsWith("manual-"));
-    const group = here.filter((l) => !l.id.startsWith("manual-"));
+    const individual = here.filter(isIndividualLesson);
+    const group = here.filter((l) => !isIndividualLesson(l));
     return {
       venue,
       label: lessonVenues[venue],
@@ -236,8 +237,10 @@ export function lessonsMonth(state: CrmState, month: string): LessonsMonth {
     w.credits.filter((c) => romeMonth(c.purchasedAt) === month),
   );
   const collected = wallets
-    .flatMap((w) => [...w.credits, ...w.lessons])
-    .flatMap((item) => item.payments)
+    .flatMap((w) => [
+      ...[...w.credits, ...w.lessons].flatMap((item) => item.payments),
+      ...(w.advances ?? []),
+    ])
     .filter((p) => romeMonth(p.date) === month)
     .reduce((s, p) => s + p.amount, 0);
   return {
@@ -266,6 +269,7 @@ export function accountingMonths(state: CrmState, today: string) {
         );
         for (const p of item.payments) months.add(romeMonth(p.date));
       }
+    for (const a of w?.advances ?? []) months.add(romeMonth(a.date));
   }
   for (const a of state.assignments ?? []) months.add(a.month);
   return [...months]

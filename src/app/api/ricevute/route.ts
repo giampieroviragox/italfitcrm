@@ -45,7 +45,9 @@ export async function POST(request: Request) {
     } catch {
       throw new HttpError(400, "Richiesta non valida.");
     }
+    const what = form.get("what");
     const input = receiptInput.safeParse({
+      ...(what ? { what } : {}),
       amount: Number(form.get("amount")),
       method: form.get("method"),
       paidOn: form.get("paidOn"),
@@ -54,10 +56,10 @@ export async function POST(request: Request) {
     if (!input.success)
       throw new HttpError(
         400,
-        "Controlla importo, metodo e data del pagamento.",
+        "Controlla cosa hai pagato, importo, metodo e data.",
       );
-    // "coaching" for online coaching subscriptions, otherwise lessons.
-    const coaching = form.get("scope") === "coaching";
+    // Online coaching has its own receipts; the rest goes to the lessons.
+    const coaching = input.data.what === "coaching";
     const upload = form.get("file");
     const file = upload instanceof File && upload.size > 0 ? upload : undefined;
     const id = crypto.randomUUID();

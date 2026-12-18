@@ -17,6 +17,11 @@ import {
   availabilityLessons,
   withPublishedAvailability,
 } from "./availability-lessons.ts";
+import {
+  bookedCharges,
+  expectedCharge,
+  type ExpectedCharge,
+} from "./lesson-accrual.ts";
 import type { PlanAssignment, Lesson } from "./fitness-model.ts";
 import { validDate, type CrmState, type TierAccess } from "./model.ts";
 import {
@@ -80,6 +85,8 @@ export interface StudentPortalData {
     enrolled: boolean;
     occupied: number;
     restriction: string;
+    /** What the lesson costs: part of the pack or an extra amount. */
+    charge?: ExpectedCharge;
     /** Why an existing booking can no longer be cancelled. */
     cancelRestriction?: string;
   })[];
@@ -209,6 +216,11 @@ export function studentProjection(
           return visible;
         })
     : [];
+  const booked = bookedCharges(
+    { ...state, lessons: projectedState.lessons },
+    student,
+    occupancy,
+  );
   const coach = publicStudentCoach(state.admins);
   const packagePlaces = Object.fromEntries(
     assignments.flatMap((a) => {
@@ -285,8 +297,23 @@ export function studentProjection(
           (b) => b.lessonId === l.id && b.studentId === id && !b.cancelled,
         );
         const closed = bookingWindowClosed(l.startsAt);
+        const occupied = occupancy
+          ? (occupancy[l.id] ?? 0)
+          : (state.bookings ?? []).filter(
+              (b) => b.lessonId === l.id && !b.cancelled,
+            ).length;
+        // A price agreed with others stays private: only who is enrolled
+        // sees what the team's own lessons cost.
+        const charge =
+          booked.charges.get(l.id) ??
+          (l.availability && !l.settlement && !enrolled
+            ? expectedCharge(l, booked.wallet, occupied + 1)
+            : undefined);
+        const visible = { ...l };
+        delete visible.billing;
         return {
-          ...l,
+          ...visible,
+          ...(charge ? { charge } : {}),
           restriction:
             bookingRestriction(
               state.lessons?.some((item) => item.id === l.id)
@@ -299,11 +326,7 @@ export function studentProjection(
             ? { cancelRestriction: cancelClosedMessage }
             : {}),
           enrolled,
-          occupied: occupancy
-            ? (occupancy[l.id] ?? 0)
-            : (state.bookings ?? []).filter(
-                (b) => b.lessonId === l.id && !b.cancelled,
-              ).length,
+          occupied,
         };
       }),
   };

@@ -16,6 +16,9 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { SyncNotice } from "@/components/layout/sync-notice";
 import { useUnsavedChanges } from "./use-unsaved-changes";
 const CancelContext = createContext<() => void>(() => {});
+const DirtyContext = createContext(false);
+/** Whether the form around has changes not saved yet. */
+export const useEditorDirty = () => useContext(DirtyContext);
 export function EditorCancel() {
   const cancel = useContext(CancelContext);
   return (
@@ -131,6 +134,7 @@ export function Editor({
   centered = false,
   wide = false,
   inline = false,
+  plain = false,
 }: {
   title: string;
   description: string;
@@ -140,6 +144,8 @@ export function Editor({
   centered?: boolean;
   wide?: boolean;
   inline?: boolean;
+  /** Inline without its own frame and title: the form draws its sections. */
+  plain?: boolean;
 }) {
   const saving = useSaving();
   const firstInvalid = useRef(false);
@@ -158,7 +164,7 @@ export function Editor({
     <div
       // Inline, the editor scrolls with the page or panel around it: a scroll
       // box of its own would catch the wheel without having anything to scroll.
-      className={`crm-editor-body px-5 pt-5 sm:px-6 sm:pt-6 ${inline ? "crm-editor-body-inline pb-5 sm:pb-6" : "min-h-0 flex-1 overflow-y-auto"}`}
+      className={`crm-editor-body ${plain ? "crm-editor-body-inline" : inline ? "crm-editor-body-inline px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-6" : "min-h-0 flex-1 overflow-y-auto px-5 pt-5 sm:px-6 sm:pt-6"}`}
       data-validation-error={validationError ? "true" : undefined}
       onInvalidCapture={(e) => {
         e.preventDefault();
@@ -202,7 +208,7 @@ export function Editor({
         </p>
       )}
       <fieldset disabled={saving} className="contents" aria-busy={saving}>
-        {children}
+        <DirtyContext.Provider value={dirty}>{children}</DirtyContext.Provider>
       </fieldset>
     </div>
   );
@@ -220,7 +226,11 @@ export function Editor({
             close();
           }}
         />
-        {inline ? (
+        {plain ? (
+          <section className="crm-editor w-full" aria-label={title}>
+            {body}
+          </section>
+        ) : inline ? (
           <section className="crm-editor w-full rounded-xl border bg-background pb-2">
             <header className="border-b p-5 sm:px-6">
               <h1 className="text-base font-medium">{title}</h1>

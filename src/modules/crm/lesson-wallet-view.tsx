@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  canUseLessonCredit,
+  advanceAmount,
   creditExpired,
+  creditTotal,
   defaultExpiry,
-  lessonPrice,
-  type LessonVenue,
+  isIndividualLesson,
   emptyWallet,
   milanoPrivateCredit,
   lessonVenues,
@@ -17,65 +18,55 @@ import {
   type WalletCommand,
 } from "./lesson-wallet";
 import { updateLessonWallet } from "./store";
-import { ReceiptForm, ReceiptList } from "./receipts-view";
+import { ReceiptList } from "./receipts-view";
 import { outstandingAmount } from "./lesson-wallet";
-import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
-import { SelectControl } from "@/components/ui/select-control";
-import { romeToIso, todayRome } from "./fitness-logic";
+import { DatePicker } from "@/components/ui/date-time-picker";
+import { todayRome } from "./fitness-logic";
 import { formatDate } from "@/lib/format";
 import { Field, FormError, control } from "./ui";
 
-export { euro } from "./money";
-import { euro } from "./money";
+export { euro, hours, units } from "./money";
+import { euro, hours, units } from "./money";
+import {
+  AddLesson,
+  CreditAdjuster,
+  LessonChargeEditor,
+} from "./lesson-wallet-edits";
 const date = (value: string) =>
   new Intl.DateTimeFormat("it-IT", {
     dateStyle: "medium",
     timeZone: "Europe/Rome",
   }).format(new Date(value));
-function hours(minutes: number) {
-  const whole = Math.floor(minutes / 60),
-    rest = minutes % 60;
-  return whole
-    ? `${whole} h${rest ? ` ${rest} min` : ""}`
-    : minutes
-      ? `${rest} min`
-      : "0 h";
-}
-const units = (quantity: number, unit: "minutes" | "lessons") =>
-  unit === "minutes"
-    ? hours(quantity)
-    : `${quantity} ${quantity === 1 ? "lezione" : "lezioni"}`;
-
 export function LessonWalletView({
   wallet = emptyWallet,
   staff,
-  onSubmitReceipt,
   only,
+  booked,
 }: {
   wallet?: LessonWallet;
+  /** Taken from the packs by lessons booked and not counted yet. */
+  booked?: { minutes: number; lessons: number };
   staff?: { studentId: string; archived: boolean };
-  /** Student mode: declares a payment with its receipt. */
-  onSubmitReceipt?: (form: FormData) => Promise<string>;
   /** Shows one part only, as a section of the student profile. */
-  only?: "packages" | "lessons" | "payments";
+  only?: "lessons" | "payments";
 }) {
-  const show = (part: "packages" | "lessons" | "payments") =>
-    !only || only === part;
+  const show = (part: "lessons" | "payments") => !only || only === part;
+  const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [purchase, setPurchase] = useState("");
   const [expiry, setExpiry] = useState(() => defaultExpiry(new Date()));
   const [unit, setUnit] = useState<"minutes" | "lessons">("minutes");
+  const [purchasedOn, setPurchasedOn] = useState(todayRome);
   const lock = useRef(false);
   const entries = [...wallet.credits, ...wallet.lessons];
-  const paid = entries.reduce((sum, item) => sum + paidAmount(item), 0);
-  const total = entries.reduce((sum, item) => sum + item.price, 0);
+  const advance = advanceAmount(wallet);
+  const outstanding = outstandingAmount(wallet);
+  const paid =
+    entries.reduce((sum, item) => sum + paidAmount(item), 0) + advance;
   const minutes = wallet.lessons.reduce(
     (sum, lesson) => sum + lesson.minutes,
     0,
-  );
-  const settledSingleLessons = wallet.lessons.filter(
-    (l) => !l.creditId && paidAmount(l) >= l.price,
   );
   const charges = [
     ...wallet.credits.map((item) => ({
@@ -124,190 +115,256 @@ export function LessonWalletView({
       {
         action: "credit",
         studentId: staff.studentId,
-        credit: { ...credit, expiresAt: expiry },
+        credit: {
+          ...credit,
+          expiresAt: expiry,
+          purchasedOn,
+          paid: data.get("paid") === "on",
+          usedBefore: Math.round(
+            Number(data.get("usedBefore") || 0) *
+              (credit.unit === "minutes" ? 60 : 1),
+          ),
+        },
       },
       () => {
+        setAssigning(false);
         setPurchase("");
         setExpiry(defaultExpiry(new Date()));
+        setPurchasedOn(todayRome());
       },
     );
   };
   return (
-    <section id="wallet-lezioni" className="space-y-4">
+    <section id="wallet-lezioni" className="space-y-6">
       {!only && (
         <div>
-          <h2 className="text-lg font-semibold">Wallet lezioni</h2>
+          <h2 className="text-lg font-semibold">Pacchetti e lezioni</h2>
           <p className="text-sm text-muted-foreground">
-            Pacchetti, lezioni svolte e pagamenti delle lezioni in sede.
+            Le ore che ti restano, le lezioni fatte e quanto c’è da saldare.
           </p>
         </div>
       )}
-      <dl className="grid gap-2 sm:grid-cols-3">
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border">
         {[
           {
             label: "Lezioni svolte",
-            value: `${wallet.lessons.length} · ${hours(minutes)}`,
+            value: String(wallet.lessons.length),
+            detail: hours(minutes),
           },
           { label: staff ? "Incassato" : "Pagato", value: euro(paid) },
-          { label: "Da saldare", value: euro(total - paid) },
-        ].map(({ label, value }) => (
-          <div key={label} className="rounded-xl border bg-card p-3">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 font-semibold tabular-nums">{value}</dd>
+          {
+            label: "Da saldare",
+            value: euro(outstanding),
+            accent: outstanding > 0,
+          },
+        ].map(({ label, value, detail, accent }) => (
+          <div
+            key={label}
+            className="min-w-0 bg-card px-3 py-3 sm:px-5 sm:py-4"
+          >
+            <dt className="text-[13px] text-muted-foreground">{label}</dt>
+            <dd
+              className={`mt-1 text-base font-semibold tracking-tight tabular-nums sm:text-lg ${accent ? "text-[var(--workspace-accent)]" : ""}`}
+            >
+              {value}
+              {detail && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  {detail}
+                </span>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
       <FormError message={error} />
-      {show("payments") &&
-        (onSubmitReceipt || (wallet.receipts?.length ?? 0) > 0) && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">
-              {staff
-                ? "Pagamenti dichiarati dallo studente"
-                : "I tuoi pagamenti"}
-            </h3>
-            {onSubmitReceipt && (
-              <ReceiptForm
-                outstanding={outstandingAmount(wallet)}
-                onSubmit={onSubmitReceipt}
-              />
-            )}
-            <ReceiptList
-              receipts={wallet.receipts ?? []}
-              staff={
-                staff
-                  ? {
-                      studentId: staff.studentId,
-                      outstanding: outstandingAmount(wallet),
-                    }
-                  : undefined
-              }
-            />
-          </div>
-        )}
-      {show("packages") && (
+      {advance > 0 && (
+        <p className="rounded-xl border bg-card p-3 text-sm">
+          Acconto di <strong>{euro(advance)}</strong>: salda da solo le prossime
+          voci
+          {wallet.advances!.some((a) => a.for === "pack")
+            ? " (la parte per un pacchetto aspetta che venga assegnato)"
+            : ""}
+          .
+        </p>
+      )}
+      {show("payments") && staff && (wallet.receipts?.length ?? 0) > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">
-            Pacchetti lezioni individuali
-          </h3>
+          <h2 className="text-base font-semibold">Ricevute dello studente</h2>
+          <ReceiptList
+            receipts={wallet.receipts ?? []}
+            staff={{
+              studentId: staff.studentId,
+              outstanding: outstandingAmount(wallet),
+            }}
+          />
+        </div>
+      )}
+      {show("lessons") && (
+        <div className="space-y-3">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Pacchetti</h2>
+              {(booked?.minutes || booked?.lessons) && (
+                <p className="text-sm text-muted-foreground">
+                  Già prenotate:{" "}
+                  {(["minutes", "lessons"] as const)
+                    .filter((unit) => booked[unit])
+                    .map((unit) => units(booked[unit], unit))
+                    .join(" e ")}
+                </p>
+              )}
+            </div>
+            {staff && !staff.archived && !assigning && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAssigning(true)}
+              >
+                <Plus className="size-4" />
+                Assegna pacchetto
+              </Button>
+            )}
+          </div>
           {wallet.credits.length ? (
-            <>
-              <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-                {(["quantity", "paid", "remaining"] as const).map((key) => {
-                  const amount = (unit: "minutes" | "lessons") =>
-                    wallet.credits
-                      .filter((c) => c.unit === unit)
-                      .reduce(
-                        (sum, c) =>
-                          sum +
-                          (key === "quantity"
-                            ? c.quantity
-                            : key === "paid"
-                              ? paidAmount(c) >= c.price
-                                ? c.quantity
-                                : 0
-                              : remainingCredit(wallet, c)),
-                        0,
-                      );
-                  return (
-                    <div key={key}>
-                      <dt className="text-muted-foreground">
-                        {
-                          {
-                            quantity: "Acquistate",
-                            paid: "Saldate per intero",
-                            remaining: "Residue",
-                          }[key]
-                        }
-                      </dt>
-                      <dd className="font-medium tabular-nums">
-                        {units(amount("minutes"), "minutes")} ·{" "}
-                        {units(amount("lessons"), "lessons")}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-              <ul className="divide-y rounded-xl border px-3">
-                {wallet.credits.toReversed().map((credit) => {
-                  const remaining = remainingCredit(wallet, credit);
-                  return (
-                    <li
-                      key={credit.id}
-                      className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm"
-                    >
-                      <div>
+            <ul className="space-y-3">
+              {wallet.credits.toReversed().map((credit) => {
+                const remaining = remainingCredit(wallet, credit);
+                const total = creditTotal(credit);
+                const open = credit.price - paidAmount(credit);
+                return (
+                  <li
+                    key={credit.id}
+                    className="space-y-3 rounded-2xl border bg-card p-4 text-sm sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                      <div className="min-w-0">
                         <p className="font-medium">{credit.name}</p>
                         <p className="text-muted-foreground">
-                          {credit.kind === "package"
-                            ? "Pacchetto"
-                            : "Abbonamento"}{" "}
-                          · {date(credit.purchasedAt)}
-                          {credit.individual ? " · Solo individuale" : ""}
+                          Acquistato il {date(credit.purchasedAt)}
                         </p>
-                        <p className="text-muted-foreground">
-                          {units(credit.quantity - remaining, credit.unit)}{" "}
-                          usate · {units(remaining, credit.unit)} residue su{" "}
-                          {units(credit.quantity, credit.unit)}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
-                          <span
+                      </div>
+                      <p
+                        className={`tabular-nums ${open > 0 ? "font-medium text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
+                      >
+                        {open > 0
+                          ? `Da pagare ${euro(open)} di ${euro(credit.price)}`
+                          : `Pagato · ${euro(credit.price)}`}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1.5 flex items-baseline justify-between gap-3 tabular-nums">
+                        <span className="text-base font-semibold">
+                          {remaining > 0
+                            ? `Restano ${units(remaining, credit.unit)}`
+                            : "Finito"}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {units(total - remaining, credit.unit)} usate su{" "}
+                          {units(total, credit.unit)}
+                        </span>
+                      </p>
+                      <div
+                        className="h-1.5 overflow-hidden rounded-full bg-muted"
+                        aria-hidden
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{
+                            width: `${total ? Math.min(100, (remaining / total) * 100) : 0}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {Boolean(credit.adjustments?.length) && (
+                      <ul
+                        className="space-y-1 text-muted-foreground"
+                        aria-label="Correzioni del pacchetto"
+                      >
+                        {credit.adjustments!.toReversed().map((a) => (
+                          <li key={a.id}>
+                            {a.amount > 0 ? "+" : "−"}
+                            {units(Math.abs(a.amount), credit.unit)} ·{" "}
+                            {a.reason} · {date(a.at)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {staff && !staff.archived ? (
+                        <label className="flex items-center gap-2 text-muted-foreground">
+                          {creditExpired(credit) ? (
+                            <span className="font-medium text-destructive">
+                              Scaduto il
+                            </span>
+                          ) : (
+                            "Scade il"
+                          )}
+                          <span className="w-40">
+                            <DatePicker
+                              aria-label={`Scadenza di ${credit.name}`}
+                              value={credit.expiresAt ?? ""}
+                              disabled={pending}
+                              onChange={(next) =>
+                                next &&
+                                next !== credit.expiresAt &&
+                                void asyncSubmit(
+                                  {
+                                    action: "expiry",
+                                    studentId: staff.studentId,
+                                    creditId: credit.id,
+                                    expiresAt: next,
+                                  },
+                                  () => {},
+                                )
+                              }
+                            />
+                          </span>
+                        </label>
+                      ) : (
+                        credit.expiresAt && (
+                          <p
                             className={
                               creditExpired(credit)
                                 ? "font-medium text-destructive"
-                                : undefined
+                                : "text-muted-foreground"
                             }
                           >
-                            {credit.expiresAt
-                              ? `${creditExpired(credit) ? "Scaduto il" : "Scade il"} ${formatDate(credit.expiresAt)}`
-                              : "Senza scadenza"}
-                          </span>
-                          {staff && !staff.archived && (
-                            <div className="w-40">
-                              <DatePicker
-                                aria-label={`Scadenza di ${credit.name}`}
-                                value={credit.expiresAt ?? ""}
-                                disabled={pending}
-                                onChange={(next) =>
-                                  next &&
-                                  next !== credit.expiresAt &&
-                                  void asyncSubmit(
-                                    {
-                                      action: "expiry",
-                                      studentId: staff.studentId,
-                                      creditId: credit.id,
-                                      expiresAt: next,
-                                    },
-                                    () => {},
-                                  )
-                                }
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <p className="tabular-nums">
-                        {euro(paidAmount(credit))} / {euro(credit.price)} pagati
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+                            {creditExpired(credit) ? "Scaduto il" : "Scade il"}{" "}
+                            {formatDate(credit.expiresAt)}
+                          </p>
+                        )
+                      )}
+                      {staff && !staff.archived && (
+                        <CreditAdjuster
+                          wallet={wallet}
+                          credit={credit}
+                          studentId={staff.studentId}
+                          pending={pending}
+                          submit={asyncSubmit}
+                        />
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Nessun pacchetto registrato.
-            </p>
+            !assigning && (
+              <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                Nessun pacchetto: le lezioni si pagano una per una.
+              </p>
+            )
           )}
-          {staff && !staff.archived && (
+          {staff && !staff.archived && assigning && (
             <form
-              className="space-y-3 rounded-xl border bg-card p-3"
+              className="rounded-2xl border bg-card p-4 sm:p-5"
               onSubmit={addCredit}
             >
               <fieldset disabled={pending} className="space-y-3">
                 <Field
-                  label="Assegna un pacchetto"
-                  hint="I pacchetti coprono solo le lezioni individuali. Le lezioni di gruppo si pagano a listino."
+                  label="Quale pacchetto"
+                  hint="Copre le lezioni individuali; quelle di gruppo si pagano a parte."
                 >
                   <select
                     className={control}
@@ -381,6 +438,54 @@ export function LessonWalletView({
                   </>
                 )}
                 {purchase && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field
+                      label="Acquistato il"
+                      hint="Per un pacchetto già in corso, la data in cui è stato comprato."
+                    >
+                      <DatePicker
+                        required
+                        value={purchasedOn}
+                        max={todayRome()}
+                        onChange={(next) => {
+                          setPurchasedOn(next);
+                          const suggested = next && defaultExpiry(next);
+                          if (suggested)
+                            setExpiry(
+                              suggested < todayRome() ? todayRome() : suggested,
+                            );
+                        }}
+                      />
+                    </Field>
+                    <Field
+                      label={
+                        purchase === "milano" || unit === "minutes"
+                          ? "Ore già usate"
+                          : "Lezioni già usate"
+                      }
+                      hint="Fatte prima di registrare il pacchetto nel CRM."
+                    >
+                      <input
+                        name="usedBefore"
+                        type="number"
+                        min="0"
+                        max="1000"
+                        step={
+                          purchase === "milano" || unit === "minutes" ? 0.25 : 1
+                        }
+                        defaultValue={0}
+                        className={control}
+                      />
+                    </Field>
+                  </div>
+                )}
+                {purchase && (
+                  <label className="flex min-h-9 items-center gap-2 text-sm">
+                    <input type="checkbox" name="paid" /> Già incassato per
+                    intero, alla data di acquisto
+                  </label>
+                )}
+                {purchase && (
                   <Field
                     label="Scade il"
                     hint="Di default un anno dall’acquisto: puoi cambiarla. Il pacchetto resta usabile, la data serve a ricordare la scadenza."
@@ -393,33 +498,42 @@ export function LessonWalletView({
                     />
                   </Field>
                 )}
-                {purchase && (
-                  <Button type="submit" size="sm">
-                    Assegna pacchetto
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" disabled={!purchase}>
+                    Assegna
                   </Button>
-                )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setAssigning(false);
+                      setPurchase("");
+                    }}
+                  >
+                    Annulla
+                  </Button>
+                </div>
               </fieldset>
             </form>
           )}
         </div>
       )}
       {show("lessons") && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Storico lezioni svolte</h3>
-          {settledSingleLessons.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              A lezione, saldate:{" "}
-              {units(settledSingleLessons.length, "lessons")} ·{" "}
-              {hours(
-                settledSingleLessons.reduce(
-                  (sum, lesson) => sum + lesson.minutes,
-                  0,
-                ),
-              )}
-            </p>
-          )}
+        <div className="space-y-3">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Lezioni svolte</h2>
+            {staff && !staff.archived && (
+              <AddLesson
+                wallet={wallet}
+                studentId={staff.studentId}
+                pending={pending}
+                submit={asyncSubmit}
+              />
+            )}
+          </div>
           {wallet.lessons.length ? (
-            <ul className="divide-y rounded-xl border px-3">
+            <ul className="divide-y rounded-2xl border bg-card px-4 sm:px-5">
               {wallet.lessons
                 .toSorted(
                   (a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt),
@@ -427,44 +541,46 @@ export function LessonWalletView({
                 .map((lesson) => (
                   <li
                     key={lesson.id}
-                    className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-sm"
                   >
-                    <div>
-                      <p className="font-medium">{lesson.title}</p>
+                    <div className="min-w-0 flex-1 basis-52">
+                      <p className="font-medium">
+                        {date(lesson.startsAt)} · {lessonVenues[lesson.venue]}
+                      </p>
                       <p className="text-muted-foreground">
-                        {lesson.id.startsWith("manual-")
+                        {isIndividualLesson(lesson)
                           ? "Individuale"
-                          : `Di gruppo · ${lesson.participants} ${lesson.participants === 1 ? "presente" : "presenti"}`}{" "}
-                        · {date(lesson.startsAt)} · {hours(lesson.minutes)} ·{" "}
-                        {lessonVenues[lesson.venue]}
+                          : `Di gruppo, ${lesson.participants} ${lesson.participants === 1 ? "presente" : "presenti"}`}{" "}
+                        · {hours(lesson.minutes)}
+                        {lesson.title === "Lezione individuale" ||
+                        lesson.title === "Lezione di gruppo"
+                          ? ""
+                          : ` · ${lesson.title}`}
                       </p>
                     </div>
-                    <p className="tabular-nums">
-                      {lesson.creditId
-                        ? `Coperta da ${wallet.credits.find((credit) => credit.id === lesson.creditId)?.name ?? "credito"}${lesson.allocatedPrice !== undefined ? ` · quota ${euro(lesson.allocatedPrice)}` : ""}`
-                        : `${euro(paidAmount(lesson))} / ${euro(lesson.price)} pagati`}
-                    </p>
+                    <LessonPaymentState lesson={lesson} />
+                    {staff && !staff.archived && (
+                      <LessonChargeEditor
+                        wallet={wallet}
+                        lesson={lesson}
+                        studentId={staff.studentId}
+                        pending={pending}
+                        submit={asyncSubmit}
+                      />
+                    )}
                   </li>
                 ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Nessuna presenza confermata.
+            <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+              Nessuna lezione svolta.
             </p>
           )}
         </div>
       )}
-      {show("lessons") && staff && !staff.archived && (
-        <RecordLessonForm
-          wallet={wallet}
-          studentId={staff.studentId}
-          pending={pending}
-          submit={asyncSubmit}
-        />
-      )}
       {show("payments") && staff && charges.length > 0 && (
         <form
-          className="rounded-xl border bg-card p-3"
+          className="rounded-2xl border bg-card p-4 sm:p-5"
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -490,7 +606,7 @@ export function LessonWalletView({
             disabled={pending}
             className="flex flex-wrap items-end gap-3"
           >
-            <legend className="mb-2 text-sm font-semibold">
+            <legend className="mb-3 text-base font-semibold">
               Registra un pagamento
             </legend>
             <div className="min-w-44 flex-1">
@@ -529,185 +645,32 @@ export function LessonWalletView({
   );
 }
 
-/** Records a lesson already held and agreed directly with the student (e.g. 1:1). */
-function RecordLessonForm({
-  wallet,
-  studentId,
-  pending,
-  submit,
+/** How a lesson was paid, in plain words. */
+function LessonPaymentState({
+  lesson,
 }: {
-  wallet: LessonWallet;
-  studentId: string;
-  pending: boolean;
-  submit: (command: WalletCommand, onSuccess: () => void) => Promise<void>;
+  lesson: LessonWallet["lessons"][number];
 }) {
-  const today = todayRome();
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("Lezione individuale");
-  const [date, setDate] = useState(today);
-  const [time, setTime] = useState("");
-  const [minutes, setMinutes] = useState(60);
-  const [venue, setVenue] = useState<LessonVenue>("milano");
-  const [creditId, setCreditId] = useState("");
-  const [price, setPrice] = useState("");
-  const [error, setError] = useState("");
-  const listPrice = lessonPrice(venue, 1, minutes);
-  const usable = wallet.credits.filter((c) =>
-    canUseLessonCredit(wallet, c, venue, 1, minutes),
-  );
-  const credit = usable.find((c) => c.id === creditId);
-  const reset = () => {
-    setOpen(false);
-    setTime("");
-    setPrice("");
-    setCreditId("");
-    setError("");
-  };
-  if (!open)
-    return (
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Registra una lezione individuale
-      </Button>
-    );
+  const paid = paidAmount(lesson);
+  const open = lesson.price - paid;
+  const [text, tone] = lesson.creditId
+    ? ["Dal pacchetto", "bg-muted text-foreground"]
+    : open > 0
+      ? [
+          paid
+            ? `Da pagare ${euro(open)} di ${euro(lesson.price)}`
+            : `Da pagare ${euro(open)}`,
+          "bg-amber-500/10 text-amber-900 dark:text-amber-200",
+        ]
+      : [
+          lesson.price ? `Pagata ${euro(lesson.price)}` : "Gratuita",
+          "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+        ];
   return (
-    <form
-      className="space-y-3 rounded-xl border bg-card p-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setError("");
-        if (!time) return setError("Indica l’orario della lezione.");
-        let startsAt;
-        try {
-          startsAt = romeToIso(`${date}T${time}`);
-        } catch (e) {
-          return setError((e as Error).message);
-        }
-        const manual = price.trim()
-          ? Math.round(Number(price.replace(",", ".")) * 100)
-          : undefined;
-        if (manual !== undefined && (!Number.isFinite(manual) || manual < 0))
-          return setError("Prezzo non valido.");
-        if (!credit && manual === undefined && listPrice === undefined)
-          return setError(
-            "Per questa lezione il listino non ha un prezzo: inseriscilo.",
-          );
-        void submit(
-          {
-            action: "record",
-            studentId,
-            lesson: { title, startsAt, minutes, venue, participants: 1 },
-            ...(credit ? { creditId: credit.id } : {}),
-            ...(!credit && manual !== undefined ? { manualPrice: manual } : {}),
-          },
-          reset,
-        );
-      }}
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap tabular-nums ${tone}`}
     >
-      <fieldset disabled={pending} className="space-y-3">
-        <legend className="mb-1 text-sm font-semibold">
-          Registra una lezione individuale
-        </legend>
-        <p className="text-sm text-muted-foreground">
-          Le lezioni 1:1 fissate direttamente con il coach. Si pagano a listino
-          oppure si scalano dal pacchetto, ed entrano nello storico e nel saldo.
-        </p>
-        <Field label="Titolo">
-          <input
-            required
-            maxLength={100}
-            className={control}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </Field>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Data">
-            <DatePicker required max={today} value={date} onChange={setDate} />
-          </Field>
-          <Field label="Ora">
-            <TimePicker required value={time} onChange={setTime} />
-          </Field>
-          <Field label="Durata">
-            <SelectControl
-              className={control}
-              value={String(minutes)}
-              onChange={(e) => setMinutes(Number(e.target.value))}
-            >
-              {[30, 45, 60, 90, 120].map((m) => (
-                <option key={m} value={m}>
-                  {hours(m)}
-                </option>
-              ))}
-            </SelectControl>
-          </Field>
-        </div>
-        <Field label="Sede">
-          <SelectControl
-            className={control}
-            value={venue}
-            onChange={(e) =>
-              setVenue(e.target.value === "monza" ? "monza" : "milano")
-            }
-          >
-            {Object.entries(lessonVenues).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </SelectControl>
-        </Field>
-        <Field
-          label="Scala dal pacchetto"
-          hint={
-            usable.length
-              ? "Lascia vuoto per addebitarla a lezione."
-              : "Nessun pacchetto con ore residue utilizzabile per questa sede e durata."
-          }
-        >
-          <SelectControl
-            className={control}
-            value={creditId}
-            onChange={(e) => setCreditId(e.target.value)}
-          >
-            <option value="">Nessuno: addebito a lezione</option>
-            {usable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} · residuo {units(remainingCredit(wallet, c), c.unit)}
-                {creditExpired(c, date) ? " · scaduto" : ""}
-              </option>
-            ))}
-          </SelectControl>
-        </Field>
-        {!credit && (
-          <Field
-            label="Prezzo a persona (€)"
-            hint={
-              listPrice !== undefined
-                ? `Listino ${lessonVenues[venue]}, lezione individuale: ${euro(listPrice)}. Inserisci un importo solo se diverso.`
-                : "Il listino non copre questa durata o questo numero di partecipanti: inserisci il prezzo."
-            }
-          >
-            <input
-              inputMode="decimal"
-              className={control}
-              placeholder={
-                listPrice !== undefined ? String(listPrice / 100) : ""
-              }
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))}
-            />
-          </Field>
-        )}
-        <FormError message={error} />
-        <div className="flex gap-2">
-          <Button type="submit" size="sm">
-            {pending ? "Salvataggio…" : "Registra lezione"}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={reset}>
-            Annulla
-          </Button>
-        </div>
-      </fieldset>
-    </form>
+      {text}
+    </span>
   );
 }

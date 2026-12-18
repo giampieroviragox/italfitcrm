@@ -43,6 +43,32 @@ Fonti. Appunti di Giampiero. Via Pantigliate, 00:00–00:31 e 03:48–05:48.
 
 Regola confermata il 17 novembre 2026: le lezioni di gruppo (fasce prenotabili con posti) si pagano sempre a listino in base a sede e presenti, anche con un solo presente. I pacchetti, come il Milano 10 + 1 da 750 €, valgono solo per le lezioni individuali 1:1 fissate direttamente con il coach, che si possono anche pagare a lezione.
 
+Aggiornamento del 18 dicembre 2026. Le lezioni che il team aggiunge dal calendario (non le fasce prenotabili) si pagano in due modi, scelti nel modulo della lezione e confermati al consuntivo:
+
+- **un solo presente:** dal pacchetto, se ne ha uno che copre la lezione, oppure a parte;
+- **due o più presenti** (es. il cliente porta un’amica): sempre a parte, al prezzo a persona deciso dal team o a listino; il pacchetto non si tocca.
+
+Accanto a ogni studente si vedono le ore o le lezioni rimaste; chiuso il consuntivo, l’incasso si registra dalla lezione stessa (permesso «Pagamenti lezioni»). Un pacchetto già in corso si assegna con data di acquisto, ore già usate e «Già incassato per intero».
+
+**Conteggio automatico** (18 dicembre 2026, `lesson-accrual.ts`). Ogni sera alle 22:00 UTC `/cron/lezioni` conta le lezioni finite: chi è ancora iscritto risulta presente (lo studente può disdire fino a 12 ore prima, il team sempre).
+
+- **Lezione individuale** (aggiunta dal team con un solo iscritto, o fascia prenotabile in cui alla fine è venuto uno solo): scala dal pacchetto finché ci sono ore; a pacchetto finito, o se il team ha scelto «A parte», diventa un importo da pagare.
+- **Lezione di gruppo** (ogni disponibilità prenotabile, o lezione con due o più persone): è un extra da pagare e non tocca il pacchetto, che vale di più.
+- **Prima della lezione** team e studente vedono cosa succederà («Scala 1 h», «Da pagare 40 €») e quante ore del pacchetto sono già prenotate.
+- **Correzioni:** «Correggi presenze» nella lezione rende l’ora al pacchetto o cambia il prezzo e conserva gli incassi (permesso «Pagamenti lezioni»).
+- **Senza sede o senza prezzo** (es. 90 minuti a Milano) la lezione non si conta da sola: compare nei promemoria della Home come «Lezione da confermare». Le lezioni più vecchie di 30 giorni restano ferme.
+
+**Correzioni dal profilo dello studente** (permesso «Pagamenti lezioni»), tutte in Cronologia:
+
+- **Lezioni → Aggiungi lezione:** data, sede e come si paga (dal pacchetto, se ci sono ore, oppure un prezzo); ora, durata e numero di persone sono facoltativi.
+- **Lezioni → Togli:** l’ora torna nel pacchetto o l’importo non è più da pagare. Se era già pagata, i soldi restano come acconto.
+- **Lezioni → Modifica:** dal pacchetto a pagamento, il contrario, o un altro prezzo. Vale solo per quello studente.
+- **Pacchetti → Aggiungi o togli ore:** corregge il residuo con un motivo, visibile anche allo studente.
+
+**Ricevute e acconti** (18 dicembre 2026). Nell’area studente la sezione «Pagamenti» mostra quanto resta da saldare e carica una ricevuta (foto, screenshot o PDF fino a 4 MB) con che cosa si è pagato, importo, metodo e data, anche senza importi aperti. Il team la trova in Pagamenti → «Da approvare»: finché non è approvata non viene segnato niente. L’approvazione salda le voci aperte, dalla più vecchia; quello che avanza è un acconto (`lessonWallet.advances`) che paga da solo le voci successive. Un acconto per un pacchetto aspetta che il pacchetto sia assegnato. Per il rinnovo del Coaching online si crea prima l’abbonamento e poi si approva. Tutte le ricevute restano in Pagamenti → «Ricevute».
+
+Da confermare con Giorgio: assenze senza disdetta (oggi contano come presenza, salvo correzione).
+
 La prima versione del wallet e del consuntivo è implementata e verificata in locale. Il rilascio in produzione è ancora da fare.
 
 - [x] Configurare il pacchetto Milano **1:1 da 10 ore + 1 ora in regalo a 750 €**, utilizzabile per lezioni individuali.

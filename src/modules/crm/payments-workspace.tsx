@@ -33,6 +33,7 @@ import {
   ReceiptList,
   ReceiptStatus,
 } from "./receipts-view";
+import { coachingOutstanding } from "./online-coaching";
 import { useCan, useCrm, useHydrated } from "./store";
 import { LocalNotice, control } from "./ui";
 
@@ -158,7 +159,7 @@ export function PaymentsWorkspace() {
       </p>
     );
   const withWallet = state.students
-    .filter((s) => s.lessonWallet)
+    .filter((s) => s.lessonWallet || s.onlineReceipts?.length)
     .toSorted((a, b) =>
       `${a.firstName} ${a.lastName}`.localeCompare(
         `${b.firstName} ${b.lastName}`,
@@ -174,6 +175,22 @@ export function PaymentsWorkspace() {
     (can("coaching") || can("accounting.online")
       ? pendingOnlineReceipts(state.students).length
       : 0);
+  const seesCoaching = can("coaching") || can("accounting.online");
+  const receipts = selected
+    .flatMap((student) => [
+      ...(student.lessonWallet?.receipts ?? []).map((receipt) => ({
+        student,
+        receipt,
+        kind: "lessons" as const,
+      })),
+      ...(seesCoaching ? (student.onlineReceipts ?? []) : []).map(
+        (receipt) => ({ student, receipt, kind: "coaching" as const }),
+      ),
+    ])
+    .toSorted((a, b) =>
+      b.receipt.submittedAt.localeCompare(a.receipt.submittedAt),
+    );
+  const pendingOnline = seesCoaching ? pendingOnlineReceipts(selected) : [];
   const history = paymentHistory(state.students);
   const filters: PaymentFilters = {
     ...(studentId ? { studentId } : {}),
@@ -196,7 +213,7 @@ export function PaymentsWorkspace() {
     <>
       <PageHeading
         title="Pagamenti"
-        description="Verifica i pagamenti dichiarati dagli studenti, consulta lo storico e controlla quanto resta da saldare."
+        description="Approva le ricevute caricate dagli studenti, consulta lo storico e controlla quanto resta da saldare."
       />
       <LocalNotice />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -205,7 +222,8 @@ export function PaymentsWorkspace() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "pending", label: "Da verificare", count: allPending },
+            { value: "pending", label: "Da approvare", count: allPending },
+            { value: "receipts", label: "Ricevute", count: receipts.length },
             { value: "history", label: "Storico", count: history.length },
             { value: "balances", label: "Saldi studenti" },
           ]}
@@ -273,17 +291,49 @@ export function PaymentsWorkspace() {
                 </div>
               );
             })
-          ) : (
+          ) : pendingOnline.length ? null : (
             <div className="flex flex-col items-center justify-center rounded-3xl border bg-card px-6 py-10 text-center">
               <span className="mb-3 grid size-12 place-items-center rounded-full bg-muted text-[var(--workspace-accent)]">
                 <ReceiptIcon className="size-5" strokeWidth={1.75} />
               </span>
               <p className="text-sm text-muted-foreground">
                 {studentId
-                  ? "Nessun pagamento da verificare per questo studente."
-                  : "Nessun pagamento da verificare."}
+                  ? "Nessuna ricevuta da approvare per questo studente."
+                  : "Nessuna ricevuta da approvare."}
               </p>
             </div>
+          )}
+        </section>
+      )}
+
+      {tab === "receipts" && (
+        <section aria-label="Ricevute degli studenti" className="space-y-3">
+          {receipts.length ? (
+            receipts.map(({ student, receipt, kind: type }) => (
+              <div
+                key={receipt.id}
+                className="space-y-2 rounded-2xl border bg-card p-4"
+              >
+                <StudentIdentity student={student} />
+                <ReceiptList
+                  receipts={[receipt]}
+                  staff={{
+                    studentId: student.id,
+                    outstanding:
+                      type === "coaching"
+                        ? coachingOutstanding(student)
+                        : outstandingAmount(
+                            student.lessonWallet ?? emptyWallet,
+                          ),
+                    kind: type,
+                  }}
+                />
+              </div>
+            ))
+          ) : (
+            <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+              Nessuna ricevuta caricata.
+            </p>
           )}
         </section>
       )}

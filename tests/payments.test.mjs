@@ -8,7 +8,8 @@ import {
 } from "../src/modules/crm/student-booking.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import {
-  allocatePayment,
+  isIndividualLesson,
+  advanceAmount,
   applyWalletCommand,
   lessonWallet,
   milanoPrivateCredit,
@@ -118,15 +119,14 @@ test("il team registra una lezione individuale già svolta a listino o scalata d
     now,
   );
   assert.equal(s.students[0].lessonWallet.lessons[1].price, 4000);
-  assert.throws(
-    () =>
-      applyWalletCommand(
-        s,
-        record({ lesson: { ...record().lesson, participants: 2 } }),
-        now,
-      ),
-    /individuali/,
-  );
+  // Anche di gruppo, per chi c'era senza essere iscritto: a listino per due.
+  const group = applyWalletCommand(
+    s,
+    record({ lesson: { ...record().lesson, participants: 2 } }),
+    now,
+  ).students[0].lessonWallet.lessons[2];
+  assert.equal(group.price, 5000);
+  assert.equal(isIndividualLesson(group), false);
   s = applyWalletCommand(s, record({ manualPrice: 6000 }), now);
   assert.equal(s.students[0].lessonWallet.lessons[2].price, 6000);
   assert.throws(
@@ -207,7 +207,7 @@ const file = {
   size: 12000,
 };
 
-test("lo studente dichiara un pagamento con ricevuta, entro il saldo da pagare", () => {
+test("lo studente dichiara un pagamento con ricevuta, che aspetta l’approvazione", () => {
   const s = owing();
   assert.equal(outstandingAmount(s.students[0].lessonWallet), 82000);
   const input = {
@@ -222,11 +222,6 @@ test("lo studente dichiara un pagamento con ricevuta, entro il saldo da pagare",
   );
   assert.throws(
     () =>
-      submitReceipt(s, "a", { ...input, amount: 90000 }, file, "2026-11-17"),
-    /supera quanto da saldare/,
-  );
-  assert.throws(
-    () =>
       submitReceipt(
         s,
         "a",
@@ -236,10 +231,9 @@ test("lo studente dichiara un pagamento con ricevuta, entro il saldo da pagare",
       ),
     /futuro/,
   );
-  assert.throws(
-    () => submitReceipt(s, "b", input, file, "2026-11-17"),
-    /Non hai importi da saldare/,
-  );
+  // Anche senza importi aperti, per chi paga in anticipo.
+  const early = submitReceipt(s, "b", input, file, "2026-11-17");
+  assert.equal(early.students[1].lessonWallet.receipts.length, 1);
   const cash = submitReceipt(
     s,
     "a",
@@ -311,10 +305,11 @@ test("l’approvazione salda le voci più vecchie una sola volta; il rifiuto non
     review("approve", { amount: 30000 }),
   );
   assert.equal(outstandingAmount(partial.students[0].lessonWallet), 52000);
-  assert.throws(
-    () => applyWalletCommand(sent, review("approve", { amount: 90000 })),
-    /supera il saldo/,
-  );
+  // Quello che supera il dovuto resta come acconto.
+  const more = applyWalletCommand(sent, review("approve", { amount: 90000 }))
+    .students[0].lessonWallet;
+  assert.equal(outstandingAmount(more), 0);
+  assert.equal(advanceAmount(more), 8000);
   const rejected = applyWalletCommand(
     sent,
     review("reject", { reason: "Importo non leggibile" }),
@@ -325,14 +320,77 @@ test("l’approvazione salda le voci più vecchie una sola volta; il rifiuto non
   assert.equal(outstandingAmount(rejected.students[0].lessonWallet), 82000);
 });
 
-test("la ripartizione FIFO non supera mai il dovuto di ogni voce", () => {
-  const wallet = owing().students[0].lessonWallet;
-  const paid = allocatePayment(wallet, 82000, "2026-11-17T10:00:00Z");
-  assert.equal(outstandingAmount(paid), 0);
-  assert.throws(
-    () => allocatePayment(paid, 1, "2026-11-17T10:00:00Z"),
-    /supera/,
+test("un pacchetto pagato in anticipo aspetta di essere assegnato e poi si salda da solo", () => {
+  const now = new Date("2026-11-17T09:00:00Z");
+  const base = applyWalletCommand(
+    state(),
+    {
+      action: "record",
+      studentId: "a",
+      lesson: {
+        title: "1:1",
+        startsAt: "2026-11-12T17:00:00.000Z",
+        minutes: 60,
+        venue: "milano",
+        participants: 1,
+      },
+    },
+    now,
   );
+  const sent = submitReceipt(
+    base,
+    "a",
+    {
+      what: "pack",
+      amount: 75000,
+      method: "bonifico",
+      paidOn: "2026-11-16",
+      note: "",
+    },
+    file,
+    "2026-11-17",
+    now,
+    "r1",
+  );
+  // Prima dell'approvazione non è segnato niente.
+  assert.equal(advanceAmount(sent.students[0].lessonWallet), 0);
+  const approved = applyWalletCommand(
+    sent,
+    { action: "review", studentId: "a", receiptId: "r1", decision: "approve" },
+    now,
+  );
+  const waiting = approved.students[0].lessonWallet;
+  assert.equal(advanceAmount(waiting), 75000);
+  assert.equal(outstandingAmount(waiting), 7000);
+  assert.ok(isCrmState(approved));
+  const sold = applyWalletCommand(
+    approved,
+    { action: "credit", studentId: "a", credit: milanoPrivateCredit },
+    now,
+  ).students[0].lessonWallet;
+  assert.equal(paidAmount(sold.credits[0]), 75000);
+  assert.equal(sold.credits[0].payments[0].receiptId, "r1");
+  assert.equal(sold.advances, undefined);
+  assert.equal(outstandingAmount(sold), 7000);
+});
+
+test("registrare un incasso a mano non cancella le ricevute dello studente", () => {
+  const sent = submitReceipt(
+    owing(),
+    "a",
+    { amount: 1000, method: "contanti", paidOn: "2026-11-16", note: "" },
+    undefined,
+    "2026-11-17",
+  );
+  const wallet = sent.students[0].lessonWallet;
+  const paid = applyWalletCommand(sent, {
+    action: "payment",
+    studentId: "a",
+    category: "credit",
+    targetId: wallet.credits[0].id,
+    amount: 5000,
+  });
+  assert.equal(paid.students[0].lessonWallet.receipts.length, 1);
 });
 
 test("storico, filtri, saldi ed esportazione CSV dei pagamenti", async () => {
