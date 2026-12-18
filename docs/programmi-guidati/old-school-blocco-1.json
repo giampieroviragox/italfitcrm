@@ -1742,7 +1742,7 @@
       "week": 4,
       "day": "Sabato o Domenica",
       "kind": "strength",
-      "guidance": "Ritest di push-up e trazioni e confronto con la settimana 1. I 5RM di panca, squat, stacco e military si ripetono nella settimana 1 del Blocco 2.",
+      "guidance": "Ritest di push-up e trazioni e confronto con la settimana 1. I 5RM di panca, squat, stacco e military si rifanno ogni 3 blocchi: la prossima volta nel Blocco 4.",
       "optional": true,
       "exercises": [
         {
@@ -1761,7 +1761,7 @@
           "sets": 1,
           "reps": "MAX REPS",
           "restSeconds": 0,
-          "notes": "Confronta con il test della settimana 1 e annota le ripetizioni. Questo documento dice che i 5RM di panca, squat, stacco e military si ripetono nella settimana 1 del Blocco 2, ma il Blocco 2 dice di non rifare i test e di usare i 5RM della settimana 1 del Blocco 1: da chiarire con Giorgio.",
+          "notes": "Confronta con il test della settimana 1 e annota le ripetizioni.",
           "levels": {
             "base": "1 serie MAX REPS",
             "advanced": "1 serie MAX REPS"

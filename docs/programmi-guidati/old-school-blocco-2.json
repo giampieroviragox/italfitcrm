@@ -41,7 +41,7 @@
           "sets": 4,
           "reps": "6 @ 80%",
           "restSeconds": 150,
-          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1, come dice questo documento (niente test iniziale). Il Blocco 1 diceva invece che i 5RM si ripetono nella settimana 1 del Blocco 2: da chiarire con Giorgio.",
+          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1: i test si rifanno ogni 3 blocchi, la prossima volta nel Blocco 4.",
           "levels": {
             "base": "4 × 6 @ 80%",
             "advanced": "5 × 5 @ 85%"
@@ -474,7 +474,7 @@
           "sets": 4,
           "reps": "6 @ 80%",
           "restSeconds": 150,
-          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1, come dice questo documento (niente test iniziale). Il Blocco 1 diceva invece che i 5RM si ripetono nella settimana 1 del Blocco 2: da chiarire con Giorgio.",
+          "notes": "Percentuali sul 5RM della settimana 1 del Blocco 1: i test si rifanno ogni 3 blocchi, la prossima volta nel Blocco 4.",
           "levels": {
             "base": "4 × 6 @ 80%",
             "advanced": "5 × 5 @ 85%"
