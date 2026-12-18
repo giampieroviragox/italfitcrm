@@ -1,3 +1,4 @@
+import { putAside } from "./archived-records.ts";
 import { z } from "zod";
 import { validDate, type CrmState } from "./model.ts";
 import type { Lesson } from "./fitness-model.ts";
@@ -102,7 +103,7 @@ const lessonCredit = z.object({
     .optional(),
   payments: z.array(payment),
 });
-const lessonCharge = z.object({
+export const lessonCharge = z.object({
   id: identifier,
   title: z.string(),
   startsAt: timestamp,
@@ -649,6 +650,8 @@ function recordLesson(
 function editLesson(
   state: CrmState,
   command: Extract<WalletCommand, { action: "lesson" }>,
+  now: Date,
+  actorName?: string,
 ): CrmState {
   const student = state.students.find((s) => s.id === command.studentId);
   const wallet = student?.lessonWallet;
@@ -708,7 +711,21 @@ function editLesson(
     ...state,
     lessons,
     students: state.students.map((s) =>
-      s === student ? { ...s, lessonWallet: next } : s,
+      s === student
+        ? {
+            ...s,
+            lessonWallet: next,
+            ...(change.to === "removed"
+              ? putAside(
+                  s,
+                  "lesson",
+                  [{ ...lesson, payments: [] }],
+                  now,
+                  actorName,
+                )
+              : {}),
+          }
+        : s,
     ),
   };
 }
@@ -742,7 +759,8 @@ function runWalletCommand(
       ? correctSettlement(state, command, now)
       : settleLesson(state, command, now);
   if (command.action === "record") return recordLesson(state, command, now);
-  if (command.action === "lesson") return editLesson(state, command);
+  if (command.action === "lesson")
+    return editLesson(state, command, now, actorName);
   if (command.action === "review")
     return reviewReceipt(state, command, now, actorName);
   const student = state.students.find((s) => s.id === command.studentId);

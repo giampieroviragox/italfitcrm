@@ -183,7 +183,7 @@ test("lo studente invia il questionario con nuove gare e toglie quelle a cui non
     student.history.at(-3).text,
     "Questionario di fine piano compilato",
   );
-  assert.ok(student.history.some((h) => h.text === "Gara rimossa"));
+  assert.ok(student.history.some((h) => h.text === "Gara archiviata"));
   // Lo stesso piano si può aggiornare, senza duplicati.
   const again = applyFeedback(s, "s", answers({ rating: 5 }), "2026-11-26");
   assert.equal(again.students[0].cycleFeedback.length, 1);

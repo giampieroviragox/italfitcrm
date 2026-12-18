@@ -490,7 +490,7 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
         open={Boolean(leaving)}
         error={error}
         title={`Togliere ${leaving?.firstName ?? ""} da ${label}?`}
-        description="Non riceverà più nuovi blocchi. I cicli già assegnati restano visibili nella sua area."
+        description="Non riceverà più nuovi blocchi. I cicli già assegnati restano visibili nella sua area. Puoi iscriverlo di nuovo quando vuoi: riparte dal blocco successivo."
         confirmLabel="Togli"
         onCancel={() => {
           setLeaving(null);

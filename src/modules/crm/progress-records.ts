@@ -1,3 +1,4 @@
+import { putAside } from "./archived-records.ts";
 import { z } from "zod";
 import { validDate, type CrmState, type CrmStudent } from "./model.ts";
 
@@ -239,12 +240,15 @@ export function applyProgressCommand(
     createdAt: now.toISOString(),
     ...(staff ? { recordedBy: staff } : {}),
   };
-  const removable = (record: { recordedBy?: string } | undefined) => {
+  const removable = <T extends { recordedBy?: string }>(
+    record: T | undefined,
+  ): T => {
     if (!record) throw new Error("Il dato non esiste più. Aggiorna la pagina.");
     if (record.recordedBy && staff === undefined)
       throw new Error(
         "Questo dato è stato inserito dal coach: chiedi al team di modificarlo.",
       );
+    return record;
   };
   let next: Partial<CrmStudent>;
   if (command.action === "addMeasurement" || command.action === "addTest") {
@@ -258,8 +262,11 @@ export function applyProgressCommand(
     next = { measurements: [...list, { ...command.record, ...stamp }] };
   } else if (command.action === "removeMeasurement") {
     const list = student.measurements ?? [];
-    removable(list.find((m) => m.id === command.id));
-    next = { measurements: list.filter((m) => m.id !== command.id) };
+    const record = removable(list.find((m) => m.id === command.id));
+    next = {
+      measurements: list.filter((m) => m !== record),
+      ...putAside(student, "measurement", [record], now, staff),
+    };
   } else if (command.action === "addTest") {
     const list = student.testResults ?? [];
     if (list.length >= 500)
@@ -273,8 +280,11 @@ export function applyProgressCommand(
     };
   } else {
     const list = student.testResults ?? [];
-    removable(list.find((t) => t.id === command.id));
-    next = { testResults: list.filter((t) => t.id !== command.id) };
+    const record = removable(list.find((t) => t.id === command.id));
+    next = {
+      testResults: list.filter((t) => t !== record),
+      ...putAside(student, "test", [record], now, staff),
+    };
   }
   return {
     ...state,

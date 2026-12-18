@@ -6,6 +6,7 @@ import { applyWalletCommand, type WalletCommand } from "./lesson-wallet";
 import { applyCoachingCommand, type CoachingCommand } from "./online-coaching";
 import { applyMaxCommand, type MaxCommand } from "./workout-log";
 import { applyProgressCommand, type ProgressCommand } from "./progress-records";
+import { restoreRecord } from "./archive-restore";
 import { applyRaceCommand, type RaceCommand } from "./cycle-feedback";
 import { todayRome } from "./fitness-logic";
 import type { Permission } from "./permissions";
@@ -279,6 +280,16 @@ export async function updateStudentRaces(
       "Amministratore demo",
     ),
   );
+}
+
+/** Brings back something archived from a student's record. */
+export async function restoreStudentRecord(studentId: string, id: string) {
+  if (supabaseConfigured) {
+    if (!activeRemoteStore)
+      throw new Error("Il CRM si sta caricando. Riprova tra un istante.");
+    return activeRemoteStore.restore(studentId, id);
+  }
+  return updateCrm((state) => restoreRecord(state, studentId, id));
 }
 
 export async function addStudentComment(studentId: string, text: string) {

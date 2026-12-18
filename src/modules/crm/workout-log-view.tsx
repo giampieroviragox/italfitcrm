@@ -1,7 +1,8 @@
 "use client";
+import { archiveQuestion } from "./archived-records";
 
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { Copy, History, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Copy, History, Minus, Plus, Search, Archive } from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
@@ -623,17 +624,17 @@ export function MaxesPanel({
                           variant="ghost"
                           size="icon"
                           disabled={pending}
-                          aria-label={`Elimina ${record.reps}RM del ${formatDate(record.date)}`}
+                          aria-label={`Archivia ${record.reps}RM del ${formatDate(record.date)}`}
                           onClick={() => {
                             if (
                               window.confirm(
-                                "Eliminare questo massimale dallo storico?",
+                                archiveQuestion("questo massimale", staff),
                               )
                             )
                               void run({ action: "remove", id: record.id });
                           }}
                         >
-                          <Trash2 className="size-4" />
+                          <Archive className="size-4" />
                         </Button>
                       )}
                     </li>

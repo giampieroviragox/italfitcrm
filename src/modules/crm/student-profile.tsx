@@ -36,6 +36,7 @@ import { OnlineCoachingPanel, PlanCoachSelect } from "./online-coaching-view";
 import { ChevronRight } from "lucide-react";
 import { PageTabs } from "@/components/ui/page-tabs";
 import { StudentProfileHeader } from "./student-profile-header";
+import { ArchivedRecords } from "./archived-records-view";
 import { ReceiptList } from "./receipts-view";
 import { coachingOutstanding } from "./online-coaching";
 /**
@@ -533,6 +534,13 @@ export function StudentProfile({
                 />
               </div>
             )}
+            {tab === "training" && (
+              <ArchivedRecords
+                student={student}
+                kinds={["max", "measurement", "test", "race"]}
+                editable={!student.archived}
+              />
+            )}
             {tab === "overview" && (
               <StudentOverview
                 student={student}
@@ -550,6 +558,13 @@ export function StudentProfile({
                       bookedCharges(state, student).charges.values(),
                     )}
                     staff={{ studentId: id, archived: !!student.archived }}
+                  />
+                )}
+                {can("payments") && (
+                  <ArchivedRecords
+                    student={student}
+                    kinds={["lesson"]}
+                    editable={!student.archived}
                   />
                 )}
                 <section>

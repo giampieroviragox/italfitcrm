@@ -156,21 +156,21 @@ test("modifica e rimozione agiscono solo sull’abbonamento scelto", () => {
   assert.throws(
     () =>
       applyCoachingCommand(first, {
-        action: "remove",
+        action: "archive",
         studentId: "a",
         subscriptionId: "missing",
       }),
     /non esiste più/,
   );
   const removed = applyCoachingCommand(first, {
-    action: "remove",
+    action: "archive",
     studentId: "a",
     subscriptionId: id,
   });
   assert.deepEqual(removed.students[0].onlineSubscriptions, []);
 });
 
-test("la cronologia registra creazione, modifica e rimozione", () => {
+test("la cronologia registra creazione, modifica e archiviazione", () => {
   const base = prepareTransition(state(), state());
   const created = prepareTransition(base, create(base));
   const history = created.students[0].history;
@@ -192,14 +192,14 @@ test("la cronologia registra creazione, modifica e rimozione", () => {
   const removed = prepareTransition(
     updated,
     applyCoachingCommand(updated, {
-      action: "remove",
+      action: "archive",
       studentId: "a",
       subscriptionId: id,
     }),
   );
   assert.equal(
     removed.students[0].history.at(-1).text,
-    "Abbonamento Coaching online rimosso",
+    "Abbonamento Coaching online archiviato",
   );
 });
 

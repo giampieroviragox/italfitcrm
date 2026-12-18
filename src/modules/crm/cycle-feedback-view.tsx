@@ -1,4 +1,5 @@
 "use client";
+import { archiveQuestion } from "./archived-records";
 
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -17,7 +18,7 @@ import {
   Plus,
   Smile,
   SmilePlus,
-  Trash2,
+  Archive,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -601,7 +602,7 @@ export function FeedbackWizard({
                           setAdded((list) => list.filter((_, j) => j !== i))
                         }
                       >
-                        <Trash2 className="size-4" />
+                        <Archive className="size-4" />
                       </Button>
                     </li>
                   ))}
@@ -870,13 +871,13 @@ export function RacesPanel({
               variant="ghost"
               size="icon"
               disabled={pending}
-              aria-label={`Elimina ${race.name}`}
+              aria-label={`Archivia ${race.name}`}
               onClick={() => {
-                if (window.confirm(`Eliminare “${race.name}”?`))
+                if (window.confirm(archiveQuestion(`“${race.name}”`, staff)))
                   void run({ action: "remove", id: race.id });
               }}
             >
-              <Trash2 className="size-4" />
+              <Archive className="size-4" />
             </Button>
           </div>
         )}

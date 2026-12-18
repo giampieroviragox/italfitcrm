@@ -43,6 +43,7 @@ export interface RemoteStore {
   maxes: (studentId: string, command: MaxCommand) => Promise<void>;
   progress: (studentId: string, command: ProgressCommand) => Promise<void>;
   races: (studentId: string, command: RaceCommand) => Promise<void>;
+  restore: (studentId: string, id: string) => Promise<void>;
   detailStatus: (studentId: string) => DetailStatus;
   loadDetail: (studentId: string) => Promise<void>;
   pending: () => boolean;
@@ -303,6 +304,8 @@ export function createRemoteStore(
       write(() => send("/api/crm/progressi", { studentId, command })),
     races: (studentId, command) =>
       write(() => send("/api/crm/gare", { studentId, command })),
+    restore: (studentId, id) =>
+      write(() => send("/api/crm/archivio", { studentId, id })),
     comment: (studentId, text) =>
       write(() => send("/api/commenti", { studentId, text })),
   };

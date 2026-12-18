@@ -1,3 +1,4 @@
+import { putAside } from "./archived-records.ts";
 import { z } from "zod";
 import { validDate, type CrmState, type CrmStudent } from "./model.ts";
 import type { PlanAssignment, WorkoutEntry } from "./fitness-model.ts";
@@ -226,6 +227,12 @@ export function applyFeedback(
       ...current.filter((r) => !command.removeRaces.includes(r.id)),
       ...command.addRaces.map((r) => newRace(r, now)),
     ]),
+    ...putAside(
+      s,
+      "race",
+      current.filter((r) => command.removeRaces.includes(r.id)),
+      now,
+    ),
   }));
 }
 
@@ -254,7 +261,10 @@ export function applyRaceCommand(
     }));
   const existing = current.find((r) => r.id === command.id);
   if (!existing) throw new Error("La gara non esiste più. Aggiorna la pagina.");
-  return updateStudent(state, studentId, () => ({
+  return updateStudent(state, studentId, (s) => ({
+    ...(command.action === "remove"
+      ? putAside(s, "race", [existing], now, staffName)
+      : {}),
     races:
       command.action === "remove"
         ? current.filter((r) => r.id !== command.id)

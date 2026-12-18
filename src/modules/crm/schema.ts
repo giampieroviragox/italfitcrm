@@ -1,4 +1,5 @@
 import { lessonWallet } from "./lesson-wallet.ts";
+import { archivedRecords } from "./archive-restore.ts";
 import { onlineReceipts, onlineSubscriptions } from "./online-coaching.ts";
 import { shopPurchases } from "./shop-orders.ts";
 import { maxRecords } from "./workout-log.ts";
@@ -154,6 +155,8 @@ export function isCrmState(v: unknown): v is CrmState {
         (s.photo === undefined || isStudentPhoto(s.photo, s.id)) &&
         (s.lessonWallet === undefined ||
           lessonWallet.safeParse(s.lessonWallet).success) &&
+        (s.archivedRecords === undefined ||
+          archivedRecords.safeParse(s.archivedRecords).success) &&
         (s.maxes === undefined || maxRecords.safeParse(s.maxes).success) &&
         (s.measurements === undefined ||
           bodyMeasurements.safeParse(s.measurements).success) &&

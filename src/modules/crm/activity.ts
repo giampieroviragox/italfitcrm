@@ -417,6 +417,9 @@ const euros = (cents: number) =>
     currency: "EUR",
     useGrouping: "always",
   }).format(cents / 100);
+/** Comes back from the archive instead of being new. */
+const wasArchived = (old: CrmStudent, id: string) =>
+  Boolean(old.archivedRecords?.some((r) => r.id === id));
 function subscriptionDetails(s: OnlineSubscription, state: CrmState) {
   return [
     `Durata: ${s.durationMonths} mesi · ${s.durationMonths} piani inclusi`,
@@ -438,7 +441,7 @@ function subscriptionChanges(
       if (!previous)
         return [
           {
-            text: "Abbonamento Coaching online creato",
+            text: `Abbonamento Coaching online ${wasArchived(old, s.id) ? "ripristinato" : "creato"}`,
             details: subscriptionDetails(s, next),
           },
         ];
@@ -503,7 +506,7 @@ function subscriptionChanges(
     ...before
       .filter((s) => !after.some((x) => x.id === s.id))
       .map((s) => ({
-        text: "Abbonamento Coaching online rimosso",
+        text: "Abbonamento Coaching online archiviato",
         details: subscriptionDetails(s, next),
       })),
   ];
@@ -521,7 +524,7 @@ function maxChanges(old: CrmStudent, student: CrmStudent): Change[] {
       ? [{ text: "Massimale registrato", details: added.map(maxLine) }]
       : []),
     ...(removed.length
-      ? [{ text: "Massimale eliminato", details: removed.map(maxLine) }]
+      ? [{ text: "Massimale archiviato", details: removed.map(maxLine) }]
       : []),
   ];
 }
@@ -562,14 +565,14 @@ function progressChanges(old: CrmStudent, student: CrmStudent): Change[] {
       old.measurements ?? [],
       student.measurements ?? [],
       "Misure registrate",
-      "Misure eliminate",
+      "Misure archiviate",
       measureLine,
     ),
     ...diff(
       old.testResults ?? [],
       student.testResults ?? [],
       "Test registrato",
-      "Test eliminato",
+      "Test archiviato",
       testLine,
     ),
   ];
@@ -642,7 +645,7 @@ function raceChanges(old: CrmStudent, student: CrmStudent): Change[] {
       ? [{ text: "Gara modificata", details: edited.map(raceLine) }]
       : []),
     ...(removed.length
-      ? [{ text: "Gara rimossa", details: removed.map(raceLine) }]
+      ? [{ text: "Gara archiviata", details: removed.map(raceLine) }]
       : []),
   ];
 }
@@ -663,22 +666,24 @@ function walletChanges(old: CrmStudent, student: CrmStudent): Change[] {
   const paidHow = (l: LessonCharge) =>
     l.creditId ? "Scalata da un pacchetto" : `Prezzo ${euros(l.price)}`;
   for (const l of after.lessons) {
-    const old = before?.lessons.find((x) => x.id === l.id);
-    if (!old)
+    const was = before?.lessons.find((x) => x.id === l.id);
+    if (!was)
       changes.push({
-        text: "Lezione svolta registrata",
+        text: wasArchived(old, l.id)
+          ? "Lezione svolta ripristinata"
+          : "Lezione svolta registrata",
         details: [line(l), paidHow(l)],
       });
-    else if (old.creditId !== l.creditId || old.price !== l.price)
+    else if (was.creditId !== l.creditId || was.price !== l.price)
       changes.push({
         text: "Lezione svolta corretta",
-        details: [line(l), `${paidHow(old)} → ${paidHow(l)}`],
+        details: [line(l), `${paidHow(was)} → ${paidHow(l)}`],
       });
   }
   for (const l of before?.lessons ?? [])
     if (!after.lessons.some((x) => x.id === l.id))
       changes.push({
-        text: "Lezione svolta tolta",
+        text: "Lezione svolta archiviata",
         details: [line(l), paidHow(l)],
       });
   for (const c of after.credits)

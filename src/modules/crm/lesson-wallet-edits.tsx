@@ -259,15 +259,15 @@ export function LessonChargeEditor({
           type="button"
           size="sm"
           variant="ghost"
-          aria-label={`Togli ${lesson.title}`}
+          aria-label={`Archivia ${lesson.title}`}
           onClick={() => setMode("remove")}
         >
-          Togli
+          Archivia
         </Button>
         <ConfirmDialog
           open={mode === "remove"}
           busy={pending}
-          title="Togliere questa lezione?"
+          title="Archiviare questa lezione?"
           description={
             lesson.creditId
               ? `La lezione esce dallo storico e ${units(
@@ -277,12 +277,12 @@ export function LessonChargeEditor({
                     : lesson.minutes,
                   wallet.credits.find((c) => c.id === lesson.creditId)?.unit ??
                     "minutes",
-                )} ${lesson.minutes > 60 ? "tornano" : "torna"} nel pacchetto.`
+                )} ${lesson.minutes > 60 ? "tornano" : "torna"} nel pacchetto. Puoi ripristinarla da «Archiviati».`
               : collected
-                ? `La lezione esce dallo storico. I ${euro(collected)} già incassati restano come acconto dello studente.`
-                : `La lezione esce dallo storico e ${euro(lesson.price)} non sono più da pagare.`
+                ? `La lezione esce dallo storico. I ${euro(collected)} già incassati restano come acconto dello studente. Puoi ripristinarla da «Archiviati».`
+                : `La lezione esce dallo storico e ${euro(lesson.price)} non sono più da pagare. Puoi ripristinarla da «Archiviati».`
           }
-          confirmLabel="Togli lezione"
+          confirmLabel="Archivia lezione"
           onCancel={() => setMode(null)}
           onConfirm={() => send({ to: "removed" })}
         />

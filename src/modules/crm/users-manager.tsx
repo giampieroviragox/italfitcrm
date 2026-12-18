@@ -67,7 +67,14 @@ export function UsersManager() {
                 id={a.id}
                 kind="admin"
                 disabled={!canManageAdmins}
-                label={a.access ? "Nuovo link" : "Dai accesso"}
+                entered={a.access?.status === "active"}
+                label={
+                  a.access?.status === "active"
+                    ? "Reimposta password"
+                    : a.access
+                      ? "Nuovo link d’invito"
+                      : "Dai accesso"
+                }
               />
             )}
             <Button

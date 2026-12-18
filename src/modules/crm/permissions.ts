@@ -162,6 +162,14 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
     if (!scope.can("payments")) delete next.lessonWallet;
     if (!scope.can("students.private"))
       for (const key of privateFields) delete next[key];
+    if (next.archivedRecords)
+      next.archivedRecords = next.archivedRecords.filter((r) =>
+        r.kind === "subscription"
+          ? scope.can("coaching") || scope.can("accounting.online")
+          : r.kind === "lesson"
+            ? scope.can("payments")
+            : scope.can("students.private"),
+      );
     // Plan values stay visible (they are the basis of the coach's
     // compensation); collected payments do not.
     if (!scope.can("coaching") && !scope.can("accounting.online")) {

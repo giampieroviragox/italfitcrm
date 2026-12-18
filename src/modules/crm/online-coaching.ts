@@ -1,3 +1,4 @@
+import { putAside } from "./archived-records.ts";
 import { z } from "zod";
 import {
   normalize,
@@ -73,7 +74,8 @@ export const coachingCommand = z.discriminatedUnion("action", [
     subscription: subscriptionInput,
   }),
   z.object({
-    action: z.literal("remove"),
+    /** Sets the package aside: it stops counting and can be restored. */
+    action: z.literal("archive"),
     studentId: identifier,
     subscriptionId: identifier,
   }),
@@ -389,6 +391,13 @@ export function assignmentCoachId(state: CrmState, assignment: PlanAssignment) {
     : undefined;
 }
 
+/** A package already covering some of the days of another one. */
+export const overlappingSubscription = (
+  list: OnlineSubscription[] | undefined,
+  period: Pick<OnlineSubscription, "startsOn" | "endsOn">,
+) =>
+  list?.find((s) => s.startsOn <= period.endsOn && period.startsOn <= s.endsOn);
+
 function validInput(
   state: CrmState,
   student: CrmStudent,
@@ -401,11 +410,9 @@ function validInput(
     throw new Error("Il periodo non può superare tre anni.");
   if (!state.admins.some((admin) => admin.id === input.coachId))
     throw new Error("Seleziona un coach del team.");
-  const overlap = (student.onlineSubscriptions ?? []).find(
-    (s) =>
-      s.id !== ignoreId &&
-      s.startsOn <= input.endsOn &&
-      input.startsOn <= s.endsOn,
+  const overlap = overlappingSubscription(
+    student.onlineSubscriptions?.filter((s) => s.id !== ignoreId),
+    input,
   );
   if (overlap)
     throw new Error(
@@ -427,6 +434,7 @@ export function applyCoachingCommand(
     return reviewOnlineReceipt(state, student, command, now, actorName);
   const current = student.onlineSubscriptions ?? [];
   let next: OnlineSubscription[];
+  let aside: Pick<CrmStudent, "archivedRecords"> = {};
   if (command.action === "create") {
     validInput(state, student, command.subscription);
     next = [
@@ -490,18 +498,15 @@ export function applyCoachingCommand(
           : s,
       );
     } else {
-      if (existing.payments?.length)
-        throw new Error(
-          "L’abbonamento ha incassi registrati: correggi date o prezzo invece di rimuoverlo.",
-        );
       next = current.filter((s) => s.id !== existing.id);
+      aside = putAside(student, "subscription", [existing], now, actorName);
     }
   }
   next = next.toSorted((a, b) => a.startsOn.localeCompare(b.startsOn));
   return {
     ...state,
     students: state.students.map((s) =>
-      s.id === student.id ? { ...s, onlineSubscriptions: next } : s,
+      s.id === student.id ? { ...s, onlineSubscriptions: next, ...aside } : s,
     ),
   };
 }

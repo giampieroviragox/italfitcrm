@@ -1,3 +1,4 @@
+import { archivedOf } from "./archived-records.ts";
 import { z } from "zod";
 import { validDate, type CrmState, type CrmStudent } from "./model.ts";
 import {
@@ -238,7 +239,12 @@ export function applyShopOrder(
   const old = state.students.find((s) => s.email.toLowerCase() === order.email);
   if (
     old?.shopPurchases?.some((p) => p.orderId === order.id) ||
-    old?.onlineSubscriptions?.some((s) => s.orderId === order.id)
+    old?.onlineSubscriptions?.some((s) => s.orderId === order.id) ||
+    // An archived package was still bought with this order.
+    (old &&
+      archivedOf(old, "subscription").some(
+        (r) => r.record.orderId === order.id,
+      ))
   )
     return {
       state,

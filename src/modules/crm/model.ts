@@ -58,6 +58,8 @@ export interface CrmStudent extends Omit<Student, "tierId"> {
   onlineReceipts?: import("./lesson-wallet.ts").Receipt[];
   /** Orders from the website: what was bought and paid. */
   shopPurchases?: import("./shop-orders.ts").ShopPurchase[];
+  /** Taken away from the record but never deleted: can be restored. */
+  archivedRecords?: import("./archived-records.ts").ArchivedRecord[];
   maxes?: import("./workout-log.ts").MaxRecord[];
   /** Weight and circumferences over time, recorded by the student or the team. */
   measurements?: import("./progress-records.ts").BodyMeasurement[];

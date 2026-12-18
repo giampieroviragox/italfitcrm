@@ -1,5 +1,11 @@
+import { putAside } from "./archived-records.ts";
 import { z } from "zod";
-import { normalize, validDate, type CrmState } from "./model.ts";
+import {
+  normalize,
+  validDate,
+  type CrmState,
+  type CrmStudent,
+} from "./model.ts";
 import type {
   PlanAssignment,
   WorkoutEntry,
@@ -253,6 +259,7 @@ export function applyMaxCommand(
   if (!student) throw new Error("Studente non disponibile.");
   const current = student.maxes ?? [];
   let next: MaxRecord[];
+  let aside: Pick<CrmStudent, "archivedRecords"> = {};
   if (command.action === "add") {
     if (command.record.date > today)
       throw new Error("La data del massimale non può essere nel futuro.");
@@ -277,11 +284,12 @@ export function applyMaxCommand(
         "Questo massimale è stato inserito dal coach: chiedi al team di modificarlo.",
       );
     next = current.filter((r) => r.id !== command.id);
+    aside = putAside(student, "max", [record], now, staffName);
   }
   return {
     ...state,
     students: state.students.map((s) =>
-      s.id === student.id ? { ...s, maxes: next } : s,
+      s.id === student.id ? { ...s, maxes: next, ...aside } : s,
     ),
   };
 }

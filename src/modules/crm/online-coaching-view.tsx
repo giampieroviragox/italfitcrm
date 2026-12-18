@@ -31,6 +31,7 @@ import {
   type SubscriptionStatus,
 } from "./online-coaching";
 import { updateCrm, updateOnlineCoaching, useCan, useCrm } from "./store";
+import { ArchivedRecords } from "./archived-records-view";
 import { ReceiptList } from "./receipts-view";
 import type { PlanAssignment } from "./fitness-model";
 import { coachName } from "./student-coach";
@@ -304,9 +305,9 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
     | { mode: "edit"; subscription: OnlineSubscription }
     | null
   >(null);
-  const [removing, setRemoving] = useState<OnlineSubscription | null>(null);
-  const [removeError, setRemoveError] = useState("");
-  const [removePending, setRemovePending] = useState(false);
+  const [archiving, setArchiving] = useState<OnlineSubscription | null>(null);
+  const [archiveError, setArchiveError] = useState("");
+  const [archivePending, setArchivePending] = useState(false);
   const subscriptions = (student.onlineSubscriptions ?? []).toSorted((a, b) =>
     b.startsOn.localeCompare(a.startsOn),
   );
@@ -412,11 +413,11 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        setRemoveError("");
-                        setRemoving(s);
+                        setArchiveError("");
+                        setArchiving(s);
                       }}
                     >
-                      Rimuovi
+                      Archivia
                     </Button>
                   </div>
                 )}
@@ -471,32 +472,37 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
           />
         </div>
       )}
+      <ArchivedRecords
+        student={student}
+        kinds={["subscription"]}
+        editable={manage && !student.archived}
+      />
       <ConfirmDialog
-        open={removing !== null}
-        title="Rimuovere l’abbonamento?"
+        open={archiving !== null}
+        title="Archiviare l’abbonamento?"
         description={
-          removing
-            ? `L’abbonamento ${durationLabel(removing.durationMonths)} dal ${formatDate(removing.startsOn)} al ${formatDate(removing.endsOn)} verrà rimosso. Resterà traccia nella cronologia della scheda; i piani già assegnati non cambiano.`
+          archiving
+            ? `L’abbonamento ${durationLabel(archiving.durationMonths)} dal ${formatDate(archiving.startsOn)} al ${formatDate(archiving.endsOn)} non sarà più attivo e non conterà più tra i pacchetti.${archiving.payments?.length ? " Gli incassi già ricevuti restano in contabilità." : ""} I piani già assegnati non cambiano. Lo trovi in «Archiviati» e puoi ripristinarlo quando vuoi.`
             : ""
         }
-        confirmLabel="Rimuovi"
-        busy={removePending}
-        error={removeError}
-        onCancel={() => setRemoving(null)}
+        confirmLabel="Archivia"
+        busy={archivePending}
+        error={archiveError}
+        onCancel={() => setArchiving(null)}
         onConfirm={async () => {
-          if (!removing || removePending) return;
-          setRemovePending(true);
+          if (!archiving || archivePending) return;
+          setArchivePending(true);
           try {
             await updateOnlineCoaching({
-              action: "remove",
+              action: "archive",
               studentId: student.id,
-              subscriptionId: removing.id,
+              subscriptionId: archiving.id,
             });
-            setRemoving(null);
+            setArchiving(null);
           } catch (e) {
-            setRemoveError((e as Error).message);
+            setArchiveError((e as Error).message);
           } finally {
-            setRemovePending(false);
+            setArchivePending(false);
           }
         }}
       />

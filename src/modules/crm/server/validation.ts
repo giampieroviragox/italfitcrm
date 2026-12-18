@@ -118,6 +118,7 @@ export function validateStaffUpdate(
         onlineSubscriptions: old?.onlineSubscriptions,
         onlineReceipts: old?.onlineReceipts,
         shopPurchases: old?.shopPurchases,
+        archivedRecords: old?.archivedRecords,
         maxes: old?.maxes,
         measurements: old?.measurements,
         testResults: old?.testResults,

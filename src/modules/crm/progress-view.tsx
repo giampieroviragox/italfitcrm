@@ -1,7 +1,8 @@
 "use client";
+import { archiveQuestion } from "./archived-records";
 
 import { useId, useState, type FormEvent } from "react";
-import { Gauge, Plus, Ruler, Trash2 } from "lucide-react";
+import { Gauge, Plus, Ruler, Archive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { SelectControl } from "@/components/ui/select-control";
@@ -307,13 +308,15 @@ export function BodyPanel({ data, today, onCommand, staff = false }: Props) {
                     variant="ghost"
                     size="icon"
                     disabled={pending}
-                    aria-label={`Elimina le misure del ${formatDate(m.date)}`}
+                    aria-label={`Archivia le misure del ${formatDate(m.date)}`}
                     onClick={() => {
-                      if (window.confirm("Eliminare queste misure?"))
+                      if (
+                        window.confirm(archiveQuestion("queste misure", staff))
+                      )
                         void run({ action: "removeMeasurement", id: m.id });
                     }}
                   >
-                    <Trash2 className="size-4" />
+                    <Archive className="size-4" />
                   </Button>
                 )}
               </li>
@@ -609,13 +612,17 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
                               variant="ghost"
                               size="icon"
                               disabled={pending}
-                              aria-label={`Elimina il test del ${formatDate(r.date)}`}
+                              aria-label={`Archivia il test del ${formatDate(r.date)}`}
                               onClick={() => {
-                                if (window.confirm("Eliminare questo test?"))
+                                if (
+                                  window.confirm(
+                                    archiveQuestion("questo test", staff),
+                                  )
+                                )
                                   void run({ action: "removeTest", id: r.id });
                               }}
                             >
-                              <Trash2 className="size-4" />
+                              <Archive className="size-4" />
                             </Button>
                           )}
                       </li>

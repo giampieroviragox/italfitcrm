@@ -16,6 +16,7 @@ export function StudentAccessControl({ student }: { student: CrmStudent }) {
   const [inviting, setInviting] = useState(false);
   const [error, setError] = useState("");
   const enabled = studentAccessEnabled(student);
+  const entered = student.access?.status === "active";
   if (!remote)
     return (
       <>
@@ -95,7 +96,7 @@ export function StudentAccessControl({ student }: { student: CrmStudent }) {
             disabled={saving || !remote}
             onClick={() => request(() => setInviting(true))}
           >
-            Prepara link
+            {entered ? "Reimposta password" : "Nuovo link d’invito"}
           </Button>
         )}
       </div>
@@ -103,6 +104,7 @@ export function StudentAccessControl({ student }: { student: CrmStudent }) {
         <InviteDialog
           id={student.id}
           kind="student"
+          entered={entered}
           close={() => setInviting(false)}
         />
       )}

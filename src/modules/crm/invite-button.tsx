@@ -9,11 +9,13 @@ export function InviteButton({
   id,
   kind,
   disabled = false,
+  entered = false,
   label,
 }: {
   id: string;
   kind: "student" | "admin";
   disabled?: boolean;
+  entered?: boolean;
   label?: string;
 }) {
   const remote = useRemoteMode();
@@ -31,7 +33,12 @@ export function InviteButton({
           `Invita ${kind === "student" ? "studente" : "amministratore"}`}
       </Button>
       {open && (
-        <InviteDialog id={id} kind={kind} close={() => setOpen(false)} />
+        <InviteDialog
+          id={id}
+          kind={kind}
+          entered={entered}
+          close={() => setOpen(false)}
+        />
       )}
     </>
   );
@@ -41,12 +48,17 @@ export function InviteDialog({
   kind,
   close,
   createdName,
+  entered: enteredNow = false,
 }: {
   id: string;
   kind: "student" | "admin";
+  /** Already signed in once: the link only serves to choose a new password. */
+  entered?: boolean;
   close: () => void;
   createdName?: string;
 }) {
+  // Fixed while open: the record refreshes after the link is ready.
+  const [entered] = useState(enteredNow);
   const [pending, setPending] = useState(false),
     [link, setLink] = useState(""),
     [email, setEmail] = useState(""),
@@ -115,12 +127,16 @@ export function InviteDialog({
   return (
     <Editor
       centered={Boolean(createdName)}
-      title="Invita con un accesso personale"
-      description={`${createdName ? `Scheda di ${createdName} creata. ` : ""}${
-        emailConfig?.enabled
-          ? "Invia l’invito via email o prepara un link da condividere direttamente con il destinatario."
-          : "Prepara un link personale da condividere direttamente con il destinatario."
-      }`}
+      title={entered ? "Reimposta password" : "Invita con un accesso personale"}
+      description={
+        entered
+          ? "Ha già un account attivo: serve solo se non riesce più a entrare."
+          : `${createdName ? `Scheda di ${createdName} creata. ` : ""}${
+              emailConfig?.enabled
+                ? "Invia l’invito via email o prepara un link da condividere direttamente con il destinatario."
+                : "Prepara un link personale da condividere direttamente con il destinatario."
+            }`
+      }
       close={() => {
         if (!pending) close();
       }}
@@ -129,12 +145,16 @@ export function InviteDialog({
         <div className="crm-editor-form">
           <p role="status" className="text-sm leading-6">
             {emailSent
-              ? "Invito inviato via email a"
-              : "Link di accesso preparato per"}{" "}
+              ? entered
+                ? "Link per la nuova password inviato via email a"
+                : "Invito inviato via email a"
+              : entered
+                ? "Link per la nuova password preparato per"
+                : "Link di accesso preparato per"}{" "}
             <strong>{email}</strong>.
           </p>
           <Field
-            label="Link di accesso"
+            label={entered ? "Link per la nuova password" : "Link di accesso"}
             hint="Il link è personale, temporaneo e utilizzabile una sola volta. Condividilo solo con il destinatario."
           >
             <textarea readOnly rows={4} className={control} value={link} />
@@ -159,8 +179,9 @@ export function InviteDialog({
       ) : (
         <div className="crm-editor-form">
           <p className="text-sm leading-6 text-muted-foreground">
-            Il destinatario potrà scegliere la propria password. Generare un
-            nuovo link per un account esistente apre il recupero dell’accesso.
+            {entered
+              ? "Il link permette di scegliere una nuova password. Quella attuale resta valida finché non la cambia."
+              : "Il destinatario potrà scegliere la propria password."}
           </p>
           <FormError message={error} />
           <div className="crm-form-actions">
@@ -180,7 +201,11 @@ export function InviteDialog({
             </Button>
             {emailConfig?.enabled && (
               <Button disabled={pending} onClick={() => void prepare("email")}>
-                {pending ? "Preparazione…" : "Invia invito via email"}
+                {pending
+                  ? "Preparazione…"
+                  : entered
+                    ? "Invia via email"
+                    : "Invia invito via email"}
               </Button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { archivedOf } from "./archived-records.ts";
 import type { PlanAssignment } from "./fitness-model.ts";
 import {
   emptyWallet,
@@ -166,6 +167,15 @@ export function onlineMonth(state: CrmState, month: string): OnlineMonth {
             by: p.by,
           })),
         ),
+        // Archiving a package does not undo the money already received.
+        ...archivedOf(student, "subscription").flatMap(({ record }) =>
+          (record.payments ?? []).map((p) => ({
+            date: p.date,
+            amount: p.amount,
+            item: `Coaching online ${record.durationMonths} mesi · archiviato`,
+            by: p.by,
+          })),
+        ),
         ...guidedPayments(student).map((p) => ({ ...p, by: shopName })),
       ]
         .filter((p) => romeMonth(p.date) === month)
@@ -261,6 +271,8 @@ export function accountingMonths(state: CrmState, today: string) {
       for (const p of sub.payments ?? []) months.add(romeMonth(p.date));
     }
     for (const p of guidedPayments(s)) months.add(romeMonth(p.date));
+    for (const { record } of archivedOf(s, "subscription"))
+      for (const p of record.payments ?? []) months.add(romeMonth(p.date));
     const w = s.lessonWallet;
     if (w)
       for (const item of [...w.credits, ...w.lessons]) {

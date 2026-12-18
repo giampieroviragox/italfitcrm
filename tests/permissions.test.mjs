@@ -352,15 +352,6 @@ test("incassi degli abbonamenti online: parziali, mai oltre il prezzo, registrat
     by: "Annalisa",
   });
   assert.throws(() => pay(19001), /resta da incassare/);
-  assert.throws(
-    () =>
-      applyCoachingCommand(s, {
-        action: "remove",
-        studentId: "anna",
-        subscriptionId: "sa",
-      }),
-    /incassi registrati/,
-  );
 });
 
 test("contabilità: valore piani, compensi, online e lezioni del mese", () => {
