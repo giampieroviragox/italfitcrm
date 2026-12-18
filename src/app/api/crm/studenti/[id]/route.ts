@@ -4,7 +4,11 @@ import {
   HttpError,
 } from "@/modules/crm/server/auth";
 import { readCrm, readStudentDetail } from "@/modules/crm/server/repository";
-import { seesStudent, staffScope } from "@/modules/crm/permissions";
+import {
+  seesPrivate,
+  seesStudent,
+  staffScope,
+} from "@/modules/crm/permissions";
 
 /**
  * Workout logs, notes and history of one student: loaded when the profile
@@ -20,8 +24,14 @@ export async function GET(
     // Everyone but the owner sees only some students: check against the whole state.
     if (access.role !== "owner") {
       const { state } = await readCrm(user.id);
-      if (!seesStudent(staffScope(state, access.record_id), id))
+      const scope = staffScope(state, access.record_id);
+      if (!seesStudent(scope, id))
         throw new HttpError(403, "Non segui questo studente.");
+      if (!seesPrivate(scope, id))
+        return Response.json(
+          { detail: { workoutEntries: [], notes: [], history: [] } },
+          { headers: { "Cache-Control": "no-store" } },
+        );
     }
     const found = await readStudentDetail(id);
     if (!found) throw new HttpError(404, "Studente non trovato.");

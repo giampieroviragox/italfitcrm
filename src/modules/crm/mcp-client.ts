@@ -14,6 +14,7 @@ import {
   subscriptionStatusLabels,
 } from "./online-coaching.ts";
 import {
+  activePlans,
   assignmentPeriod,
   byStart,
   cycleEnd,
@@ -63,7 +64,7 @@ export function mcpClientProfile(
 
 function clientProfile(state: CrmState, student: CrmStudent, today: string) {
   const services = studentAccess(state, student);
-  const personal = (state.assignments ?? []).filter(
+  const personal = activePlans(state.assignments).filter(
     (a) => a.studentId === student.id && !a.guidedCategory,
   );
   const subscription = currentSubscription(student.onlineSubscriptions, today);
@@ -139,7 +140,7 @@ function clientProfile(state: CrmState, student: CrmStudent, today: string) {
       fine: s.endsOn,
     })),
     cicli: byStart(
-      (state.assignments ?? []).filter((a) => a.studentId === student.id),
+      activePlans(state.assignments).filter((a) => a.studentId === student.id),
     ).map((a) => ({
       inizio: assignmentPeriod(a).startsOn,
       fine: assignmentPeriod(a).endsOn,
@@ -251,7 +252,7 @@ export function mcpPlansToPrepare(state: CrmState, today = todayRome()) {
     inRitardo: r.due.dueOn <= today,
     ultimoPiano:
       byStart(
-        (state.assignments ?? []).filter(
+        activePlans(state.assignments).filter(
           (a) => a.studentId === r.student.id && !a.guidedCategory,
         ),
       ).at(-1)?.snapshot.title ?? null,

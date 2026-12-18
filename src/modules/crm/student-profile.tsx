@@ -17,7 +17,7 @@ import {
 import { LocalNotice, FormError, Field, control } from "./ui";
 import { useNavigationRequest } from "./use-unsaved-changes";
 import { StudentEditor } from "./student-editor";
-import { AssignedPlan, RemoveAssignmentDialog } from "./plans-workspace";
+import { AssignedPlan, ArchiveAssignmentDialog } from "./plans-workspace";
 import type { PlanAssignment } from "./fitness-model";
 import { lessonDate } from "./lessons-workspace";
 import { bookedCharges, bookedFromPacks } from "./lesson-accrual";
@@ -129,18 +129,27 @@ export function StudentProfile({
     hydrated = useHydrated();
   const request = useNavigationRequest();
   const can = useCan();
-  const visibleSections = sections.filter(
-    (x) => x.id !== "payments" || can("payments"),
-  );
+  const reserved = can("students.private");
+  const visibleSections = sections
+    .filter(
+      (x) =>
+        (x.id !== "payments" || can("payments")) &&
+        (reserved || !["training", "lessons", "notes"].includes(x.id)),
+    )
+    .map((x) => ({
+      ...x,
+      parts: x.parts.filter((p) => reserved || p.id !== "intake"),
+    }));
   const [editorVersion, setEditorVersion] = useState(0);
   const [savedMessage, setSavedMessage] = useState("");
   const commentLock = useRef(false);
   const commentList = useRef<HTMLOListElement>(null);
   const [commentPending, setCommentPending] = useState(false);
   const [commentResult, setCommentResult] = useState("");
-  const [removingAssignment, setRemovingAssignment] =
-    useState<PlanAssignment | null>(null);
-  const [tab, selectTab] = useState(() => {
+  const [archivingPlan, setArchivingPlan] = useState<PlanAssignment | null>(
+    null,
+  );
+  const [wantedTab, selectTab] = useState(() => {
       const wanted = initialTab && (tabAliases[initialTab] ?? initialTab);
       return wanted && profileTabs.includes(wanted) ? wanted : "overview";
     }),
@@ -156,7 +165,13 @@ export function StudentProfile({
       window.history.replaceState(null, "", url);
     }
   };
-  const section = sections.find((x) => x.parts.some((p) => p.id === tab))!;
+  // A link to a part the member may not see opens the overview.
+  const section =
+    visibleSections.find((x) => x.parts.some((p) => p.id === wantedTab)) ??
+    visibleSections[0]!;
+  const tab = section.parts.some((p) => p.id === wantedTab)
+    ? wantedTab
+    : section.parts[0]!.id;
   // On phones the sections scroll sideways: keep the open one in view.
   const tabList = useRef<HTMLDivElement>(null);
   const ready = hydrated && state.students.some((s) => s.id === id);
@@ -403,22 +418,27 @@ export function StudentProfile({
                 </div>
                 {(state.assignments ?? [])
                   .filter((a) => a.studentId === id)
-                  .sort((a, b) =>
-                    assignmentPeriod(b).startsOn.localeCompare(
-                      assignmentPeriod(a).startsOn,
-                    ),
+                  .sort(
+                    (a, b) =>
+                      Number(Boolean(a.archivedAt)) -
+                        Number(Boolean(b.archivedAt)) ||
+                      assignmentPeriod(b).startsOn.localeCompare(
+                        assignmentPeriod(a).startsOn,
+                      ),
                   )
                   .map((a) => (
                     <AssignedPlan
                       key={a.id}
                       assignment={a}
-                      onRemove={() => setRemovingAssignment(a)}
+                      onArchive={
+                        can("plans") ? () => setArchivingPlan(a) : undefined
+                      }
                       coachControl={<PlanCoachSelect assignment={a} />}
                     />
                   ))}
-                <RemoveAssignmentDialog
-                  assignment={removingAssignment}
-                  close={() => setRemovingAssignment(null)}
+                <ArchiveAssignmentDialog
+                  assignment={archivingPlan}
+                  close={() => setArchivingPlan(null)}
                 />
                 {!state.assignments?.some((a) => a.studentId === id) && (
                   <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">

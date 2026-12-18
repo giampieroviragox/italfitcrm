@@ -139,11 +139,10 @@ export async function writeCrm(
   actor: string,
   current: CrmEnvelope,
   next: CrmState,
-  removed: { assignments?: string[]; plans?: string[] } = {},
 ): Promise<Committed> {
   let changes: Changes;
   try {
-    changes = diffState(current.state, next, current.versions, removed);
+    changes = diffState(current.state, next, current.versions);
   } catch (e) {
     if (e instanceof ChangeError) throw new HttpError(400, e.message);
     throw e;
@@ -174,9 +173,6 @@ export async function applyChanges(
       ...(current.versions[collection] ?? {}),
       ...(result.versions?.[collection] ?? {}),
     };
-  for (const id of changes.removed?.assignments ?? [])
-    delete versions.assignments?.[id];
-  for (const id of changes.removed?.plans ?? []) delete versions.plans?.[id];
   return { revision: result.revision, versions, state: next, changes };
 }
 

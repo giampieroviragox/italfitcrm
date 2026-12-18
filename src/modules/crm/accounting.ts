@@ -15,7 +15,7 @@ import {
   subscriptionForMonth,
   subscriptionOpen,
 } from "./online-coaching.ts";
-import { byStart } from "./plan-cycles.ts";
+import { activePlans, byStart } from "./plan-cycles.ts";
 import { guidedPayments, shopName } from "./shop-orders.ts";
 
 /** Monthly figures for online coaching, lessons and coach compensation (cents). */
@@ -78,7 +78,7 @@ export interface PlanRow {
 }
 /** Monthly plans with their value and the compensation of the coach following them. */
 export function planRows(state: CrmState, month: string): PlanRow[] {
-  return (state.assignments ?? [])
+  return activePlans(state.assignments)
     .filter((a) => a.month === month && !a.guidedCategory)
     .flatMap((a) => {
       const student = state.students.find((s) => s.id === a.studentId);

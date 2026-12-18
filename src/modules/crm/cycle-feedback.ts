@@ -184,7 +184,10 @@ export function applyFeedback(
   );
   if (!student) throw new Error("Studente non disponibile.");
   const assignment = state.assignments?.find(
-    (a) => a.id === command.assignmentId && a.studentId === studentId,
+    (a) =>
+      a.id === command.assignmentId &&
+      a.studentId === studentId &&
+      !a.archivedAt,
   );
   if (!assignment || assignment.createdAt !== command.assignmentCreatedAt)
     throw new Error("Il piano è cambiato. Aggiorna la pagina.");

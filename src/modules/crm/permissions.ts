@@ -13,6 +13,10 @@ export const permissionCatalog = {
     label: "Tutti gli studenti",
     hint: "Senza questo permesso vede solo gli studenti che segue come coach.",
   },
+  "students.private": {
+    label: "Dati riservati e chat",
+    hint: "Chat, questionario iniziale, foto, misure, allenamenti, note e cronologia.",
+  },
   "students.edit": {
     label: "Crea e modifica studenti",
     hint: "Anagrafica, tier, accesso alla piattaforma e inviti.",
@@ -68,7 +72,7 @@ export const teamRoles = {
   coach: {
     label: "Coach",
     hint: "Vede solo i propri studenti, gestisce i loro piani e consulta il proprio compenso.",
-    permissions: ["plans", "agenda"] as Permission[],
+    permissions: ["students.private", "plans", "agenda"] as Permission[],
   },
 } as const;
 export type TeamRole = keyof typeof teamRoles;
@@ -133,6 +137,22 @@ export function coachedStudentIds(state: CrmState, adminId: string) {
 export const seesStudent = (scope: StaffScope, id: string) =>
   !scope.students || scope.students.has(id);
 
+/** Health, training and conversations: not needed to keep the accounts. */
+const privateFields = [
+  "intake",
+  "measurements",
+  "maxes",
+  "testResults",
+  "workoutEntries",
+  "cycleFeedback",
+  "races",
+  "notes",
+  "history",
+] as const;
+/** Whether a member may read a student's reserved data and conversation. */
+export const seesPrivate = (scope: StaffScope, id: string) =>
+  scope.can("students.private") && seesStudent(scope, id);
+
 /** Removes what the member may not see before the state reaches the browser. */
 export function projectState(state: CrmState, scope: StaffScope): CrmState {
   if (scope.owner) return state;
@@ -140,6 +160,8 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
   const students = state.students.filter(visible).map((s) => {
     const next = { ...s };
     if (!scope.can("payments")) delete next.lessonWallet;
+    if (!scope.can("students.private"))
+      for (const key of privateFields) delete next[key];
     // Plan values stay visible (they are the basis of the coach's
     // compensation); collected payments do not.
     if (!scope.can("coaching") && !scope.can("accounting.online")) {

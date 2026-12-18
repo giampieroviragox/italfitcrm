@@ -7,7 +7,6 @@ import type { CrmState, CrmStudent } from "./model.ts";
 import type { CrmEnvelope } from "./envelope.ts";
 import { assertCrmTransition } from "./logic.ts";
 import { mutationState } from "./mutation.ts";
-import type { RemovalTarget } from "./removal.ts";
 import { requestJson, RequestError } from "../../lib/request-json.ts";
 import {
   applyDelta,
@@ -44,7 +43,6 @@ export interface RemoteStore {
   maxes: (studentId: string, command: MaxCommand) => Promise<void>;
   progress: (studentId: string, command: ProgressCommand) => Promise<void>;
   races: (studentId: string, command: RaceCommand) => Promise<void>;
-  remove: (target: RemovalTarget) => Promise<void>;
   detailStatus: (studentId: string) => DetailStatus;
   loadDetail: (studentId: string) => Promise<void>;
   pending: () => boolean;
@@ -307,7 +305,6 @@ export function createRemoteStore(
       write(() => send("/api/crm/gare", { studentId, command })),
     comment: (studentId, text) =>
       write(() => send("/api/commenti", { studentId, text })),
-    remove: (target) => write(() => send("/api/crm/rimozioni", target)),
   };
   return remote;
 }

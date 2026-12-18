@@ -1,7 +1,7 @@
 import { errorResponse, requireAccess } from "@/modules/crm/server/auth";
 import { readChatInbox } from "@/modules/crm/server/chat-store";
 import { readCrm } from "@/modules/crm/server/repository";
-import { seesStudent, staffScope } from "@/modules/crm/permissions";
+import { seesPrivate, staffScope } from "@/modules/crm/permissions";
 
 /**
  * Conversations of the signed-in account with what is unread. A student
@@ -16,7 +16,7 @@ export async function GET() {
       const { state } = await readCrm(user.id);
       const scope = staffScope(state, access.record_id);
       studentIds = state.students
-        .filter((s) => !s.archived && seesStudent(scope, s.id))
+        .filter((s) => !s.archived && seesPrivate(scope, s.id))
         .map((s) => s.id);
     }
     const conversations = await readChatInbox(user.id, studentIds);

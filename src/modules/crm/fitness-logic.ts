@@ -14,6 +14,7 @@ import { normalize, validDate, type CrmState } from "./model.ts";
 import type { WorkoutExercise, WorkoutPlan, Lesson } from "./fitness-model.ts";
 import { studentAccess, bookingRestriction } from "./tier-access.ts";
 import {
+  activePlans,
   assignmentPeriod,
   assignmentTrack,
   cycleEnd,
@@ -208,6 +209,9 @@ export function isFitnessData(v: Record<string, unknown>): boolean {
               string(a[k]),
             ) &&
             (a.coachId === undefined || string(a.coachId)) &&
+            (a.archivedAt === undefined ||
+              (string(a.archivedAt) &&
+                Number.isFinite(Date.parse(String(a.archivedAt))))) &&
             ((a.startsOn === undefined && a.endsOn === undefined) ||
               (validDate(String(a.startsOn)) && validDate(String(a.endsOn)))) &&
             (a.guidedCategory === undefined ||
@@ -328,8 +332,11 @@ export function reconcileFitness(s: CrmState): CrmState {
     ),
   };
 }
-function withoutCoach<T extends { coachId?: string }>(item: T | undefined) {
-  return item && { ...item, coachId: undefined };
+/** The content of an assignment, apart from its coach and from being archived. */
+function contentOf<T extends { coachId?: string; archivedAt?: string }>(
+  item: T | undefined,
+) {
+  return item && { ...item, coachId: undefined, archivedAt: undefined };
 }
 export function assertFitnessTransition(
   previous: CrmState,
@@ -369,7 +376,7 @@ export function assertFitnessTransition(
     }
   }
   const tracks = new Map<string, typeof assignments>();
-  for (const a of assignments) {
+  for (const a of activePlans(assignments)) {
     const key = `${a.studentId}:${assignmentTrack(a)}`;
     const others = tracks.get(key) ?? [];
     const clash = others.find((o) =>
@@ -385,9 +392,9 @@ export function assertFitnessTransition(
     const plan = plans.find((p) => p.id === a.planId),
       student = next.students.find((s) => s.id === a.studentId),
       old = previous.assignments?.find((x) => x.id === a.id);
-    // Reassigning the coach alone keeps archived plans and students editable.
+    // Archiving, restoring or reassigning the coach keeps archived plans and students editable.
     const contentChanged =
-      JSON.stringify(withoutCoach(old)) !== JSON.stringify(withoutCoach(a));
+      JSON.stringify(contentOf(old)) !== JSON.stringify(contentOf(a));
     if (a.coachId !== undefined && !next.admins.some((x) => x.id === a.coachId))
       throw new Error("Il coach del piano non fa parte del team.");
     if (

@@ -21,6 +21,7 @@ import {
   durationLabel,
 } from "./online-coaching-view";
 import {
+  activePlans,
   assignmentPeriod,
   formatDay,
   guidedLabel,
@@ -35,12 +36,12 @@ import { IntakeStatusCard } from "./intake-view";
 import { CoachingBriefing } from "./coaching-briefing";
 import {
   AssignedPlan,
-  RemoveAssignmentDialog,
+  ArchiveAssignmentDialog,
   StatusChip,
 } from "./plans-workspace";
-import { useCan, useCrm, useHydrated } from "./store";
+import { updateCrm, useCan, useCrm, useHydrated } from "./store";
 import { studentAccess } from "./tier-access";
-import { LocalNotice } from "./ui";
+import { FormError, LocalNotice } from "./ui";
 
 /** What the next cycle needs, in one line. */
 export function dueText(due: CycleDue, today: string) {
@@ -61,7 +62,8 @@ export function CoachingClient({ id }: { id: string }) {
   const can = useCan();
   const today = todayRome();
   const [editing, setEditing] = useState<WorkoutPlan | "new" | null>(null),
-    [removing, setRemoving] = useState<PlanAssignment | null>(null);
+    [archiving, setArchiving] = useState<PlanAssignment | null>(null),
+    [planError, setPlanError] = useState("");
   if (!hydrated)
     return (
       <p role="status" className="py-12 text-sm text-muted-foreground">
@@ -83,8 +85,19 @@ export function CoachingClient({ id }: { id: string }) {
     );
   const canPlans = can("plans");
   const plansEnabled = Boolean(studentAccess(state, student).coaching);
-  const mine = (state.assignments ?? []).filter(
+  const every = (state.assignments ?? []).filter(
     (a) => a.studentId === id && !a.guidedCategory,
+  );
+  const mine = activePlans(every);
+  const archived = every
+    .filter((a) => a.archivedAt)
+    .toSorted((a, b) => b.archivedAt!.localeCompare(a.archivedAt!));
+  // Archived as a plan: a discarded draft, or the original of a given cycle.
+  const archivedDrafts = (state.plans ?? []).filter(
+    (p) =>
+      p.studentId === id &&
+      p.status === "archived" &&
+      !every.some((a) => a.planId === p.id && a.archivedAt),
   );
   const running = runningAssignments(mine, today)[0];
   const upcoming = mine
@@ -105,6 +118,20 @@ export function CoachingClient({ id }: { id: string }) {
       (a, b) =>
         Number(a.status === "published") - Number(b.status === "published"),
     );
+  const setPlanStatus = async (
+    planId: string,
+    status: "draft" | "archived",
+  ) => {
+    try {
+      await updateCrm((s) => ({
+        ...s,
+        plans: s.plans?.map((p) => (p.id === planId ? { ...p, status } : p)),
+      }));
+      setPlanError("");
+    } catch (e) {
+      setPlanError((e as Error).message);
+    }
+  };
   const name = `${student.firstName} ${student.lastName}`.trim();
   const placeLabel = (a: PlanAssignment) => {
     const place = packagePlace(
@@ -119,9 +146,47 @@ export function CoachingClient({ id }: { id: string }) {
       key={a.id}
       assignment={a}
       place={placeLabel(a)}
-      onRemove={canPlans ? () => setRemoving(a) : undefined}
+      onArchive={canPlans ? () => setArchiving(a) : undefined}
       coachControl={canPlans ? <PlanCoachSelect assignment={a} /> : undefined}
     />
+  );
+  /** A cycle shown closed: its title and period, the content on request. */
+  const closedCycle = (a: PlanAssignment) => (
+    <li key={a.id}>
+      <details className="group rounded-xl border bg-card">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block truncate font-medium">
+              {a.snapshot.title}
+            </span>
+            <span className="text-muted-foreground">
+              {placeLabel(a) ? `${placeLabel(a)} · ` : ""}
+              {formatDay(assignmentPeriod(a).startsOn)} →{" "}
+              {formatDay(assignmentPeriod(a).endsOn)}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {a.archivedAt && canPlans && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setArchiving(a);
+                }}
+              >
+                Ripristina
+              </Button>
+            )}
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </span>
+        </summary>
+        <div className="border-t p-3">{cycle(a)}</div>
+      </details>
+    </li>
   );
   return (
     <>
@@ -195,49 +260,72 @@ export function CoachingClient({ id }: { id: string }) {
               Storico
             </h2>
             {past.length ? (
-              <ul className="space-y-2">
-                {past.map((a) => (
-                  <li key={a.id}>
-                    <details className="group rounded-xl border bg-card">
-                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">
-                            {a.snapshot.title}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {placeLabel(a) ? `${placeLabel(a)} · ` : ""}
-                            {formatDay(assignmentPeriod(a).startsOn)} →{" "}
-                            {formatDay(assignmentPeriod(a).endsOn)}
-                          </span>
-                        </span>
-                        <ChevronDown
-                          className="size-4 shrink-0 transition-transform group-open:rotate-180"
-                          aria-hidden
-                        />
-                      </summary>
-                      <div className="border-t p-3">{cycle(a)}</div>
-                    </details>
-                  </li>
-                ))}
-              </ul>
+              <ul className="space-y-2">{past.map(closedCycle)}</ul>
             ) : (
               <p className="text-sm text-muted-foreground">
                 Nessun ciclo concluso.
               </p>
             )}
           </section>
+          {archived.length + archivedDrafts.length > 0 && (
+            <section aria-labelledby="archived-heading" className="space-y-2">
+              <h2 id="archived-heading" className="text-base font-semibold">
+                Archiviati
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Il cliente non li vede e non contano nel pacchetto.
+              </p>
+              <FormError message={planError} />
+              <ul className="space-y-2">
+                {archived.map(closedCycle)}
+                {archivedDrafts.map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex min-h-12 items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2.5 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <Link
+                        href={`/admin/piani/${encodeURIComponent(p.id)}`}
+                        className="block truncate font-medium underline-offset-4 hover:underline"
+                      >
+                        {p.title || "Senza titolo"}
+                      </Link>
+                      <span className="text-muted-foreground">
+                        {every.some((a) => a.planId === p.id)
+                          ? "Il ciclo già dato resta visibile al cliente"
+                          : "Mai dato al cliente"}
+                      </span>
+                    </span>
+                    {canPlans && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void setPlanStatus(p.id, "draft")}
+                      >
+                        Ripristina
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         <aside className="min-w-0 space-y-6">
-          <CoachingBriefing
-            student={student}
-            cycles={[
-              ...upcoming.toReversed(),
-              ...(running ? [running] : []),
-              ...past,
-            ]}
-            today={today}
-          />
-          <IntakeStatusCard student={student} />
+          {can("students.private") && (
+            <>
+              <CoachingBriefing
+                student={student}
+                cycles={[
+                  ...upcoming.toReversed(),
+                  ...(running ? [running] : []),
+                  ...past,
+                ]}
+                today={today}
+              />
+              <IntakeStatusCard student={student} />
+            </>
+          )}
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="text-sm font-semibold">Abbonamento</h2>
             {subscription ? (
@@ -337,11 +425,14 @@ export function CoachingClient({ id }: { id: string }) {
                         const own = (state.assignments ?? []).filter(
                           (a) => a.planId === p.id,
                         );
-                        return own.length
-                          ? `nel ciclo ${own.map((a) => periodLabel(a)).join(", ")}`
-                          : p.status === "published"
-                            ? "pubblicato"
-                            : "bozza: pubblicala per darla al cliente";
+                        const given = activePlans(own);
+                        return given.length
+                          ? `nel ciclo ${given.map((a) => periodLabel(a)).join(", ")}`
+                          : own.length
+                            ? "archiviato: il cliente non lo vede"
+                            : p.status === "published"
+                              ? "pubblicato"
+                              : "bozza: pubblicala per darla al cliente";
                       })()}
                     </p>
                     {canPlans && (
@@ -354,6 +445,16 @@ export function CoachingClient({ id }: { id: string }) {
                         >
                           Modifica
                         </Button>
+                        {/* A plan already given is archived from its cycle. */}
+                        {!every.some((a) => a.planId === p.id) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void setPlanStatus(p.id, "archived")}
+                          >
+                            Archivia
+                          </Button>
+                        )}
                       </div>
                     )}
                   </li>
@@ -392,9 +493,9 @@ export function CoachingClient({ id }: { id: string }) {
           close={() => setEditing(null)}
         />
       )}
-      <RemoveAssignmentDialog
-        assignment={removing}
-        close={() => setRemoving(null)}
+      <ArchiveAssignmentDialog
+        assignment={archiving}
+        close={() => setArchiving(null)}
       />
     </>
   );

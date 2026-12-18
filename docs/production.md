@@ -27,8 +27,10 @@ Il limite delle lezioni è facoltativo e segue il mese della lezione in Europe/R
 
 Il proprietario è il super admin: vede tutto ed è l’unico che gestisce team, ruoli, permessi e compensi (Impostazioni → Team). Gli altri membri hanno un ruolo, **Admin** o **Coach**, che fissa i permessi predefiniti; il super admin può personalizzarli persona per persona. Ruolo, permessi e percentuale di compenso sono salvati nella scheda del membro e modificabili solo dal proprietario.
 
-- Admin: studenti, piani, calendario, abbonamenti online, contabilità online, compensi, impostazioni. Non vede pagamenti e contabilità delle lezioni.
+- Admin: vede e gestisce tutto, compresi pagamenti e contabilità; solo il super admin gestisce il team.
 - Coach: solo i propri studenti (coach di riferimento, dell’abbonamento o di un piano mensile) e la libreria piani; vede solo il proprio compenso.
+- Marta Cardinali è coach: vede solo i clienti assegnati a lei (chat compresa) e «I miei compensi»; i clienti vedono sempre Giorgio Galbiati.
+- Annalisa è la contabile, con permessi personalizzati: tutti gli studenti (solo anagrafica e abbonamenti), contabilità Coaching online con approvazione delle ricevute, agenda. Non vede lezioni, compensi, né i «Dati riservati e chat» (`students.private`: chat, questionario, foto, misure, allenamenti, note, cronologia).
 
 I permessi sono applicati dal server: lo stato inviato al browser è filtrato per membro, le scritture rimettono i dati nascosti e rifiutano le modifiche fuori ruolo, e ogni rotta controlla il permesso necessario. La migrazione `20261117180000_italfit_server_only_reads` rimuove la lettura diretta delle tabelle CRM da parte degli utenti autenticati: tutte le letture passano dal server. Applicata in produzione il 17 novembre 2026 tramite la Management API di Supabase e registrata in `supabase_migrations.schema_migrations`. La migrazione `20261118090000_italfit_tighten_self_grants` lascia agli utenti autenticati la sola lettura della propria riga in `crm_access` e `crm_preferences`; applicata il 18 novembre 2026.
 

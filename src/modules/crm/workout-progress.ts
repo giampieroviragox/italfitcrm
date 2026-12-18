@@ -80,7 +80,8 @@ export function prepareWorkoutEntry(
   if (!student || !studentAccess(state, student).plans)
     throw new Error("Il tuo accesso non include i piani.");
   const assignment = state.assignments?.find(
-    (a) => a.id === input.assignmentId && a.studentId === studentId,
+    (a) =>
+      a.id === input.assignmentId && a.studentId === studentId && !a.archivedAt,
   );
   const session = assignment?.snapshot.sessions.find(
     (s) => s.id === input.sessionId,

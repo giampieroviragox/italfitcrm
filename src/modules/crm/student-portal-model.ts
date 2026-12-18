@@ -30,6 +30,7 @@ import {
   cancelClosedMessage,
 } from "./student-booking.ts";
 import { isFitnessData, todayRome } from "./fitness-logic.ts";
+import { activePlans } from "./plan-cycles.ts";
 import { maxRecords, type MaxRecord } from "./workout-log.ts";
 import {
   cycleFeedbacks,
@@ -208,7 +209,7 @@ export function studentProjection(
     (booking) => booking.studentId === id,
   );
   const assignments = services.plans
-    ? (state.assignments ?? [])
+    ? activePlans(state.assignments)
         .filter((a) => a.studentId === id)
         .map((a) => {
           const visible = { ...a };
@@ -216,6 +217,9 @@ export function studentProjection(
           return visible;
         })
     : [];
+  const archived = new Set(
+    (state.assignments ?? []).filter((a) => a.archivedAt).map((a) => a.id),
+  );
   const booked = bookedCharges(
     { ...state, lessons: projectedState.lessons },
     student,
@@ -262,7 +266,12 @@ export function studentProjection(
         }
       : {}),
     coach,
-    workoutEntries: services.plans ? (student.workoutEntries ?? []) : [],
+    // Workouts of an archived plan come back with the plan.
+    workoutEntries: services.plans
+      ? (student.workoutEntries ?? []).filter(
+          (e) => !archived.has(e.assignmentId),
+        )
+      : [],
     maxes: services.plans ? (student.maxes ?? []) : [],
     measurements: student.measurements ?? [],
     testResults: student.testResults ?? [],

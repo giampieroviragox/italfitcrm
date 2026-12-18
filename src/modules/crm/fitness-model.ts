@@ -79,6 +79,11 @@ export interface PlanAssignment {
   id: string;
   studentId: string;
   planId: string;
+  /**
+   * Set while the plan is archived: the student does not see it and it does
+   * not count, but its workouts and notes stay for when it is restored.
+   */
+  archivedAt?: string;
   /** Month of the cycle start (accounting month). */
   month: string;
   /** Four-week cycle: start day and start + 27 days. Older records have only `month`. */

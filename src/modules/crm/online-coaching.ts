@@ -214,7 +214,8 @@ export function assignmentsInPeriod(
   s: Pick<OnlineSubscription, "startsOn" | "endsOn">,
 ) {
   return assignments.filter((a) => {
-    if (a.studentId !== studentId || a.guidedCategory) return false;
+    if (a.studentId !== studentId || a.guidedCategory || a.archivedAt)
+      return false;
     if (!a.startsOn)
       return (
         a.month >= s.startsOn.slice(0, 7) && a.month <= s.endsOn.slice(0, 7)

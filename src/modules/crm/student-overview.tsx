@@ -176,6 +176,7 @@ export function StudentOverview({
     .slice(0, 3);
 
   const seesPayments = can("payments");
+  const reserved = can("students.private");
   const seesCoaching = can("coaching") || can("accounting.online");
   const toPay =
     (seesPayments ? outstandingAmount(wallet) : 0) +
@@ -188,9 +189,10 @@ export function StudentOverview({
   const training =
     services.plans || Boolean(subscription) || assignments.length > 0;
   const inVenue =
-    services.lessons ||
-    Boolean(nextLesson) ||
-    wallet.lessons.length + wallet.credits.length > 0;
+    reserved &&
+    (services.lessons ||
+      Boolean(nextLesson) ||
+      wallet.lessons.length + wallet.credits.length > 0);
   const delivered =
     subscription &&
     plansDelivered(
@@ -341,7 +343,7 @@ export function StudentOverview({
             )}
           </Card>
         )}
-        {training && (
+        {training && reserved && (
           <Card
             title="Allenamenti"
             icon={<Dumbbell className="size-4" />}
@@ -411,31 +413,34 @@ export function StudentOverview({
             </Rows>
           </Card>
         )}
-        <Card
-          title="Note del team"
-          icon={<MessageSquareText className="size-4" />}
-          action={{
-            label: notes.length ? "Tutte" : "Scrivi",
-            onClick: () => open("notes"),
-          }}
-        >
-          {notes.length ? (
-            <ul className="divide-y">
-              {notes.map((n) => (
-                <li key={n.id} className="py-2 last:pb-0">
-                  <p className="line-clamp-3 break-words whitespace-pre-wrap">
-                    {n.text}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {n.actorName || "Team"} · {formatDate(romeDay(n.createdAt))}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            empty("Nessuna nota. Le vede solo il team.")
-          )}
-        </Card>
+        {reserved && (
+          <Card
+            title="Note del team"
+            icon={<MessageSquareText className="size-4" />}
+            action={{
+              label: notes.length ? "Tutte" : "Scrivi",
+              onClick: () => open("notes"),
+            }}
+          >
+            {notes.length ? (
+              <ul className="divide-y">
+                {notes.map((n) => (
+                  <li key={n.id} className="py-2 last:pb-0">
+                    <p className="line-clamp-3 break-words whitespace-pre-wrap">
+                      {n.text}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {n.actorName || "Team"} ·{" "}
+                      {formatDate(romeDay(n.createdAt))}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              empty("Nessuna nota. Le vede solo il team.")
+            )}
+          </Card>
+        )}
       </div>
     </div>
   );

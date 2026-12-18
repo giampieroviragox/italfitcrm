@@ -2,7 +2,9 @@ import type { PlanAssignment, WorkoutPlan } from "./fitness-model.ts";
 import type { CrmState } from "./model.ts";
 import { currentSubscription, defaultPlanCoachId } from "./online-coaching.ts";
 import {
+  activePlans,
   assignmentPeriod,
+  assignmentTrack,
   cycleEnd,
   nextCycleStart,
   periodsOverlap,
@@ -16,7 +18,7 @@ import {
  */
 
 const personalTrack = (state: CrmState, studentId: string) =>
-  (state.assignments ?? []).filter(
+  activePlans(state.assignments).filter(
     (a) => a.studentId === studentId && !a.guidedCategory,
   );
 
@@ -46,7 +48,8 @@ const snapshotOf = (plan: WorkoutPlan): PlanAssignment["snapshot"] =>
 /**
  * Saves a published personalized plan for its client: the first time it is
  * placed on the cycle starting `startsOn`; afterwards the cycles that are
- * running or still to come get the new version.
+ * running or still to come get the new version. An archived cycle is updated
+ * too, but stays archived: only «Ripristina» gives it back to the client.
  */
 export function publishPersonalPlan(
   state: CrmState,
@@ -92,5 +95,43 @@ export function publishPersonalPlan(
   return {
     ...state,
     assignments: [...(state.assignments ?? []), assignment],
+  };
+}
+
+/**
+ * Archives an assigned plan or brings it back. Nothing is deleted: while it is
+ * archived the student does not see it and its cycle is free again. Restoring
+ * it fails if another plan has taken those days in the meantime.
+ */
+export function archiveAssignment(
+  state: CrmState,
+  id: string,
+  archived: boolean,
+  now = new Date(),
+): CrmState {
+  const target = state.assignments?.find((a) => a.id === id);
+  if (!target) throw new Error("Il piano è cambiato. Aggiorna la pagina.");
+  if (!archived) {
+    const clash = activePlans(state.assignments).find(
+      (a) =>
+        a.id !== id &&
+        a.studentId === target.studentId &&
+        assignmentTrack(a) === assignmentTrack(target) &&
+        periodsOverlap(assignmentPeriod(a), assignmentPeriod(target)),
+    );
+    if (clash)
+      throw new Error(
+        `In quelle settimane c’è già «${clash.snapshot.title}»: archivialo prima di ripristinare questo.`,
+      );
+  }
+  return {
+    ...state,
+    assignments: state.assignments!.map((a) => {
+      if (a.id !== id) return a;
+      const next = { ...a };
+      if (archived) next.archivedAt = now.toISOString();
+      else delete next.archivedAt;
+      return next;
+    }),
   };
 }

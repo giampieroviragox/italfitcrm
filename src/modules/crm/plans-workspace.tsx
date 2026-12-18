@@ -1,15 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/page-heading";
 import { ActionMenu } from "@/components/ui/action-menu";
-import { useCrm, updateCrm, useHydrated, removeCrmRecord } from "./store";
+import { useCrm, updateCrm, useHydrated } from "./store";
 import { PlanEditor, AssignmentEditor } from "./plan-editor";
 import { LocalNotice, FormError } from "./ui";
 import { ConfirmDialog } from "./confirm-dialog";
+import { archiveAssignment } from "./personal-plans";
 import { ExerciseSearch } from "./exercise-media-view";
 import type { WorkoutPlan, PlanAssignment } from "./fitness-model";
 import { PlanStudentPreview } from "./plan-student-preview";
@@ -215,18 +215,13 @@ export function planHome(
 }
 export function PlanDetail({ id }: { id: string }) {
   const state = useCrm(),
-    hydrated = useHydrated(),
-    router = useRouter();
+    hydrated = useHydrated();
   const [editing, setEditing] = useState(false),
     [assign, setAssign] = useState(false),
     [archive, setArchive] = useState(false),
-    [removing, setRemoving] = useState<PlanAssignment | null>(null),
-    [deleting, setDeleting] = useState(false),
-    [deleted, setDeleted] = useState(false),
+    [archiving, setArchiving] = useState<PlanAssignment | null>(null),
     [error, setError] = useState("");
   const plan = state.plans?.find((p) => p.id === id);
-  const assigned = (state.assignments ?? []).some((a) => a.planId === id);
-  if (deleted) return <p role="status">Piano eliminato.</p>;
   if (!hydrated) return <p role="status">Caricamento piano…</p>;
   if (!plan)
     return (
@@ -286,14 +281,6 @@ export function PlanDetail({ id }: { id: string }) {
                       : "Archivia piano",
                   onSelect: () => setArchive(true),
                 },
-                ...(assigned
-                  ? []
-                  : [
-                      {
-                        label: "Elimina piano",
-                        onSelect: () => setDeleting(true),
-                      },
-                    ]),
               ]}
             />
           </>
@@ -321,26 +308,27 @@ export function PlanDetail({ id }: { id: string }) {
                   <div key={a.id} className="flex flex-wrap items-center gap-1">
                     <Link
                       href={`/admin/studenti/${encodeURIComponent(a.studentId)}`}
-                      className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-sm transition-colors hover:bg-foreground/[.03]"
+                      className="flex min-h-10 min-w-0 grow basis-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-sm transition-colors hover:bg-foreground/[.03]"
                     >
                       <span className="truncate">
                         {s?.firstName} {s?.lastName}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground first-letter:uppercase">
                         {periodLabel(a)}
+                        {a.archivedAt ? " · archiviato" : ""}
                       </span>
                     </Link>
                     <PlanStudentPreview assignment={a} />
                     <Button
                       variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Rimuovi l’assegnazione di ${s?.firstName ?? ""} ${s?.lastName ?? ""} per ${periodLabel(a)}`}
+                      size="sm"
+                      aria-label={`${a.archivedAt ? "Ripristina" : "Archivia"} il piano di ${s?.firstName ?? ""} ${s?.lastName ?? ""}, ${periodLabel(a)}`}
                       onClick={() => {
                         setError("");
-                        setRemoving(a);
+                        setArchiving(a);
                       }}
                     >
-                      <X />
+                      {a.archivedAt ? "Ripristina" : "Archivia"}
                     </Button>
                   </div>
                 );
@@ -353,27 +341,9 @@ export function PlanDetail({ id }: { id: string }) {
           )}
         </section>
       </div>
-      <RemoveAssignmentDialog
-        assignment={removing}
-        close={() => setRemoving(null)}
-      />
-      <ConfirmDialog
-        error={error}
-        open={deleting}
-        title="Eliminare il piano?"
-        description="Il piano non è assegnato a nessuno studente e verrà eliminato definitivamente. L’operazione non si può annullare."
-        confirmLabel="Elimina"
-        onCancel={() => setDeleting(false)}
-        onConfirm={async () => {
-          try {
-            await removeCrmRecord({ planId: id });
-            setDeleting(false);
-            setDeleted(true);
-            router.push(planHome(plan).href);
-          } catch (e) {
-            setError((e as Error).message);
-          }
-        }}
+      <ArchiveAssignmentDialog
+        assignment={archiving}
+        close={() => setArchiving(null)}
       />
       {editing && <PlanEditor plan={plan} close={() => setEditing(false)} />}
       {assign && (
@@ -412,8 +382,8 @@ export function PlanDetail({ id }: { id: string }) {
     </>
   );
 }
-/** Confirms and removes an assignment: the student no longer sees it. */
-export function RemoveAssignmentDialog({
+/** Archives an assigned plan, or restores it when it is archived. */
+export function ArchiveAssignmentDialog({
   assignment,
   close,
 }: {
@@ -423,17 +393,21 @@ export function RemoveAssignmentDialog({
   const state = useCrm();
   const [error, setError] = useState("");
   const student = state.students.find((s) => s.id === assignment?.studentId);
+  const restoring = Boolean(assignment?.archivedAt);
+  const name = student?.firstName ?? "Lo studente";
   return (
     <ConfirmDialog
       error={error}
       open={assignment !== null}
-      title="Rimuovere l’assegnazione?"
+      title={restoring ? "Ripristinare il piano?" : "Archiviare il piano?"}
       description={
         assignment
-          ? `${student?.firstName ?? "Lo studente"} ${student?.lastName ?? ""} non vedrà più “${assignment.snapshot.title}” del ciclo ${periodLabel(assignment)}. Anche i completamenti e le note di questo piano verranno eliminati. L’operazione resta nella cronologia dello studente e non si può annullare.`
+          ? restoring
+            ? `${name} rivedrà “${assignment.snapshot.title}” (${periodLabel(assignment)}) con gli allenamenti e le note che aveva registrato.`
+            : `${name} non vedrà più “${assignment.snapshot.title}” (${periodLabel(assignment)}) e il piano non conterà nel pacchetto. Allenamenti e note restano salvati: puoi ripristinarlo quando vuoi.`
           : ""
       }
-      confirmLabel="Rimuovi"
+      confirmLabel={restoring ? "Ripristina" : "Archivia"}
       onCancel={() => {
         setError("");
         close();
@@ -441,7 +415,9 @@ export function RemoveAssignmentDialog({
       onConfirm={async () => {
         if (!assignment) return;
         try {
-          await removeCrmRecord({ assignmentId: assignment.id });
+          await updateCrm((s) =>
+            archiveAssignment(s, assignment.id, !assignment.archivedAt),
+          );
           setError("");
           close();
         } catch (e) {
@@ -453,12 +429,13 @@ export function RemoveAssignmentDialog({
 }
 export function AssignedPlan({
   assignment,
-  onRemove,
+  onArchive,
   coachControl,
   place,
 }: {
   assignment: PlanAssignment;
-  onRemove?: () => void;
+  /** Archives the plan, or restores it when it is archived. */
+  onArchive?: () => void;
   coachControl?: React.ReactNode;
   /** «Programma 2 di 3» of the client's package. */
   place?: string;
@@ -483,10 +460,11 @@ export function AssignedPlan({
               ? "sessione"
               : "sessioni"}
           </span>
+          {assignment.archivedAt && <StatusChip status="archived" />}
           <PlanStudentPreview assignment={assignment} />
-          {onRemove && (
-            <Button variant="outline" size="sm" onClick={onRemove}>
-              Rimuovi
+          {onArchive && (
+            <Button variant="outline" size="sm" onClick={onArchive}>
+              {assignment.archivedAt ? "Ripristina" : "Archivia"}
             </Button>
           )}
         </div>

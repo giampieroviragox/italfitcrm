@@ -64,7 +64,7 @@ export function StudentProfileHeader({ student }: { student: CrmStudent }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {chatEnabled && !student.archived && (
+          {chatEnabled && can("students.private") && !student.archived && (
             <Button asChild variant="outline">
               <Link href={chatPath(student.id)}>
                 <MessageCircle aria-hidden />

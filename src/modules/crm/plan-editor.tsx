@@ -19,6 +19,7 @@ import { currentSubscription, defaultPlanCoachId } from "./online-coaching";
 import { nextPersonalStart, publishPersonalPlan } from "./personal-plans";
 import type { CrmStudent } from "./model";
 import {
+  activePlans,
   assignmentPeriod,
   cycleEnd,
   formatDay,
@@ -844,7 +845,7 @@ export function AssignmentEditor({
       (!selectedStudent || fits(p, selectedStudent)),
   );
   const category = source?.guidedCategory;
-  const track = (state.assignments ?? []).filter(
+  const track = activePlans(state.assignments).filter(
     (a) =>
       a.studentId === student &&
       (a.guidedCategory ?? null) === (category ?? null),

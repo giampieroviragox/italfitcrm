@@ -34,6 +34,8 @@ export async function GET(
       const permissions = memberPermissions(
         (member as { payload?: AdminMember } | null)?.payload,
       );
+      if (!permissions.has("students.private"))
+        throw new HttpError(403, "Foto non disponibile.");
       if (!permissions.has("students.all")) {
         const { state } = await readCrm(access.user_id);
         const scope = staffScope(state, access.record_id);

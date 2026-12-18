@@ -5,9 +5,11 @@ import {
   memberPermissions,
   projectState,
   restrictUpdate,
+  seesPrivate,
   staffScope,
 } from "../src/modules/crm/permissions.ts";
 import { validateStaffUpdate } from "../src/modules/crm/server/validation.ts";
+import { chatAudience, staffSeesChat } from "../src/modules/crm/chat.ts";
 import { isCrmState } from "../src/modules/crm/schema.ts";
 import {
   applyCoachingCommand,
@@ -169,11 +171,14 @@ const state = () => ({
 
 test("ruoli: super admin tutto, admin e coach dai preset, permessi personalizzati", () => {
   const s = state();
-  assert.equal(memberPermissions(s.admins[0]).size, 11);
+  assert.equal(memberPermissions(s.admins[0]).size, 12);
   const admin = memberPermissions(s.admins[1]);
   // Gli admin vedono tutto (18/12/2026); il team resta al super admin.
-  assert.equal(admin.size, 11);
-  assert.deepEqual([...memberPermissions(s.admins[2])], ["plans", "agenda"]);
+  assert.equal(admin.size, 12);
+  assert.deepEqual(
+    [...memberPermissions(s.admins[2])],
+    ["students.private", "plans", "agenda"],
+  );
   // I membri salvati prima dei ruoli restano admin.
   assert.ok(
     memberPermissions({ ...s.admins[1], teamRole: undefined }).has(
@@ -221,6 +226,66 @@ test("il coach vede solo i propri studenti, senza wallet né incassi", () => {
   assert.ok(admin.students[0].lessonWallet);
   assert.equal(admin.students[0].onlineSubscriptions[0].payments.length, 1);
   assert.equal(projectState(s, staffScope(s, "giorgio")), s);
+});
+
+test("la contabile vede gli incassi online di tutti, non salute, chat, lezioni e compensi", () => {
+  const s = state();
+  // Come il profilo di Annalisa: contabilità online e agenda del team.
+  s.admins[1].permissions = ["students.all", "accounting.online", "agenda"];
+  s.students[0].intake = { status: "submitted" };
+  s.students[0].maxes = [
+    {
+      id: "m",
+      exercise: "Back Squat",
+      reps: 1,
+      kg: 100,
+      date: "2026-11-10",
+      createdAt: "2026-11-10T10:00:00.000Z",
+    },
+  ];
+  s.students[0].notes = [
+    {
+      id: "n",
+      text: "Dolore al ginocchio",
+      createdAt: "2026-11-10T10:00:00.000Z",
+    },
+  ];
+  const scope = staffScope(s, "annalisa");
+  const view = projectState(s, scope);
+  const anna = view.students.find((x) => x.id === "anna");
+  assert.equal(view.students.length, 3);
+  assert.equal(anna.onlineSubscriptions[0].payments.length, 1);
+  for (const key of ["intake", "maxes", "notes", "lessonWallet"])
+    assert.equal(anna[key], undefined, key);
+  // La percentuale di Marta non le arriva, quindi nemmeno il compenso.
+  assert.equal(
+    view.admins.find((a) => a.id === "marta").compensationPercent,
+    undefined,
+  );
+  assert.equal(seesPrivate(scope, "anna"), false);
+  assert.equal(seesPrivate(staffScope(s, "marta"), "anna"), true);
+  assert.equal(seesPrivate(staffScope(s, "marta"), "sara"), false);
+  const chat = {
+    student: s.students[0],
+    assignments: s.assignments,
+    admins: s.admins,
+    accounts: [
+      { userId: "u-annalisa", role: "admin", recordId: "annalisa" },
+      { userId: "u-marta", role: "admin", recordId: "marta" },
+    ],
+  };
+  assert.equal(staffSeesChat(chat, "annalisa"), false);
+  assert.deepEqual(chatAudience(chat), ["u-marta"]);
+  // Quello che non vede non si perde quando lei salva qualcosa.
+  delete s.students[0].intake;
+  const kept = validateStaffUpdate(s, restrictUpdate(s, view, scope), {
+    role: "admin",
+    record_id: "annalisa",
+  });
+  assert.deepEqual(
+    kept.students.find((x) => x.id === "anna").maxes,
+    s.students[0].maxes,
+  );
 });
 
 test("le scritture del coach rimettono i dati nascosti e rifiutano quelle fuori ruolo", () => {

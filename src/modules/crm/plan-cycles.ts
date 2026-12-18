@@ -47,8 +47,12 @@ export const cycleEnd = (startsOn: string) => shiftDay(startsOn, cycleDays - 1);
 
 type Dated = Pick<
   PlanAssignment,
-  "month" | "startsOn" | "endsOn" | "guidedCategory"
+  "month" | "startsOn" | "endsOn" | "guidedCategory" | "archivedAt"
 > & { snapshot: Pick<PlanAssignment["snapshot"], "program"> };
+/** Plans that count: the archived ones wait aside until they are restored. */
+export const activePlans = <T extends Pick<PlanAssignment, "archivedAt">>(
+  list: readonly T[] | undefined,
+) => (list ?? []).filter((a) => !a.archivedAt);
 export interface Period {
   startsOn: string;
   endsOn: string;
@@ -83,7 +87,7 @@ export function byStart<T extends Dated & Pick<PlanAssignment, "createdAt">>(
 
 /** Plans running today; personalized first. */
 export function runningAssignments<T extends Dated>(list: T[], today: string) {
-  return list
+  return activePlans(list)
     .filter((a) => {
       const p = assignmentPeriod(a);
       return p.startsOn <= today && today <= p.endsOn;
@@ -101,7 +105,7 @@ export function currentAssignment<T extends Dated>(
 ): T | undefined {
   const running = runningAssignments(list, today)[0];
   if (running) return running;
-  const sorted = list.toSorted((a, b) =>
+  const sorted = activePlans(list).toSorted((a, b) =>
     assignmentPeriod(a).startsOn.localeCompare(assignmentPeriod(b).startsOn),
   );
   return (
@@ -120,7 +124,7 @@ export function nextCycleStart(
   today: string,
   enrolledOn?: string,
 ) {
-  const last = trackAssignments
+  const last = activePlans(trackAssignments)
     .map((a) => assignmentPeriod(a).endsOn)
     .toSorted()
     .at(-1);
@@ -171,12 +175,17 @@ export function guidedBlock(
 }
 /** Blocks follow one another: the next is the highest assigned + 1 (older guided cycles count as block 1). */
 export function nextBlockNumber(
-  track: Pick<PlanAssignment, "blockNumber" | "guidedCategory">[],
+  track: Pick<
+    PlanAssignment,
+    "blockNumber" | "guidedCategory" | "archivedAt"
+  >[],
 ) {
   return (
     Math.max(
       0,
-      ...track.map((a) => a.blockNumber ?? (a.guidedCategory ? 1 : 0)),
+      ...activePlans(track).map(
+        (a) => a.blockNumber ?? (a.guidedCategory ? 1 : 0),
+      ),
     ) + 1
   );
 }
@@ -197,7 +206,7 @@ export function trackDue(
   today: string,
   enrolledOn?: string,
 ): CycleDue {
-  const periods = trackAssignments.map(assignmentPeriod);
+  const periods = activePlans(trackAssignments).map(assignmentPeriod);
   const running = periods.find((p) => p.startsOn <= today && today <= p.endsOn);
   const future = periods
     .filter((p) => p.startsOn > today)
@@ -234,7 +243,7 @@ export function guidedState(
 ): GuidedState {
   const due = trackDue(track, today, enrolledOn);
   if (due.state !== "due") {
-    const latest = track
+    const latest = activePlans(track)
       .toSorted((a, b) =>
         assignmentPeriod(b).startsOn.localeCompare(
           assignmentPeriod(a).startsOn,

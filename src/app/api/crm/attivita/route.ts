@@ -1,6 +1,6 @@
 import { requireAccess, errorResponse } from "@/modules/crm/server/auth";
 import { readCrm, readRecentActivity } from "@/modules/crm/server/repository";
-import { seesStudent, staffScope } from "@/modules/crm/permissions";
+import { seesPrivate, staffScope } from "@/modules/crm/permissions";
 
 /** The latest events across the students the member may see (home page). */
 export async function GET() {
@@ -11,7 +11,7 @@ export async function GET() {
     if (access.role !== "owner") {
       const { state } = await readCrm(user.id);
       const scope = staffScope(state, access.record_id);
-      events = rows.filter((row) => seesStudent(scope, row.student));
+      events = rows.filter((row) => seesPrivate(scope, row.student));
     }
     return Response.json(
       { events: events.slice(0, 30) },

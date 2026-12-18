@@ -1,6 +1,6 @@
 import type { AdminMember, CrmState, CrmStudent } from "./model.ts";
 import type { PlanAssignment } from "./fitness-model.ts";
-import { seesStudent, staffScope } from "./permissions.ts";
+import { seesPrivate, staffScope } from "./permissions.ts";
 import { publicStudentCoach, teamMemberCoach } from "./student-coach.ts";
 import { photoSrc } from "./student-photo.ts";
 
@@ -232,7 +232,7 @@ function contextState(context: ChatContext): CrmState {
 export function staffSeesChat(context: ChatContext, adminId: string) {
   if (!context.student) return false;
   if (!context.admins.some((a) => a.id === adminId)) return false;
-  return seesStudent(
+  return seesPrivate(
     staffScope(contextState(context), adminId),
     context.student.id,
   );

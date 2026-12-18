@@ -115,6 +115,9 @@ export function AccountingWorkspace() {
   const can = useCan();
   const today = todayRome();
   const [month, setMonth] = useState(today.slice(0, 7));
+  const ownPercent = state.admins.find(
+    (a) => a.id === viewer?.recordId,
+  )?.compensationPercent;
   const tabs = [
     ...(can("accounting.online") &&
     can("accounting.lessons") &&
@@ -127,19 +130,36 @@ export function AccountingWorkspace() {
     ...(can("accounting.lessons")
       ? [{ value: "lessons", label: "Lezioni" }]
       : []),
-    {
-      value: "compensation",
-      label: can("compensation.all") ? "Compensi coach" : "I miei compensi",
-    },
+    // Only for who is paid on the plans: the accountant has none of her own.
+    ...(can("compensation.all") || can("plans") || ownPercent
+      ? [
+          {
+            value: "compensation",
+            label: can("compensation.all")
+              ? "Compensi coach"
+              : "I miei compensi",
+          },
+        ]
+      : []),
   ];
-  const [tab, setTab] = useState(tabs[0]!.value);
+  const [tab, setTab] = useState(tabs[0]?.value ?? "");
   if (!hydrated)
     return (
       <p role="status" className="py-12 text-sm text-muted-foreground">
         Caricamento…
       </p>
     );
+  if (!tabs.length)
+    return (
+      <>
+        <PageHeading title="Contabilità" />
+        <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+          Il tuo ruolo non include sezioni della contabilità.
+        </p>
+      </>
+    );
   const active = tabs.some((t) => t.value === tab) ? tab : tabs[0]!.value;
+  const seesCompensation = can("compensation.all");
   const online = onlineMonth(state, month);
   const lessons = lessonsMonth(state, month);
   const ownId = viewer?.recordId ?? "owner-demo";
@@ -274,8 +294,10 @@ export function AccountingWorkspace() {
             <div>
               <h2 className="text-lg font-semibold">Piani del mese</h2>
               <p className="text-sm text-muted-foreground">
-                {online.plans} piani · valore {euro(online.planValue)} ·
-                compensi {euro(online.compensation)}
+                {online.plans} piani · valore {euro(online.planValue)}
+                {seesCompensation
+                  ? ` · compensi ${euro(online.compensation)}`
+                  : ""}
               </p>
             </div>
             <Button
@@ -291,14 +313,14 @@ export function AccountingWorkspace() {
                       "Piano",
                       "Coach",
                       "Valore (€)",
-                      "Compenso (€)",
+                      ...(seesCompensation ? ["Compenso (€)"] : []),
                     ],
                     ...planRows(state, month).map((r) => [
                       r.studentName,
                       r.title,
                       coachName(r.coachId),
                       amount(r.value),
-                      amount(r.compensation),
+                      ...(seesCompensation ? [amount(r.compensation)] : []),
                     ]),
                   ]),
                 )
@@ -308,13 +330,19 @@ export function AccountingWorkspace() {
             </Button>
           </div>
           <Table
-            head={["Studente", "Piano", "Coach", "Valore", "Compenso"]}
+            head={[
+              "Studente",
+              "Piano",
+              "Coach",
+              "Valore",
+              ...(seesCompensation ? ["Compenso"] : []),
+            ]}
             rows={planRows(state, month).map((r) => [
               studentLink(r.studentId, r.studentName, "coaching"),
               r.title,
               coachName(r.coachId),
               euro(r.value),
-              euro(r.compensation),
+              ...(seesCompensation ? [euro(r.compensation)] : []),
             ])}
             empty="Nessun piano assegnato nel mese."
           />

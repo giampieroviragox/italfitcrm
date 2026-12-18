@@ -5,7 +5,7 @@ import {
   errorResponse,
   HttpError,
 } from "@/modules/crm/server/auth";
-import { seesStudent, staffScope } from "@/modules/crm/permissions";
+import { seesPrivate, staffScope } from "@/modules/crm/permissions";
 import { deltaResponse } from "@/modules/crm/server/commands";
 import { readCrm, writeCrm } from "@/modules/crm/server/repository";
 import { validateStaffUpdate } from "@/modules/crm/server/validation";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       if (!current.state.students.some((s) => s.id === input.studentId))
         throw new HttpError(404, "Studente non trovato.");
       const scope = staffScope(current.state, access.record_id);
-      if (!seesStudent(scope, input.studentId))
+      if (!seesPrivate(scope, input.studentId))
         throw new HttpError(403, "Non segui questo studente.");
       const next = validateStaffUpdate(
         current.state,

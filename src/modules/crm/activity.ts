@@ -302,6 +302,13 @@ export function studentChanges(
     if (!different(before, a)) continue;
     const coachBefore = before && assignmentCoachId(current, before),
       coachAfter = assignmentCoachId(next, a);
+    if (before && Boolean(before.archivedAt) !== Boolean(a.archivedAt)) {
+      changes.push({
+        text: a.archivedAt ? "Piano archiviato" : "Piano ripristinato",
+        details: [`Piano: “${a.snapshot.title}” · ${planWhen(a)}`],
+      });
+      continue;
+    }
     const coachLine = (id: string | undefined, state: CrmState) =>
       `Coach: ${state.admins.find((x) => x.id === id)?.name ?? "—"}`;
     if (

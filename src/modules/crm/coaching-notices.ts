@@ -6,7 +6,12 @@ import {
   subscriptionForDate,
   type OnlineSubscription,
 } from "./online-coaching.ts";
-import { assignmentPeriod, dueWithinDays, shiftDay } from "./plan-cycles.ts";
+import {
+  activePlans,
+  assignmentPeriod,
+  dueWithinDays,
+  shiftDay,
+} from "./plan-cycles.ts";
 
 /**
  * Automatic chat messages of the online coaching (Giorgio, 30/11/2026): one
@@ -64,7 +69,7 @@ export function coachingNotices(
     if (student.archived || student.accessDisabled) continue;
     const subscriptions = student.onlineSubscriptions ?? [];
     if (!subscriptions.length) continue;
-    const personal = (state.assignments ?? []).filter(
+    const personal = activePlans(state.assignments).filter(
       (a) => a.studentId === student.id && !a.guidedCategory,
     );
     const periods = personal.map(assignmentPeriod);

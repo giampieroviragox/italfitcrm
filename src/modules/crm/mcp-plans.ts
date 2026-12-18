@@ -16,6 +16,7 @@ import type {
 } from "./fitness-model.ts";
 import type { CrmState } from "./model.ts";
 import {
+  activePlans,
   assignmentPeriod,
   byStart,
   guidedLabel,
@@ -98,7 +99,7 @@ export function mcpStudents(
       tier: studentTierLabel(student, state.tiers),
       pianiAbilitati: Boolean(studentAccess(state, student).coaching),
       cicli: byStart(
-        (state.assignments ?? []).filter(
+        activePlans(state.assignments).filter(
           (assignment) => assignment.studentId === student.id,
         ),
       ).map(cycleSummary),
@@ -228,7 +229,7 @@ export function mcpStudentPlan(
       motivo: "Studente non trovato. Usa cerca_studenti per ottenere l’ID.",
     };
   const assignments = byStart(
-    (state.assignments ?? []).filter(
+    activePlans(state.assignments).filter(
       (assignment) => assignment.studentId === student.id,
     ),
   );

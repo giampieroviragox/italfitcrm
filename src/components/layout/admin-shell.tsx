@@ -98,7 +98,10 @@ function SidebarContent({
       >
         {navigation
           .filter((item) => !("permission" in item) || can(item.permission))
-          .filter((item) => item.icon !== "chat" || chat.enabled)
+          .filter(
+            (item) =>
+              item.icon !== "chat" || (chat.enabled && can("students.private")),
+          )
           .map((item) => {
             const Icon = icons[item.icon],
               active =
