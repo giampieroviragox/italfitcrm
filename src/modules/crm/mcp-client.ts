@@ -3,6 +3,7 @@ import { chatAuthorKey } from "./chat.ts";
 import { callName, nicknamePropertyId } from "./coaching-notices.ts";
 import { coachingRows, coachingTodo } from "./coaching-todo.ts";
 import { todayRome } from "./fitness-logic.ts";
+import { runnerPace } from "./run-paces.ts";
 import type { CrmState, CrmStudent } from "./model.ts";
 import { formatPropertyValue } from "./model.ts";
 import {
@@ -29,6 +30,9 @@ import { currentMaxes } from "./workout-log.ts";
 import {
   bodyMetrics,
   estimatedPaces,
+  formatDuration,
+  paceLabel,
+  runDistances,
   measurementSeries,
   studentTestResults,
   testHistory,
@@ -193,6 +197,23 @@ function clientProfile(state: CrmState, student: CrmStudent, today: string) {
         ...(r.notes ? { note: r.notes } : {}),
       })),
     })),
+    ritmi: runDistances.flatMap((d) => {
+      const own = runnerPace(studentTestResults(student), d.km);
+      return own
+        ? [
+            {
+              distanza: d.label,
+              ritmo: paceLabel(own.pace),
+              ...(own.result
+                ? {
+                    tempo: formatDuration(own.result.value),
+                    data: own.result.date,
+                  }
+                : { stimato: true }),
+            },
+          ]
+        : [];
+    }),
     ritmiStimati: estimatedPaces(studentTestResults(student)),
     gare: (student.races ?? [])
       .toSorted((a, b) => a.date.localeCompare(b.date))

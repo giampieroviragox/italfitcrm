@@ -729,7 +729,7 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "team-italfit-crm", version: "0.9.0" },
+    serverInfo: { name: "team-italfit-crm", version: "0.10.0" },
     instructions:
       "Strumenti del CRM Team Italfit per consultare clienti e piani di allenamento, salvare nuovi piani come bozze e modificare le bozze esistenti. Rispondi in italiano. Gli ID vanno ricavati dagli strumenti, mai inventati. I piani durano cicli di 4 settimane. Per preparare il prossimo piano di un cliente: 1) programmi_da_preparare (o cerca_studenti) per l’ID; 2) leggi_scheda_cliente (pacchetto e numero del piano, date del prossimo ciclo, massimali, gare, obiettivo, note dello staff); 3) leggi_questionario_iniziale; 4) leggi_piano_studente per l’ultimo piano con feedback di fine piano e registro degli allenamenti; 5) leggi_chat_studente per le richieste recenti; 6) formato_piano; 7) conferma con l’admin e salva_bozza_piano con il destinatario. Esprimi i carichi in percentuale dei massimali registrati (lift e loadBasis) così lo studente vede i kg. Per piccole modifiche usa modifica_bozza_piano invece di riscrivere il piano. Puoi scrivere e rispondere ai clienti con invia_messaggio_chat, ma solo dopo che l’admin ha approvato il testo esatto: mostralo prima e invia dopo il suo sì.",
   },

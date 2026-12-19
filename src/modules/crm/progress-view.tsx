@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 import type { CrmStudent } from "./model";
 import {
   bodyMetrics,
-  estimatedPaces,
   fitnessTest,
   fitnessTests,
   isQuestionnaireResult,
@@ -328,7 +327,7 @@ export function BodyPanel({ data, today, onCommand, staff = false }: Props) {
   );
 }
 
-/** Predefined tests with the date; running tests give the estimated paces. */
+/** Predefined tests with the date; running tests feed the paces panel. */
 export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
   const id = useId();
   const { pending, error, setError, run } = useCommand(onCommand);
@@ -341,7 +340,6 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const results = studentTestResults(data);
   const history = testHistory(results);
-  const paces = estimatedPaces(results);
   const test = fitnessTest(testId)!;
 
   const submit = (event: FormEvent) => {
@@ -386,8 +384,8 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
           </h2>
           <p className="text-sm text-muted-foreground">
             {staff
-              ? "Test registrati dallo studente o dal team: dai test di corsa si calcolano i ritmi."
-              : "Registra i test che ti chiede il coach: dai test di corsa calcoliamo i tuoi ritmi."}
+              ? "Test registrati dallo studente o dal team. I test di corsa aggiornano i ritmi."
+              : "Registra i test che ti chiede il coach. I test di corsa aggiornano i tuoi ritmi."}
           </p>
         </div>
         {onCommand && !adding && (
@@ -504,39 +502,6 @@ export function TestsPanel({ data, today, onCommand, staff = false }: Props) {
         </form>
       )}
       {!adding && <FormError message={error} />}
-      {paces && (
-        <div className="rounded-2xl border bg-card p-4">
-          <h3 className="font-semibold">
-            {staff ? "Ritmi stimati" : "I tuoi ritmi stimati"}
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Da «{paces.source.test}» del {formatDate(paces.source.date)} (
-            {paces.source.result}).{" "}
-            {staff
-              ? "Sono una stima da adattare al piano."
-              : "Sono un punto di partenza: il coach li adatta al tuo piano."}
-            {paces.vo2max !== undefined &&
-              ` VO₂max stimato: ${number(paces.vo2max)}.`}
-          </p>
-          <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-            {paces.zones.map((z) => (
-              <div
-                key={z.name}
-                className="flex justify-between gap-3 border-b py-1"
-              >
-                <dt className="text-muted-foreground">{z.name}</dt>
-                <dd className="font-semibold tabular-nums">{z.pace}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Tempi possibili in gara:{" "}
-            {paces.predictions
-              .map((p) => `${p.label} ${p.time} (${p.pace})`)
-              .join(" · ")}
-          </p>
-        </div>
-      )}
       {history.length ? (
         <ul className="divide-y rounded-2xl border bg-card">
           {history.map(({ test: t, results: list, latest, best }) => (

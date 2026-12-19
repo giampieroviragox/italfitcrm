@@ -26,6 +26,7 @@ import { StudentOverview } from "./student-overview";
 import { PaymentHistoryList } from "./payments-workspace";
 import { paymentHistory } from "./payment-history";
 import { MaxesPanel, WorkoutHistory } from "./workout-log-view";
+import { PacesPanel } from "./paces-panel";
 import { BodyPanel, TestsPanel } from "./progress-view";
 import type { ProgressCommand } from "./progress-records";
 import { FeedbackHistory, RacesPanel } from "./cycle-feedback-view";
@@ -520,6 +521,16 @@ export function StudentProfile({
                             return (e as Error).message;
                           }
                         }
+                  }
+                />
+                <PacesPanel
+                  data={student}
+                  today={todayRome()}
+                  staff
+                  onCommand={
+                    student.archived
+                      ? undefined
+                      : (command) => progressCommand(id, command)
                   }
                 />
                 <BodyPanel

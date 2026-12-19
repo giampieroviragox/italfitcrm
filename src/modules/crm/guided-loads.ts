@@ -1,6 +1,8 @@
 import type { WorkoutExercise, WorkoutPlan } from "./fitness-model.ts";
 import { normalize } from "./model.ts";
 import type { GuidedLevel } from "./plan-cycles.ts";
+import type { PlanPaces } from "./run-paces.ts";
+import { warmupExercises } from "./warmup.ts";
 import { currentMaxes, type MaxRecord } from "./workout-log.ts";
 
 /** What a student does for an exercise at their level. */
@@ -123,11 +125,17 @@ export type LoadBasisKg =
   number | ((rm?: Rm) => number | undefined) | undefined;
 
 const percent = (value: string) => Number(value.replace(",", "."));
-/** Percentages that are not of a max: changes, cycling power, slopes, sets. */
+/**
+ * Percentages that are not of a max: changes, cycling power, slopes, sets,
+ * shares of the repetitions («50% delle max reps»).
+ */
 const notAMaxAfter =
-  /^\s*(?:FTP|del (?:top set|carico|peso)|dell['’]ultim|rispetto|in (?:meno|più)|di (?:carico|meno|più|pendenza)|rpm|pendenza)/i;
+  /^\s*(?:FTP|dell[ae] (?:tue )?(?:max|massime|rep|ripetizioni)|del (?:top set|carico|peso)|dell['’]ultim|rispetto|in (?:meno|più)|di (?:carico|meno|più|pendenza)|rpm|pendenza)/i;
 const notAMaxBefore =
-  /(?:(?:pendenza|tapis|salit|inclin|FTP|togli|riduci|aumenta)[^%]{0,12}|[×x*]\s*)$/i;
+  /(?:(?:pendenza|tapis|salit|inclin|FTP|togli|riduci|aumenta)[^%]{0,12}|[×x*]\s*|\d\s?m\s*(?:@|all?['’]?)\s*)$/i;
+/** Ergometers: their percentages are of the split, never of a lift. */
+const ergometer =
+  /\bski(?:\s?erg)?\b|\brow(?:er|ing|erg)?\s*(?:$|\d|·|erg|machine)|vogator|assault|\bbike\b|\bbici\b|cyclette|\berg\b/i;
 const rmMarker =
   /^\s*(?:del(?:l['’])?\s*|di\s*)?(?:([135])\s?RM\b|W([135])\b|[A-Z]{1,2}([135])\b)/;
 
@@ -160,6 +168,28 @@ export function annotateLoads(text: string, basis: LoadBasisKg) {
   );
 }
 
+/** «5RM» on its own, not «85% del 5RM», «5RM = …», «5RM × 0,80» or a test. */
+const bareRm = /\b([135])\s?RM\b(?!\s*(?:[=×*(]|x\s*\d|stimat))/g;
+const notAWeight =
+  /(?:%(?:\s*\(≈[^)]*\))?\s*(?:del(?:l['’])?\s*)?(?:[A-Z]{1,3}\s)?|=\s*[\p{L}\s]*|\b(?:test|retest|trova(?:re)?(?: un| il)?|fino a(?:l)?|ramp|build-?up|verso (?:un|il)|nuovo)\s*(?:(?:un|il|tuo|al)\s)*)$/iu;
+/** In the notes only a load to use: «poi 2 serie al 5RM», not «è il tuo 5RM». */
+const loadBefore = /(?:@|\bal|\bcol|\bcon il|×|\dx)\s*(?:tuo\s)?$/i;
+
+/** «3 × 3RM» → «3 × 3RM (≈ 100 kg)» when the student's max is known. */
+export function annotateMaxes(
+  text: string,
+  basis: (rm: Rm) => number | undefined,
+  notes = false,
+) {
+  return text.replace(bareRm, (match, rm: string, offset: number) => {
+    const before = text.slice(0, offset);
+    if (notAWeight.test(before) || (notes && !loadBefore.test(before)))
+      return match;
+    const kg = basis(Number(rm) as Rm);
+    return kg ? `${match} (≈ ${kgFormat.format(roundKg(kg))} kg)` : match;
+  });
+}
+
 /** The basis of an exercise, following the RM written next to a percentage. */
 const exerciseBasis =
   (
@@ -190,6 +220,8 @@ export type ShownExercise = WorkoutExercise & {
   shownNotes?: string;
   /** Percentages of a max the student has not recorded yet: which one. */
   missingMax?: string;
+  /** Paces that need a running time the student has not recorded yet. */
+  missingPace?: string;
 };
 export const shownText = (exercise: ShownExercise) =>
   exercise.shown ??
@@ -197,48 +229,85 @@ export const shownText = (exercise: ShownExercise) =>
 export const shownNotes = (exercise: ShownExercise) =>
   exercise.shownNotes ?? exercise.notes;
 
-/** Sessions of a plan at the student's level, with kg from their maxes. */
+/**
+ * Sessions of a plan at the student's level, with kg from their maxes and, for
+ * running, their own paces.
+ */
 export function studentSessions(
   snapshot: Pick<WorkoutPlan, "sessions" | "loadBasis">,
   level: GuidedLevel | undefined,
   maxes: MaxRecord[] | undefined,
+  paces?: PlanPaces,
 ): (WorkoutPlan["sessions"][number] & { exercises: ShownExercise[] })[] {
+  const paced = (text: string | undefined, about?: string) =>
+    text && paces ? paces.annotate(text, about).text : text;
+  // Split a written warm up before adding paces: their «5:40» is not a title.
+  const warmup = (session: WorkoutPlan["sessions"][number]) => {
+    const written = !session.warmup?.length;
+    const steps = warmupExercises(session).map((w) => ({
+      ...w,
+      name: written ? paced(w.name)! : w.name,
+      reps: paced(w.reps, w.name) ?? "",
+      notes: paced(w.notes, w.name) ?? "",
+    }));
+    return {
+      ...(steps.length ? { warmup: steps } : {}),
+      preparation: written ? undefined : paced(session.preparation),
+    };
+  };
   return snapshot.sessions.map((session) => ({
     ...session,
+    ...(paces
+      ? {
+          ...warmup(session),
+          guidance: paced(session.guidance),
+          cooldown: paced(session.cooldown),
+        }
+      : {}),
     exercises: session.exercises.map((exercise): ShownExercise => {
       const found = exerciseBasis(maxes, exercise, snapshot.loadBasis);
-      // Which max the percentages ask for, to suggest it when it is missing.
+      const erg = ergometer.test(exercise.name);
+      // Which max the text asks for, to suggest it when it is missing.
       const asked: number[] = [];
       const basis = (rm?: Rm) => {
         const kg = found(rm);
         if (kg === undefined) asked.push(rm ?? snapshot.loadBasis?.rm ?? 1);
         return kg;
       };
-      // Percentages in the notes («Al 78% del 5RM») gain kg too.
-      const notes = annotateLoads(exercise.notes, basis);
-      const withNotes = notes === exercise.notes ? {} : { shownNotes: notes };
-      if (!exercise.levels) {
-        // Personalized plans: "4 × 6 @ 70%" gains kg too, sets unchanged.
-        const text = shownText(exercise);
-        const shown = annotateLoads(text, basis);
-        const missing = missingMax(exercise, asked);
-        if (shown === text && notes === exercise.notes && !missing.missingMax)
-          return exercise;
-        return {
-          ...exercise,
-          ...(shown === text ? {} : { shown }),
-          ...withNotes,
-          ...missing,
-        };
-      }
-      const p = levelPrescription(exercise, level);
-      const text = annotateLoads(p.text, basis);
+      const missingPaces: string[] = [];
+      const annotate = (text: string, notes = false) => {
+        let out = text;
+        if (!erg) {
+          out = annotateLoads(out, basis);
+          if (!exercise.test) out = annotateMaxes(out, basis, notes);
+        }
+        const pace = paces?.annotate(out, exercise.name);
+        if (pace?.missing) missingPaces.push(pace.missing);
+        return pace?.text ?? out;
+      };
+      const p = exercise.levels && levelPrescription(exercise, level);
+      const text = p ? p.text : shownText(exercise);
+      const shown = annotate(text);
+      const notes = annotate(exercise.notes, true);
+      const extra = {
+        // A test is there to find the max: nothing to record before it.
+        ...(exercise.test ? {} : missingMax(exercise, asked)),
+        ...(missingPaces.length ? { missingPace: missingPaces[0] } : {}),
+      };
+      // Nothing to add: the same object, so nothing changes on screen.
+      if (
+        !p &&
+        shown === text &&
+        notes === exercise.notes &&
+        !Object.keys(extra).length
+      )
+        return exercise;
       return {
         ...exercise,
-        sets: p.sets,
-        shown: text,
-        ...withNotes,
-        ...missingMax(exercise, asked),
+        ...(p ? { sets: p.sets } : {}),
+        ...(p || shown !== text ? { shown } : {}),
+        ...(notes === exercise.notes ? {} : { shownNotes: notes }),
+        ...extra,
       };
     }),
   }));

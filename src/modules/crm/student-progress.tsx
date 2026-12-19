@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   ChartNoAxesCombined,
+  Footprints,
   Gauge,
   History,
   Ruler,
@@ -13,6 +14,7 @@ import { RacesPanel } from "./cycle-feedback-view";
 import type { RaceCommand } from "./cycle-feedback";
 import type { StudentPortalData } from "./student-portal-model";
 import { WorkoutLoadChart } from "./workout-load-chart";
+import { PacesPanel } from "./paces-panel";
 import { BodyPanel, TestsPanel } from "./progress-view";
 import type { ProgressCommand } from "./progress-records";
 import { MaxesPanel, WorkoutHistory } from "./workout-log-view";
@@ -20,6 +22,7 @@ import type { LoggedSession, MaxCommand } from "./workout-log";
 
 const tabs = [
   { value: "carichi", label: "Carichi", Icon: ChartNoAxesCombined },
+  { value: "ritmi", label: "Ritmi", Icon: Footprints },
   { value: "corpo", label: "Corpo", Icon: Ruler },
   { value: "test", label: "Test", Icon: Gauge },
   { value: "storico", label: "Storico", Icon: History },
@@ -62,7 +65,7 @@ export function StudentProgress({
     >
       <Tabs.List
         aria-label="Sezioni dei progressi"
-        className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1 sm:inline-grid"
+        className="grid grid-cols-6 gap-1 rounded-xl border bg-card p-1 sm:inline-grid"
       >
         {tabs.map(({ value, label, Icon }) => (
           <Tabs.Trigger
@@ -94,6 +97,9 @@ export function StudentProgress({
             onCommand={onMax}
           />
         </div>
+      </Tabs.Content>
+      <Tabs.Content value="ritmi" forceMount className={cn(tabPanel, panel)}>
+        <PacesPanel data={data} today={today} onCommand={onProgress} />
       </Tabs.Content>
       <Tabs.Content value="corpo" forceMount className={cn(tabPanel, panel)}>
         <BodyPanel data={data} today={today} onCommand={onProgress} />

@@ -147,10 +147,10 @@ const terms: (GlossaryTerm & { pattern: RegExp })[] = [
     meaning: "Il ritmo che vuoi tenere in gara.",
   },
   {
-    term: "P3K",
-    pattern: /\bP3K\b/,
+    term: "P3K, P5K, P10K",
+    pattern: /\bP\d{1,2}K\b|\bP\d{1,2}\s*[+−–-]\s*\d/,
     meaning:
-      "Il tuo ritmo sui 3 km al massimo, usato come riferimento per gli altri ritmi.",
+      "Il tuo ritmo al km sulla distanza indicata (P3K = sui 3 km), usato come riferimento per gli altri ritmi.",
   },
   {
     term: "Float",

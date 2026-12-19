@@ -43,7 +43,8 @@ import {
   type ShownExercise,
 } from "./guided-loads";
 import { warmupExercises } from "./warmup";
-import { threeKmPace, type TestResult } from "./progress-records";
+import type { TestResult } from "./progress-records";
+import { planPaces } from "./run-paces";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { todayRome } from "./fitness-logic";
 import {
@@ -193,6 +194,12 @@ function ExerciseList({
                   <p className="mt-1 text-xs text-muted-foreground">
                     Per vedere i kg registra il tuo {exercise.missingMax} in
                     Progressi → Carichi.
+                  </p>
+                )}
+                {exercise.missingPace && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Per vedere il tuo ritmo registra il tempo sui{" "}
+                    {exercise.missingPace} in Progressi → Ritmi.
                   </p>
                 )}
                 {exercise.restSeconds > 0 && (
@@ -374,6 +381,12 @@ function WorkoutGuide({
                   <p className="mt-2 text-xs text-muted-foreground">
                     Per vedere i kg registra il tuo {exercise.missingMax} in
                     Progressi → Carichi.
+                  </p>
+                )}
+                {exercise.missingPace && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Per vedere il tuo ritmo registra il tempo sui{" "}
+                    {exercise.missingPace} in Progressi → Ritmi.
                   </p>
                 )}
                 {exercise.restSeconds > 0 && (
@@ -563,15 +576,21 @@ export function StudentPlan({
   onSave?: (input: WorkoutInput) => Promise<boolean>;
   /** Student maxes, to turn guided percentages into kg. */
   maxes?: MaxRecord[];
-  /** Student tests, for pace zones written relative to the 3 km pace. */
+  /** Student tests, to turn the paces of the plan into their own. */
   testResults?: TestResult[];
   /** «Programma 2 di 3» of the package. */
   place?: string;
 }) {
-  // Guided blocks show only the student's level, with kg from their maxes.
+  // Guided blocks show only the student's level; loads and paces are their own.
+  const paces = planPaces(assignment.snapshot, testResults);
   const plan = {
     ...assignment.snapshot,
-    sessions: studentSessions(assignment.snapshot, assignment.level, maxes),
+    sessions: studentSessions(
+      assignment.snapshot,
+      assignment.level,
+      maxes,
+      paces,
+    ),
   };
   const required = plan.sessions.filter((s) => !s.optional);
   const interactive = Boolean(onSave || preview);
@@ -685,7 +704,7 @@ export function StudentPlan({
               program={plan.program}
               intro={plan.intro}
               sessions={plan.sessions}
-              p3k={threeKmPace(testResults ?? [])}
+              zones={paces.zones}
             />
           </aside>
         )}

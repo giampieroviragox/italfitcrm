@@ -71,6 +71,15 @@ export const fitnessTests = [
     description: "Dopo il riscaldamento, 1 km il più veloce possibile.",
   },
   {
+    id: "run-2k",
+    group: "Corsa",
+    label: "2 km al massimo",
+    unit: "time",
+    better: "lower",
+    distance: 2000,
+    description: "2 km il più veloce possibile (2 km TT).",
+  },
+  {
     id: "run-3k",
     group: "Corsa",
     label: "3 km al massimo",
@@ -96,6 +105,24 @@ export const fitnessTests = [
     better: "lower",
     distance: 10000,
     description: "10 km il più veloce possibile, anche in gara.",
+  },
+  {
+    id: "run-21k",
+    group: "Corsa",
+    label: "Mezza maratona (21,1 km)",
+    unit: "time",
+    better: "lower",
+    distance: 21097.5,
+    description: "Il tuo tempo sulla mezza maratona, in gara o in allenamento.",
+  },
+  {
+    id: "run-42k",
+    group: "Corsa",
+    label: "Maratona (42,2 km)",
+    unit: "time",
+    better: "lower",
+    distance: 42195,
+    description: "Il tuo tempo sulla maratona.",
   },
   // Ergometers.
   {
@@ -186,6 +213,22 @@ export type FitnessTest = (typeof fitnessTests)[number];
 export type FitnessTestId = FitnessTest["id"];
 export const fitnessTest = (id: string) =>
   fitnessTests.find((t) => t.id === id);
+/** Distances a student has a pace for; `main` ones are always listed. */
+export const runDistances = [
+  { id: "run-1k", km: 1, label: "1 km", main: false },
+  { id: "run-2k", km: 2, label: "2 km", main: false },
+  { id: "run-3k", km: 3, label: "3 km", main: true },
+  { id: "run-5k", km: 5, label: "5 km", main: true },
+  { id: "run-10k", km: 10, label: "10 km", main: true },
+  { id: "run-21k", km: 21.0975, label: "21 km (mezza)", main: true },
+  { id: "run-42k", km: 42.195, label: "42 km (maratona)", main: true },
+] as const satisfies readonly {
+  id: FitnessTestId;
+  km: number;
+  label: string;
+  main: boolean;
+}[];
+export type RunDistance = (typeof runDistances)[number];
 export const testUnitLabels = {
   m: "metri",
   time: "tempo",
@@ -391,7 +434,7 @@ export const paceLabel = (secondsPerKm: number) =>
   `${formatDuration(secondsPerKm)}/km`;
 
 /** Riegel: time on another distance from a race result. */
-const riegel = (seconds: number, from: number, to: number) =>
+export const riegel = (seconds: number, from: number, to: number) =>
   seconds * (to / from) ** 1.06;
 
 export interface EstimatedPaces {
@@ -414,7 +457,12 @@ export function estimatedPaces(results: TestResult[]): EstimatedPaces | null {
       (a, b) =>
         b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
     );
-  const latest = running[0];
+  // Several distances recorded on the same day: the closest to 5 km.
+  const far = (r: TestResult) =>
+    Math.abs(Math.log((fitnessTest(r.test)!.distance ?? r.value) / 5000));
+  const latest = running
+    .filter((r) => r.date === running[0]!.date)
+    .toSorted((a, b) => far(a) - far(b))[0];
   if (!latest) return null;
   const test = fitnessTest(latest.test)!;
   // Cooper: metres in 12 minutes, i.e. a race of that distance in 720 s.
@@ -447,6 +495,11 @@ export function estimatedPaces(results: TestResult[]): EstimatedPaces | null {
         time: formatDuration(at(21097.5)),
         pace: paceLabel(half),
       },
+      {
+        label: "Maratona",
+        time: formatDuration(at(42195)),
+        pace: paceLabel(pace(42195)),
+      },
     ],
     zones: [
       {
@@ -464,54 +517,12 @@ export function estimatedPaces(results: TestResult[]): EstimatedPaces | null {
   };
 }
 
-/**
- * The student's pace on 3 km (seconds per km): from a 3 km test, else
- * estimated from the latest running test. It is the «P3K» of the plans.
- */
-export function threeKmPace(results: TestResult[]): number | undefined {
-  const running = results
-    .filter((r) => fitnessTest(r.test)?.group === "Corsa")
-    .toSorted(
-      (a, b) =>
-        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
-    );
-  const direct = running.find((r) => r.test === "run-3k");
-  if (direct) return direct.value / 3;
-  const latest = running[0];
-  if (!latest) return undefined;
-  const test = fitnessTest(latest.test)!;
-  const [seconds, metres] =
-    test.id === "cooper" ? [720, latest.value] : [latest.value, test.distance];
-  if (!metres || !(seconds > 0)) return undefined;
-  return riegel(seconds, metres, 3000) / 3;
-}
-
-/**
- * «P3K + 60″/km» → «≈ 5:10/km» with the student's 3 km pace; ranges
- * («P3K + 40–45″») give a range. Undefined when the zone is not written
- * relative to P3K or the pace is unknown.
- */
-export function relativePace(text: string, p3k: number | undefined) {
-  if (!p3k) return undefined;
-  const m =
-    /P3K\s*(?:([+−-])\s*(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*(?:″|"|s|sec)?)?/i.exec(
-      text,
-    );
-  if (!m) return undefined;
-  const sign = m[1] === "+" ? 1 : m[1] ? -1 : 0;
-  const offsets = [Number(m[2] ?? 0), ...(m[3] ? [Number(m[3])] : [])];
-  return offsets
-    .map((o) => formatDuration(p3k + sign * o))
-    .join("–")
-    .concat("/km");
-}
-
 /** Results that come from the initial questionnaire: never removed, never stored. */
 export const isQuestionnaireResult = (r: Pick<TestResult, "id">) =>
   r.id.startsWith("questionario-");
 
 /**
- * The questionnaire as the first test results: best times on 5 and 10 km,
+ * The questionnaire as the first test results: best times on 5, 10 and 21 km,
  * pull-ups and push-ups, on the day it was sent. Together with the recorded
  * tests they give the history and the paces.
  */
@@ -531,6 +542,7 @@ export function studentTestResults(
   const from: [FitnessTestId, number | undefined][] = [
     ["run-5k", time(a.best5k)],
     ["run-10k", time(a.best10k)],
+    ["run-21k", time(a.best21k)],
     ["pull-up-max", reps(a.pullUps)],
     ["push-up-max", reps(a.pushUps)],
   ];
