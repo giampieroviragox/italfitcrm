@@ -169,7 +169,13 @@ test("plan value splits the price over the included cycles; guided cycles are no
     version: 1,
     tiers: [],
     properties: [],
-    admins: [{ id: "giorgio", name: "Giorgio", compensationPercent: 50 }],
+    admins: [
+      {
+        id: "giorgio",
+        name: "Giorgio",
+        compensationFees: { 3: 3000, 6: 2500, 12: 1500 },
+      },
+    ],
     students: [
       {
         id: "anna",
@@ -191,6 +197,18 @@ test("plan value splits the price over the included cycles; guided cycles are no
     [
       ["c1", 3334],
       ["c2", 3333],
+    ],
+  );
+  // 30 € for each program of the package; none for a fourth cycle or a guided one.
+  assert.deepEqual(
+    ["2026-11", "2026-12", "2027-01"].flatMap((m) =>
+      planRows(state, m).map((r) => [r.assignmentId, r.compensation]),
+    ),
+    [
+      ["c1", 3000],
+      ["c2", 3000],
+      ["c3", 3000],
+      ["c4", 0],
     ],
   );
   assert.deepEqual(

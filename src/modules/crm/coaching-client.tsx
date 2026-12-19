@@ -16,8 +16,8 @@ import {
 } from "./online-coaching";
 import {
   PlanCoachSelect,
+  ProgramCoachSelect,
   SubscriptionStatusBadge,
-  coachLabel,
   durationLabel,
 } from "./online-coaching-view";
 import {
@@ -148,7 +148,7 @@ export function CoachingClient({ id }: { id: string }) {
       assignment={a}
       place={placeLabel(a)}
       onArchive={canPlans ? () => setArchiving(a) : undefined}
-      coachControl={canPlans ? <PlanCoachSelect assignment={a} /> : undefined}
+      coachControl={<PlanCoachSelect assignment={a} />}
     />
   );
   const closedCycle = (a: PlanAssignment) => (
@@ -317,8 +317,6 @@ export function CoachingClient({ id }: { id: string }) {
                     {formatDate(subscription.startsOn)} →{" "}
                     {formatDate(subscription.endsOn)}
                   </dd>
-                  <dt className="text-muted-foreground">Coach</dt>
-                  <dd>{coachLabel(state, subscription.coachId)}</dd>
                 </dl>
                 <h3 className="mt-4 text-xs font-medium text-muted-foreground">
                   Programmi del pacchetto
@@ -346,6 +344,13 @@ export function CoachingClient({ id }: { id: string }) {
                             {formatDay(slot.startsOn)} →{" "}
                             {formatDay(slot.endsOn)}
                           </span>
+                          {!slot.before && !student.archived && (
+                            <ProgramCoachSelect
+                              studentId={id}
+                              subscription={subscription}
+                              slot={slot}
+                            />
+                          )}
                         </span>
                       </li>
                     ),

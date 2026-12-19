@@ -12,10 +12,11 @@ import { StudentIdentity } from "@/modules/students/components/student-identity"
 import { todayRome } from "./fitness-logic";
 import { normalize } from "./model";
 import {
-  assignmentCoachId,
   daysBetween,
   includedPlans,
+  packageCoachIds,
   plansDelivered,
+  programCoachId,
   type SubscriptionStatus,
 } from "./online-coaching";
 import { coachingRows, coachingTodo } from "./coaching-todo";
@@ -61,12 +62,28 @@ export function OnlineCoachingWorkspace() {
       studentAccess(state, s).coaching,
   );
   const todo = coachingTodo(state, rows, today);
+  type Row = (typeof rows)[number];
+  // The coach belongs to each program: the next one when it has to be made.
+  const nextCoach = (r: Row) =>
+    programCoachId(
+      r.subscription,
+      plansDelivered(r.assigned, r.subscription) + 1,
+    );
+  const coachIds = new Map(
+    rows.map((r) => [
+      r.student.id,
+      packageCoachIds(state, r.student.id, r.subscription),
+    ]),
+  );
   const coaches = state.admins.filter((a) =>
-    rows.some((r) => r.subscription.coachId === a.id),
+    [...coachIds.values()].some((ids) => ids.includes(a.id)),
   );
   const q = normalize(query);
-  const matches = (r: (typeof rows)[number]) =>
-    (coach === "all" || r.subscription.coachId === coach) &&
+  const matches = (r: Row) =>
+    (coach === "all" ||
+      (status === "todo"
+        ? nextCoach(r) === coach
+        : coachIds.get(r.student.id)!.includes(coach))) &&
     (!q ||
       normalize(
         `${r.student.firstName} ${r.student.lastName} ${r.student.email}`,
@@ -84,21 +101,6 @@ export function OnlineCoachingWorkspace() {
         order[a.status] - order[b.status] ||
         a.subscription.endsOn.localeCompare(b.subscription.endsOn),
     );
-  // Plans followed by someone other than the subscription coach, e.g. "· 3 con Marta".
-  const otherCoaches = (
-    assigned: (typeof rows)[number]["assigned"],
-    subscriptionCoach: string,
-  ) => {
-    const counts = new Map<string, number>();
-    for (const a of assigned) {
-      const id = assignmentCoachId(state, a);
-      if (id && id !== subscriptionCoach)
-        counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-    return [...counts]
-      .map(([id, n]) => ` · ${n} con ${coachLabel(state, id)}`)
-      .join("");
-  };
   const count = (s: SubscriptionStatus) =>
     rows.filter((r) => r.status === s).length;
   const filtered =
@@ -187,8 +189,9 @@ export function OnlineCoachingWorkspace() {
               </span>
             </div>
             <ul className="divide-y">
-              {todoVisible.map(
-                ({ student, subscription: s, due, assigned }, i) => (
+              {todoVisible.map((row, i) => {
+                const { student, subscription: s, due, assigned } = row;
+                return (
                   <li key={student.id}>
                     <Link
                       href={`/admin/coaching-online/${encodeURIComponent(student.id)}`}
@@ -197,6 +200,9 @@ export function OnlineCoachingWorkspace() {
                       <StudentIdentity student={student} index={i} />
                       <p className="text-muted-foreground">
                         {dueText(due, today)}
+                        <span className="block text-xs">
+                          Coach: {coachLabel(state, nextCoach(row))}
+                        </span>
                       </p>
                       <p className="text-xs text-muted-foreground tabular-nums sm:text-right">
                         {due.dueOn <= today
@@ -207,8 +213,8 @@ export function OnlineCoachingWorkspace() {
                       </p>
                     </Link>
                   </li>
-                ),
-              )}
+                );
+              })}
             </ul>
           </section>
         ) : (
@@ -286,12 +292,14 @@ export function OnlineCoachingWorkspace() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate">
-                          {coachLabel(state, s.coachId)}
+                          {coachIds
+                            .get(student.id)!
+                            .map((id) => coachLabel(state, id))
+                            .join(", ")}
                         </p>
                         <p className="text-muted-foreground tabular-nums">
                           Piani {plansDelivered(assigned, s)} di{" "}
                           {includedPlans(s)}
-                          {otherCoaches(assigned, s.coachId)}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">

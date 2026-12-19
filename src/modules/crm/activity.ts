@@ -18,6 +18,7 @@ import { statusLabels } from "../students/config.ts";
 import {
   assignmentCoachId,
   type OnlineSubscription,
+  programCoachId,
 } from "./online-coaching.ts";
 import { formatKg, type MaxRecord } from "./workout-log.ts";
 import {
@@ -221,6 +222,9 @@ export function studentChanges(
       changes.push({ text: "Proprietà CRM aggiornate", details: properties });
     changes.push(...subscriptionChanges(old, student, next));
     changes.push(...shopChanges(old.shopPurchases, student.shopPurchases));
+    // Without the values: the history is read by who may not see them.
+    if (different(old.billingDetails, student.billingDetails))
+      changes.push({ text: "Dati di fatturazione aggiornati", details: [] });
     changes.push(...maxChanges(old, student));
     changes.push(...progressChanges(old, student));
     changes.push(...feedbackChanges(old, student, next));
@@ -424,7 +428,7 @@ function subscriptionDetails(s: OnlineSubscription, state: CrmState) {
   return [
     `Durata: ${s.durationMonths} mesi · ${s.durationMonths} piani inclusi`,
     `Periodo: ${day(s.startsOn)} → ${day(s.endsOn)}`,
-    `Coach: ${state.admins.find((a) => a.id === s.coachId)?.name ?? "—"}`,
+    `Coach predefinito: ${state.admins.find((a) => a.id === s.coachId)?.name ?? "—"}`,
     `Prezzo: ${euros(s.price)}`,
   ];
 }
@@ -446,6 +450,20 @@ function subscriptionChanges(
           },
         ];
       if (!different(previous, s)) return [];
+      if (different(previous.programCoaches, s.programCoaches)) {
+        const name = (sub: OnlineSubscription, n: string) =>
+          next.admins.find((a) => a.id === programCoachId(sub, Number(n)))
+            ?.name ?? "—";
+        return Object.keys(s.programCoaches ?? {})
+          .filter((n) => name(previous, n) !== name(s, n))
+          .map((n) => ({
+            text: "Coach del programma aggiornato",
+            details: [
+              `Programma ${n} di ${s.durationMonths}`,
+              `Coach: ${name(previous, n)} → ${name(s, n)}`,
+            ],
+          }));
+      }
       const newPayments = (s.payments ?? []).slice(
         previous.payments?.length ?? 0,
       );

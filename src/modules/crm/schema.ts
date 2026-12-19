@@ -1,7 +1,12 @@
 import { lessonWallet } from "./lesson-wallet.ts";
 import { archivedRecords } from "./archive-restore.ts";
-import { onlineReceipts, onlineSubscriptions } from "./online-coaching.ts";
+import {
+  onlineReceipts,
+  onlineSubscriptions,
+  programFees,
+} from "./online-coaching.ts";
 import { shopPurchases } from "./shop-orders.ts";
+import { billingDetails } from "./billing-details.ts";
 import { maxRecords } from "./workout-log.ts";
 import { bodyMeasurements, testResults } from "./progress-records.ts";
 import { cycleFeedbacks, races } from "./cycle-feedback.ts";
@@ -186,6 +191,8 @@ export function isCrmState(v: unknown): v is CrmState {
           onlineReceipts.safeParse(s.onlineReceipts).success) &&
         (s.shopPurchases === undefined ||
           shopPurchases.safeParse(s.shopPurchases).success) &&
+        (s.billingDetails === undefined ||
+          billingDetails.safeParse(s.billingDetails).success) &&
         (s.onlineSubscriptions === undefined ||
           onlineSubscriptions.safeParse(s.onlineSubscriptions).success) &&
         (s.workoutEntries === undefined ||
@@ -234,11 +241,8 @@ export function isCrmState(v: unknown): v is CrmState {
           (Array.isArray(a.permissions) &&
             a.permissions.every(isPermission) &&
             new Set(a.permissions).size === a.permissions.length)) &&
-        (a.compensationPercent === undefined ||
-          (typeof a.compensationPercent === "number" &&
-            Number.isFinite(a.compensationPercent) &&
-            a.compensationPercent >= 0 &&
-            a.compensationPercent <= 100)) &&
+        (a.compensationFees === undefined ||
+          programFees.safeParse(a.compensationFees).success) &&
         ["draft", "active"].includes(String(a.status)) &&
         (a.avatarUrl === undefined || validCoachImage(a.avatarUrl)) &&
         (a.availability === undefined || isAvailability(a.availability)),

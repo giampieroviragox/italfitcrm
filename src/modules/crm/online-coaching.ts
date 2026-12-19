@@ -19,6 +19,15 @@ const day = z.string().refine(validDate, "Data non valida.");
 export const coachingDurations = [3, 6, 12] as const;
 export type CoachingDuration = (typeof coachingDurations)[number];
 const duration = z.union([z.literal(3), z.literal(6), z.literal(12)]);
+/** What a coach earns for each program, by length of the client's package. */
+export type ProgramFees = Record<CoachingDuration, number>;
+const fee = z.number().int().min(0).max(1_000_000);
+/** «30 € · 25 € · 15 €», for packages of 3, 6 and 12 months. */
+export const feesLabel = (fees: ProgramFees) =>
+  coachingDurations
+    .map((d) => `${(fees[d] / 100).toLocaleString("it-IT")} €`)
+    .join(" · ");
+export const programFees = z.object({ 3: fee, 6: fee, 12: fee });
 /** Listino Coaching online, in centesimi. */
 export const coachingPrices: Record<CoachingDuration, number> = {
   3: 39_000,
@@ -53,6 +62,13 @@ export const onlineSubscription = z.object({
    * count toward the included plans although they are not assigned here.
    */
   plansBefore: z.number().int().min(0).max(12).optional(),
+  /**
+   * Coach of single programs of the package, by number («Programma 2 di 3»):
+   * the coach belongs to the program, `coachId` is only the default one.
+   */
+  programCoaches: z
+    .record(z.string().regex(/^[1-9]\d?$/), identifier)
+    .optional(),
   /** Website order (WooCommerce) that created it: the same order is applied once. */
   orderId: z.string().min(1).max(40).optional(),
 });
@@ -78,6 +94,14 @@ export const coachingCommand = z.discriminatedUnion("action", [
     action: z.literal("archive"),
     studentId: identifier,
     subscriptionId: identifier,
+  }),
+  z.object({
+    /** Gives one program of the package to a coach, prepared or not. */
+    action: z.literal("programCoach"),
+    studentId: identifier,
+    subscriptionId: identifier,
+    number: z.number().int().min(1).max(99),
+    coachId: identifier,
   }),
   z.object({
     action: z.literal("payment"),
@@ -288,6 +312,30 @@ export function packageSlots(
   return slots;
 }
 
+/** Coach of a program of the package, by its number. */
+export const programCoachId = (
+  s: Pick<OnlineSubscription, "coachId" | "programCoaches">,
+  number: number,
+) => s.programCoaches?.[String(number)] ?? s.coachId;
+
+/** Who follows the programs of a package, except those before the CRM. */
+export function packageCoachIds(
+  state: CrmState,
+  studentId: string,
+  s: OnlineSubscription,
+) {
+  const ids = packageSlots(state.assignments ?? [], studentId, s).flatMap(
+    (slot) => {
+      if (slot.before) return [];
+      const id = slot.assignment
+        ? assignmentCoachId(state, slot.assignment)
+        : programCoachId(s, slot.number);
+      return id ? [id] : [];
+    },
+  );
+  return [...new Set(ids.length ? ids : [s.coachId])];
+}
+
 /** Where a plan sits in the client's packages: «Programma 2 di 3». */
 export function packagePlace(
   assignment: PlanAssignment,
@@ -364,7 +412,10 @@ export function referenceCoachId(state: CrmState, student: CrmStudent) {
   return state.admins.find((a) => normalize(coachName(a.name)) === name)?.id;
 }
 
-/** Default coach for a plan starting on a day (or in a month): the subscription coach, else the reference coach. */
+/**
+ * Coach of a plan starting on a day (or in a month): the one chosen for that
+ * program of the package, else the package default, else the reference coach.
+ */
 export function defaultPlanCoachId(
   state: CrmState,
   student: CrmStudent,
@@ -375,7 +426,17 @@ export function defaultPlanCoachId(
     : dayOrMonth.length === 7
       ? subscriptionForMonth(student.onlineSubscriptions, dayOrMonth)
       : subscriptionForDate(student.onlineSubscriptions, dayOrMonth);
-  return subscription?.coachId ?? referenceCoachId(state, student);
+  if (!subscription || !dayOrMonth) return referenceCoachId(state, student);
+  const day = dayOrMonth.length === 7 ? `${dayOrMonth}-01` : dayOrMonth;
+  const earlier = assignmentsInPeriod(
+    state.assignments ?? [],
+    student.id,
+    subscription,
+  ).filter((a) => assignmentPeriod(a).startsOn < day);
+  return programCoachId(
+    subscription,
+    plansDelivered(earlier, subscription) + 1,
+  );
 }
 
 /** Coach who follows (and is credited for) an assigned plan. */
@@ -420,6 +481,57 @@ function validInput(
     );
 }
 
+function setProgramCoach(
+  state: CrmState,
+  student: CrmStudent,
+  {
+    subscriptionId,
+    number,
+    coachId,
+  }: Extract<CoachingCommand, { action: "programCoach" }>,
+): CrmState {
+  const subscription = student.onlineSubscriptions?.find(
+    (s) => s.id === subscriptionId,
+  );
+  const slot =
+    subscription &&
+    packageSlots(state.assignments ?? [], student.id, subscription).find(
+      (s) => s.number === number,
+    );
+  if (!slot)
+    throw new Error("Il programma non esiste più. Ricarica e riprova.");
+  if (slot.before)
+    throw new Error("Questo programma è stato consegnato prima del CRM.");
+  if (!state.admins.some((admin) => admin.id === coachId))
+    throw new Error("Seleziona un coach del team.");
+  return {
+    ...state,
+    students: state.students.map((s) =>
+      s.id === student.id
+        ? {
+            ...s,
+            onlineSubscriptions: s.onlineSubscriptions!.map((x) =>
+              x.id === subscriptionId
+                ? {
+                    ...x,
+                    programCoaches: {
+                      ...x.programCoaches,
+                      [String(number)]: coachId,
+                    },
+                  }
+                : x,
+            ),
+          }
+        : s,
+    ),
+    assignments: slot.assignment
+      ? state.assignments!.map((a) =>
+          a.id === slot.assignment!.id ? { ...a, coachId } : a,
+        )
+      : state.assignments,
+  };
+}
+
 export function applyCoachingCommand(
   state: CrmState,
   command: CoachingCommand,
@@ -432,6 +544,8 @@ export function applyCoachingCommand(
     throw new Error("Ripristina lo studente prima di gestire l’abbonamento.");
   if (command.action === "review")
     return reviewOnlineReceipt(state, student, command, now, actorName);
+  if (command.action === "programCoach")
+    return setProgramCoach(state, student, command);
   const current = student.onlineSubscriptions ?? [];
   let next: OnlineSubscription[];
   let aside: Pick<CrmStudent, "archivedRecords"> = {};

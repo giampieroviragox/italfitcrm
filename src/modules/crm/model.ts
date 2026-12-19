@@ -58,6 +58,8 @@ export interface CrmStudent extends Omit<Student, "tierId"> {
   onlineReceipts?: import("./lesson-wallet.ts").Receipt[];
   /** Orders from the website: what was bought and paid. */
   shopPurchases?: import("./shop-orders.ts").ShopPurchase[];
+  /** Invoice data from the website checkout; only for who keeps the accounts. */
+  billingDetails?: import("./billing-details.ts").BillingDetails;
   /** Taken away from the record but never deleted: can be restored. */
   archivedRecords?: import("./archived-records.ts").ArchivedRecord[];
   maxes?: import("./workout-log.ts").MaxRecord[];
@@ -94,8 +96,8 @@ export interface AdminMember {
   teamRole?: import("./permissions.ts").TeamRole;
   /** Custom permissions; when absent the role preset applies. */
   permissions?: import("./permissions.ts").Permission[];
-  /** Coach share of each monthly plan they follow, in percent. */
-  compensationPercent?: number;
+  /** Paid for each program they follow, by package length (cents). */
+  compensationFees?: import("./online-coaching.ts").ProgramFees;
 }
 export interface CrmState {
   version: 1;

@@ -42,7 +42,7 @@ export function validateStaffUpdate(
         status: a.status,
         teamRole: a.teamRole,
         permissions: a.permissions,
-        compensationPercent: a.compensationPercent,
+        compensationFees: a.compensationFees,
       })),
     );
   if (
@@ -118,6 +118,7 @@ export function validateStaffUpdate(
         onlineSubscriptions: old?.onlineSubscriptions,
         onlineReceipts: old?.onlineReceipts,
         shopPurchases: old?.shopPurchases,
+        billingDetails: old?.billingDetails,
         archivedRecords: old?.archivedRecords,
         maxes: old?.maxes,
         measurements: old?.measurements,

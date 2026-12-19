@@ -1,9 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { CrmState } from "../model";
+import type { CrmState, CrmStudent } from "../model";
 import { formatDay, guidedLabel, levelLabel } from "../plan-cycles";
 import { applyShopOrder, shopName, type ShopOrder } from "../shop-orders";
 import { defaultCoachName } from "../student-coach";
+import { studentAccess } from "../tier-access";
 import { prepareTransition } from "../transition";
 import { prepareAccessLink } from "./access-link";
 import { sendAccessEmail } from "./access-email";
@@ -31,7 +32,8 @@ export interface ShopOrderOutcome {
   subscriptions: number;
   guided: number;
   unknown: string[];
-  invite: "sent" | "already" | "paused" | "disabled" | "failed";
+  merchandise: number;
+  invite: "sent" | "already" | "none" | "paused" | "disabled" | "failed";
 }
 
 /**
@@ -40,6 +42,12 @@ export interface ShopOrderOutcome {
  * invites new clients from their profile when ready.
  */
 export const shopAutoInvite = () => process.env.SHOP_AUTO_INVITE === "true";
+
+/** Who bought only merchandise has nothing to open in the student area. */
+function needsAccount(state: CrmState, student: CrmStudent) {
+  const services = studentAccess(state, student);
+  return services.plans || services.lessons;
+}
 
 /**
  * Records a paid website order in the CRM and, for a client without an
@@ -70,7 +78,7 @@ export async function applyPaidShopOrder(
       coachName: defaultCoachName,
       now: new Date(),
     });
-    if (result.already) break;
+    if (result.already && result.state === current.state) break;
     const buyerId = result.studentId;
     const buyer = result.state.students.find((s) => s.id === buyerId);
     const note = [
@@ -89,28 +97,36 @@ export async function applyPaidShopOrder(
             `Prodotto non riconosciuto: ${result.unknown.join(", ")}. Controlla tier e abbonamento.`,
           ]
         : []),
-      ...(!shopAutoInvite() && !buyer?.access
+      ...(result.merchandise.length
+        ? [`Merchandising: ${result.merchandise.join(", ")}.`]
+        : []),
+      ...(!shopAutoInvite() &&
+      buyer &&
+      !buyer.access &&
+      needsAccount(result.state, buyer)
         ? ["Invito non inviato: mandalo dalla scheda quando è pronto."]
         : []),
     ].join(" ");
-    const next = {
-      ...result.state,
-      students: result.state.students.map((s) =>
-        s.id === buyerId
-          ? {
-              ...s,
-              notes: [
-                ...(s.notes ?? []),
-                {
-                  id: crypto.randomUUID(),
-                  text: note,
-                  createdAt: new Date().toISOString(),
-                },
-              ],
-            }
-          : s,
-      ),
-    };
+    const next = result.already
+      ? result.state
+      : {
+          ...result.state,
+          students: result.state.students.map((s) =>
+            s.id === buyerId
+              ? {
+                  ...s,
+                  notes: [
+                    ...(s.notes ?? []),
+                    {
+                      id: crypto.randomUUID(),
+                      text: note,
+                      createdAt: new Date().toISOString(),
+                    },
+                  ],
+                }
+              : s,
+          ),
+        };
     try {
       await writeCrm(
         owner.data.user_id,
@@ -129,7 +145,8 @@ export async function applyPaidShopOrder(
   const student = result.state.students.find((s) => s.id === result.studentId)!;
   let invite: ShopOrderOutcome["invite"] = "already";
   if (!student.access && !student.accessDisabled) {
-    if (!shopAutoInvite()) invite = "paused";
+    if (!needsAccount(result.state, student)) invite = "none";
+    else if (!shopAutoInvite()) invite = "paused";
     else if (!emailStatus().enabled) invite = "disabled";
     else
       try {
@@ -159,6 +176,7 @@ export async function applyPaidShopOrder(
     subscriptions: result.subscriptions.length,
     guided: result.guided.length,
     unknown: result.unknown,
+    merchandise: result.merchandise.length,
     invite,
   };
 }

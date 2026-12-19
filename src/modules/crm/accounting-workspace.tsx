@@ -14,10 +14,15 @@ import {
   lessonsMonth,
   onlineMonth,
   planRows,
+  type OnlinePayment,
 } from "./accounting";
+import type { CrmStudent } from "./model";
+import { billingCells, billingColumns } from "./billing-details";
+import { BillingLines } from "./billing-details-view";
 import { csvCell } from "./csv";
 import { todayRome } from "./fitness-logic";
 import { euro } from "./money";
+import { feesLabel } from "./online-coaching";
 import { downloadCsv } from "./payments-workspace";
 import { useCan, useCrm, useHydrated, useViewer } from "./store";
 import { LocalNotice, control } from "./ui";
@@ -107,6 +112,85 @@ const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 const csv = (rows: (string | number)[][]) =>
   "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 
+/** Payments of the month with the invoice data of who paid, and their CSV. */
+function PaymentsToInvoice({
+  title,
+  note,
+  file,
+  payments,
+  students,
+  empty,
+}: {
+  title: string;
+  note?: string;
+  file: string;
+  payments: OnlinePayment[];
+  students: CrmStudent[];
+  empty: string;
+}) {
+  const studentOf = (id: string) => students.find((s) => s.id === id);
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-sm text-muted-foreground">
+            Totale {euro(payments.reduce((sum, p) => sum + p.amount, 0))}
+            {note ? `, ${note}` : ""}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!payments.length}
+          onClick={() =>
+            downloadCsv(
+              file,
+              csv([
+                [
+                  "Data",
+                  "Studente",
+                  "Email",
+                  "Acquisto",
+                  "Importo (€)",
+                  ...billingColumns,
+                ],
+                ...payments.map((p) => {
+                  const student = studentOf(p.studentId);
+                  return [
+                    formatDate(p.date.slice(0, 10)),
+                    p.studentName,
+                    student?.email ?? "",
+                    p.item,
+                    amount(p.amount),
+                    ...billingCells(student),
+                  ];
+                }),
+              ]),
+            )
+          }
+        >
+          <Download className="size-4" /> Esporta CSV
+        </Button>
+      </div>
+      <Table
+        head={["Studente", "Acquisto", "Data", "Registrato da", "Importo"]}
+        rows={payments.map((p) => [
+          <div key="student" className="space-y-0.5">
+            {studentLink(p.studentId, p.studentName, "coaching")}
+            <BillingLines billing={studentOf(p.studentId)?.billingDetails} />
+          </div>,
+          p.item,
+          formatDate(p.date.slice(0, 10)),
+          p.by ?? "—",
+          euro(p.amount),
+        ])}
+        empty={empty}
+      />
+    </>
+  );
+}
+
 /** Monthly accounting; each tab is shown only to roles that may see it. */
 export function AccountingWorkspace() {
   const state = useCrm();
@@ -115,23 +199,21 @@ export function AccountingWorkspace() {
   const can = useCan();
   const today = todayRome();
   const [month, setMonth] = useState(today.slice(0, 7));
-  const ownPercent = state.admins.find(
+  const ownFees = state.admins.find(
     (a) => a.id === viewer?.recordId,
-  )?.compensationPercent;
+  )?.compensationFees;
   const tabs = [
     ...(can("accounting.online") &&
     can("accounting.lessons") &&
     can("compensation.all")
       ? [{ value: "summary", label: "Riepilogo" }]
       : []),
-    ...(can("accounting.online")
-      ? [{ value: "online", label: "Coaching online" }]
-      : []),
+    ...(can("accounting.online") ? [{ value: "online", label: "Online" }] : []),
     ...(can("accounting.lessons")
       ? [{ value: "lessons", label: "Lezioni" }]
       : []),
     // Only for who is paid on the plans: the accountant has none of her own.
-    ...(can("compensation.all") || can("plans") || ownPercent
+    ...(can("compensation.all") || can("plans") || ownFees
       ? [
           {
             value: "compensation",
@@ -262,7 +344,7 @@ export function AccountingWorkspace() {
       )}
 
       {active === "online" && (
-        <section className="space-y-5" aria-label="Contabilità Coaching online">
+        <section className="space-y-5" aria-label="Contabilità online">
           <OnlineReceiptsQueue
             students={state.students}
             title="Pagamenti da verificare"
@@ -346,17 +428,27 @@ export function AccountingWorkspace() {
             ])}
             empty="Nessun piano assegnato nel mese."
           />
-          <h2 className="text-lg font-semibold">Incassi del mese</h2>
-          <Table
-            head={["Studente", "Acquisto", "Data", "Registrato da", "Importo"]}
-            rows={online.payments.map((p) => [
-              studentLink(p.studentId, p.studentName, "coaching"),
-              p.item,
-              formatDate(p.date.slice(0, 10)),
-              p.by ?? "—",
-              euro(p.amount),
-            ])}
-            empty="Nessun incasso registrato nel mese."
+          <PaymentsToInvoice
+            title="Incassi Coaching online"
+            file={`coaching-online-${month}.csv`}
+            payments={online.payments}
+            students={state.students}
+            empty="Nessun incasso del Coaching online nel mese."
+          />
+          <PaymentsToInvoice
+            title="Incassi programmi guidati"
+            file={`programmi-guidati-${month}.csv`}
+            payments={online.guided}
+            students={state.students}
+            empty="Nessun incasso dei programmi guidati nel mese."
+          />
+          <PaymentsToInvoice
+            title="Merchandising"
+            note="spedizione compresa, escluso dagli incassi del mese qui sopra"
+            file={`merchandising-${month}.csv`}
+            payments={online.merchandise}
+            students={state.students}
+            empty="Nessun acquisto di merchandising nel mese."
           />
         </section>
       )}
@@ -412,16 +504,14 @@ export function AccountingWorkspace() {
             <Table
               head={[
                 "Coach",
-                "Percentuale",
-                "Piani seguiti",
-                "Valore piani",
+                "A programma (3 · 6 · 12 mesi)",
+                "Programmi seguiti",
                 "Compenso",
               ]}
               rows={coaches.map((c) => [
                 c.coachName,
-                c.percent ? `${c.percent}%` : "—",
+                c.fees ? feesLabel(c.fees) : "—",
                 c.plans,
-                euro(c.value),
                 euro(c.compensation),
               ])}
               empty=""
@@ -432,22 +522,24 @@ export function AccountingWorkspace() {
                 <Lock className="size-5" strokeWidth={1.75} />
               </span>
               <p className="max-w-sm text-sm text-muted-foreground">
-                Nessun compenso nel mese. I compensi si calcolano sui piani
-                mensili seguiti come coach, con la percentuale impostata dal
+                Nessun compenso nel mese. I compensi si calcolano sui programmi
+                personalizzati seguiti come coach, con le cifre impostate dal
                 super admin nel Team.
               </p>
             </div>
           )}
           {plans.length > 0 && (
             <>
-              <h2 className="text-lg font-semibold">Dettaglio piani</h2>
+              <h2 className="text-lg font-semibold">Dettaglio programmi</h2>
               <Table
-                head={["Studente", "Piano", "Coach", "Valore", "Compenso"]}
+                head={["Studente", "Piano", "Coach", "Pacchetto", "Compenso"]}
                 rows={plans.map((r) => [
                   r.studentName,
                   r.title,
                   coachName(r.coachId),
-                  euro(r.value),
+                  r.package
+                    ? `${r.package.months} mesi · programma ${r.package.number}`
+                    : "Fuori pacchetto",
                   euro(r.compensation),
                 ])}
                 empty=""

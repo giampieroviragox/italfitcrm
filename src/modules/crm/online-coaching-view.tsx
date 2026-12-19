@@ -21,6 +21,7 @@ import {
   defaultPaymentDay,
   includedPlans,
   plansDelivered,
+  programCoachId,
   nextDay,
   subscriptionOpen,
   subscriptionPaid,
@@ -28,11 +29,13 @@ import {
   subscriptionStatusLabels,
   type CoachingDuration,
   type OnlineSubscription,
+  type PackageSlot,
   type SubscriptionStatus,
 } from "./online-coaching";
 import { updateCrm, updateOnlineCoaching, useCan, useCrm } from "./store";
 import { ArchivedRecords } from "./archived-records-view";
 import { ReceiptList } from "./receipts-view";
+import { BillingLines } from "./billing-details-view";
 import type { PlanAssignment } from "./fitness-model";
 import { StatusPill, type PillTone } from "./status-pill";
 import { coachName } from "./student-coach";
@@ -228,7 +231,10 @@ function SubscriptionForm({
           </button>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Coach">
+          <Field
+            label="Coach predefinito"
+            hint="Per i programmi senza un coach scelto."
+          >
             <SelectControl
               required
               className={control}
@@ -352,8 +358,8 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
                     <SubscriptionStatusBadge status={status} />
                   </p>
                   <p className="text-muted-foreground">
-                    {formatDate(s.startsOn)} → {formatDate(s.endsOn)} · Coach{" "}
-                    {coachLabel(state, s.coachId)}
+                    {formatDate(s.startsOn)} → {formatDate(s.endsOn)} · Coach
+                    predefinito {coachLabel(state, s.coachId)}
                   </p>
                   <p className="text-muted-foreground tabular-nums">
                     Piani inclusi {includedPlans(s)} · assegnati nel periodo{" "}
@@ -427,6 +433,14 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
             Nessun abbonamento Coaching online.
           </p>
         )
+      )}
+      {can("accounting.online") && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Dati di fatturazione</h3>
+          <div className="rounded-xl border px-4 py-3 text-sm">
+            <BillingLines billing={student.billingDetails} showName />
+          </div>
+        </div>
       )}
       {money && (student.shopPurchases?.length ?? 0) > 0 && (
         <div className="space-y-2">
@@ -506,6 +520,69 @@ export function OnlineCoachingPanel({ student }: { student: CrmStudent }) {
   );
 }
 
+/** Coach of one program of a package, also before it is prepared. */
+export function ProgramCoachSelect({
+  studentId,
+  subscription,
+  slot,
+}: {
+  studentId: string;
+  subscription: OnlineSubscription;
+  slot: PackageSlot;
+}) {
+  const state = useCrm();
+  const can = useCan();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const coachId =
+    (slot.assignment && assignmentCoachId(state, slot.assignment)) ??
+    programCoachId(subscription, slot.number);
+  if (!can("coaching"))
+    return (
+      <p className="text-xs text-muted-foreground">
+        {coachLabel(state, coachId)}
+      </p>
+    );
+  return (
+    <div className="mt-1">
+      <SelectControl
+        aria-label={`Coach del programma ${slot.number}`}
+        className={control}
+        value={coachId}
+        disabled={pending}
+        onChange={async (e) => {
+          setPending(true);
+          setError("");
+          try {
+            await updateOnlineCoaching({
+              action: "programCoach",
+              studentId,
+              subscriptionId: subscription.id,
+              number: slot.number,
+              coachId: e.target.value,
+            });
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        {state.admins.map((admin) => (
+          <option key={admin.id} value={admin.id}>
+            {admin.name}
+          </option>
+        ))}
+      </SelectControl>
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Reassigns the coach of one plan; the coach is credited in the month the cycle starts. */
 export function PlanCoachSelect({
   assignment,
@@ -515,7 +592,14 @@ export function PlanCoachSelect({
   const state = useCrm();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const can = useCan();
   const effective = assignmentCoachId(state, assignment) ?? "";
+  if (!can("coaching"))
+    return (
+      <p className="text-sm text-muted-foreground">
+        {effective ? coachLabel(state, effective) : "—"}
+      </p>
+    );
   return (
     <div className="min-w-48 space-y-1">
       <SelectControl

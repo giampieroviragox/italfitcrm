@@ -12,12 +12,17 @@ import {
   assignmentCoachId,
   assignmentsInPeriod,
   includedPlans,
+  type ProgramFees,
   subscriptionForAssignment,
   subscriptionForMonth,
   subscriptionOpen,
 } from "./online-coaching.ts";
 import { activePlans, byStart } from "./plan-cycles.ts";
-import { guidedPayments, shopName } from "./shop-orders.ts";
+import {
+  guidedPayments,
+  merchandisePayments,
+  shopName,
+} from "./shop-orders.ts";
 
 /** Monthly figures for online coaching, lessons and coach compensation (cents). */
 const romeMonth = (iso: string) =>
@@ -31,13 +36,9 @@ const name = (s: CrmStudent) => `${s.firstName} ${s.lastName}`.trim();
 const monthNumber = (month: string) =>
   Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
 
-/**
- * Value of a monthly plan: its subscription price spread over the months.
- * The cents that do not divide evenly go to the first months, so the monthly
- * values always add up to the price.
- */
-export function planValue(state: CrmState, assignment: PlanAssignment) {
-  if (assignment.guidedCategory) return 0;
+/** The package of a plan and its place in it (from 0); none beyond the package. */
+function planPackage(state: CrmState, assignment: PlanAssignment) {
+  if (assignment.guidedCategory) return undefined;
   const student = state.students.find((s) => s.id === assignment.studentId);
   if (assignment.startsOn) {
     // Four-week cycles: the price is split over the included plans, in start order.
@@ -45,27 +46,38 @@ export function planValue(state: CrmState, assignment: PlanAssignment) {
       student?.onlineSubscriptions,
       assignment,
     );
-    if (!sub) return 0;
-    const plans = includedPlans(sub);
+    if (!sub) return undefined;
     const position = byStart(
       assignmentsInPeriod(state.assignments ?? [], assignment.studentId, sub),
     ).findIndex((a) => a.id === assignment.id);
     // Plans delivered before the CRM come first in the package.
     const index = position < 0 ? -1 : position + (sub.plansBefore ?? 0);
-    if (index < 0 || index >= plans) return 0;
-    const share = Math.floor(sub.price / plans);
-    return share + (index < sub.price - share * plans ? 1 : 0);
+    return index < 0 || index >= includedPlans(sub)
+      ? undefined
+      : { sub, index };
   }
   const sub = subscriptionForMonth(
     student?.onlineSubscriptions,
     assignment.month,
   );
-  if (!sub) return 0;
-  const share = Math.floor(sub.price / sub.durationMonths);
-  const extra = sub.price - share * sub.durationMonths;
+  if (!sub) return undefined;
   const index =
     monthNumber(assignment.month) - monthNumber(sub.startsOn.slice(0, 7));
-  return share + (index >= 0 && index < extra ? 1 : 0);
+  return { sub, index };
+}
+
+/**
+ * Value of a plan: the price of its package spread over the included plans.
+ * The cents that do not divide evenly go to the first ones, so the values
+ * always add up to the price.
+ */
+export function planValue(state: CrmState, assignment: PlanAssignment) {
+  const found = planPackage(state, assignment);
+  if (!found) return 0;
+  const { sub, index } = found;
+  const plans = includedPlans(sub);
+  const share = Math.floor(sub.price / plans);
+  return share + (index >= 0 && index < sub.price - share * plans ? 1 : 0);
 }
 
 export interface PlanRow {
@@ -74,6 +86,8 @@ export interface PlanRow {
   studentName: string;
   title: string;
   coachId?: string;
+  /** Length of the client's package and place in it, from 1. */
+  package?: { months: number; number: number };
   value: number;
   compensation: number;
 }
@@ -85,9 +99,8 @@ export function planRows(state: CrmState, month: string): PlanRow[] {
       const student = state.students.find((s) => s.id === a.studentId);
       if (!student) return [];
       const coachId = assignmentCoachId(state, a);
-      const percent =
-        state.admins.find((m) => m.id === coachId)?.compensationPercent ?? 0;
-      const value = planValue(state, a);
+      const fees = state.admins.find((m) => m.id === coachId)?.compensationFees;
+      const found = planPackage(state, a);
       return [
         {
           assignmentId: a.id,
@@ -95,8 +108,17 @@ export function planRows(state: CrmState, month: string): PlanRow[] {
           studentName: name(student),
           title: a.snapshot.title,
           ...(coachId ? { coachId } : {}),
-          value,
-          compensation: Math.round((value * percent) / 100),
+          ...(found
+            ? {
+                package: {
+                  months: found.sub.durationMonths,
+                  number: found.index + 1,
+                },
+              }
+            : {}),
+          value: planValue(state, a),
+          // A fixed amount for each program, by length of the package.
+          compensation: found ? (fees?.[found.sub.durationMonths] ?? 0) : 0,
         },
       ];
     })
@@ -106,9 +128,8 @@ export function planRows(state: CrmState, month: string): PlanRow[] {
 export interface CoachCompensation {
   coachId: string;
   coachName: string;
-  percent: number;
+  fees?: ProgramFees;
   plans: number;
-  value: number;
   compensation: number;
 }
 export function compensations(
@@ -122,15 +143,23 @@ export function compensations(
       return {
         coachId: coach.id,
         coachName: coach.name,
-        percent: coach.compensationPercent ?? 0,
+        ...(coach.compensationFees ? { fees: coach.compensationFees } : {}),
         plans: own.length,
-        value: own.reduce((s, r) => s + r.value, 0),
         compensation: own.reduce((s, r) => s + r.compensation, 0),
       };
     })
-    .filter((c) => c.plans > 0 || c.percent > 0);
+    .filter((c) => c.plans > 0 || c.fees);
 }
 
+export interface OnlinePayment {
+  date: string;
+  studentId: string;
+  studentName: string;
+  amount: number;
+  /** What was paid: the coaching package, a guided program or merchandise. */
+  item: string;
+  by?: string;
+}
 export interface OnlineMonth {
   activeSubscriptions: number;
   newSubscriptions: number;
@@ -141,52 +170,60 @@ export interface OnlineMonth {
   plans: number;
   planValue: number;
   compensation: number;
-  payments: {
-    date: string;
-    studentId: string;
-    studentName: string;
-    amount: number;
-    /** What was paid: the coaching package or a guided program. */
-    item: string;
-    by?: string;
-  }[];
+  /** Coaching online packages. */
+  payments: OnlinePayment[];
+  /** Guided programs bought on the website. */
+  guided: OnlinePayment[];
+  /** Website merchandise: to invoice, but not part of the coaching figures. */
+  merchandise: OnlinePayment[];
 }
 export function onlineMonth(state: CrmState, month: string): OnlineMonth {
   const subs = state.students.flatMap((student) =>
     (student.onlineSubscriptions ?? []).map((sub) => ({ student, sub })),
   );
   const rows = planRows(state, month);
-  const payments = state.students
-    .flatMap((student) =>
-      [
-        ...(student.onlineSubscriptions ?? []).flatMap((sub) =>
-          (sub.payments ?? []).map((p) => ({
-            date: p.date,
-            amount: p.amount,
-            item: `Coaching online ${sub.durationMonths} mesi`,
-            by: p.by,
+  const inMonth = (
+    list: (
+      student: CrmStudent,
+    ) => Omit<OnlinePayment, "studentId" | "studentName">[],
+  ): OnlinePayment[] =>
+    state.students
+      .flatMap((student) =>
+        list(student)
+          .filter((p) => romeMonth(p.date) === month)
+          .map(({ by, ...p }) => ({
+            ...p,
+            studentId: student.id,
+            studentName: name(student),
+            ...(by ? { by } : {}),
           })),
-        ),
-        // Archiving a package does not undo the money already received.
-        ...archivedOf(student, "subscription").flatMap(({ record }) =>
-          (record.payments ?? []).map((p) => ({
-            date: p.date,
-            amount: p.amount,
-            item: `Coaching online ${record.durationMonths} mesi · archiviato`,
-            by: p.by,
-          })),
-        ),
-        ...guidedPayments(student).map((p) => ({ ...p, by: shopName })),
-      ]
-        .filter((p) => romeMonth(p.date) === month)
-        .map(({ by, ...p }) => ({
-          ...p,
-          studentId: student.id,
-          studentName: name(student),
-          ...(by ? { by } : {}),
-        })),
-    )
-    .toSorted((a, b) => b.date.localeCompare(a.date));
+      )
+      .toSorted((a, b) => b.date.localeCompare(a.date));
+  const payments = inMonth((student) => [
+    ...(student.onlineSubscriptions ?? []).flatMap((sub) =>
+      (sub.payments ?? []).map((p) => ({
+        date: p.date,
+        amount: p.amount,
+        item: `Coaching online ${sub.durationMonths} mesi`,
+        by: p.by,
+      })),
+    ),
+    // Archiving a package does not undo the money already received.
+    ...archivedOf(student, "subscription").flatMap(({ record }) =>
+      (record.payments ?? []).map((p) => ({
+        date: p.date,
+        amount: p.amount,
+        item: `Coaching online ${record.durationMonths} mesi · archiviato`,
+        by: p.by,
+      })),
+    ),
+  ]);
+  const fromShop = (p: ReturnType<typeof guidedPayments>[number]) => ({
+    ...p,
+    by: shopName,
+  });
+  const guided = inMonth((s) => guidedPayments(s).map(fromShop));
+  const merchandise = inMonth((s) => merchandisePayments(s).map(fromShop));
   return {
     activeSubscriptions: subs.filter(
       ({ sub }) =>
@@ -197,12 +234,14 @@ export function onlineMonth(state: CrmState, month: string): OnlineMonth {
     sold: subs
       .filter(({ sub }) => sub.startsOn.startsWith(month))
       .reduce((s, { sub }) => s + sub.price, 0),
-    collected: payments.reduce((s, p) => s + p.amount, 0),
+    collected: [...payments, ...guided].reduce((s, p) => s + p.amount, 0),
     open: subs.reduce((s, { sub }) => s + subscriptionOpen(sub), 0),
     plans: rows.length,
     planValue: rows.reduce((s, r) => s + r.value, 0),
     compensation: rows.reduce((s, r) => s + r.compensation, 0),
     payments,
+    guided,
+    merchandise,
   };
 }
 
@@ -270,7 +309,8 @@ export function accountingMonths(state: CrmState, today: string) {
       months.add(sub.startsOn.slice(0, 7));
       for (const p of sub.payments ?? []) months.add(romeMonth(p.date));
     }
-    for (const p of guidedPayments(s)) months.add(romeMonth(p.date));
+    for (const p of [...guidedPayments(s), ...merchandisePayments(s)])
+      months.add(romeMonth(p.date));
     for (const { record } of archivedOf(s, "subscription"))
       for (const p of record.payments ?? []) months.add(romeMonth(p.date));
     const w = s.lessonWallet;

@@ -1,5 +1,5 @@
 import type { AdminMember, CrmState, CrmStudent } from "./model.ts";
-import { assignmentCoachId } from "./online-coaching.ts";
+import { assignmentCoachId, defaultPlanCoachId } from "./online-coaching.ts";
 import { coachName } from "./student-coach.ts";
 import { normalize } from "./model.ts";
 
@@ -35,15 +35,15 @@ export const permissionCatalog = {
   },
   coaching: {
     label: "Abbonamenti Coaching online",
-    hint: "Crea e modifica abbonamenti, periodi e prezzi.",
+    hint: "Crea e modifica abbonamenti, periodi, prezzi e il coach di ogni programma.",
   },
   payments: {
     label: "Pagamenti lezioni",
     hint: "Wallet, pacchetti, ricevute e saldi delle lezioni in sede.",
   },
   "accounting.online": {
-    label: "Contabilità Coaching online",
-    hint: "Incassi degli abbonamenti e valore dei piani.",
+    label: "Contabilità online",
+    hint: "Incassi di Coaching online, programmi guidati e merchandising, con i dati per le fatture.",
   },
   "accounting.lessons": {
     label: "Contabilità lezioni",
@@ -118,7 +118,7 @@ export const localScope: StaffScope = {
   can: () => true,
 };
 
-/** Students followed by a coach: reference coach, subscription or plan coach. */
+/** Students followed by a coach: reference coach, package or single program. */
 export function coachedStudentIds(state: CrmState, adminId: string) {
   const member = state.admins.find((a) => a.id === adminId);
   const name = member ? normalize(coachName(member.name)) : "";
@@ -126,7 +126,11 @@ export function coachedStudentIds(state: CrmState, adminId: string) {
   for (const s of state.students) {
     if (
       (name && normalize(coachName(s.coach)) === name) ||
-      s.onlineSubscriptions?.some((sub) => sub.coachId === adminId)
+      s.onlineSubscriptions?.some(
+        (sub) =>
+          sub.coachId === adminId ||
+          Object.values(sub.programCoaches ?? {}).includes(adminId),
+      )
     )
       ids.add(s.id);
   }
@@ -160,6 +164,8 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
   const students = state.students.filter(visible).map((s) => {
     const next = { ...s };
     if (!scope.can("payments")) delete next.lessonWallet;
+    // Tax code and address: only for who makes the invoices.
+    if (!scope.can("accounting.online")) delete next.billingDetails;
     if (!scope.can("students.private"))
       for (const key of privateFields) delete next[key];
     if (next.archivedRecords)
@@ -170,8 +176,8 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
             ? scope.can("payments")
             : scope.can("students.private"),
       );
-    // Plan values stay visible (they are the basis of the coach's
-    // compensation); collected payments do not.
+    // The package stays visible (its length sets the coach's compensation);
+    // collected payments do not.
     if (!scope.can("coaching") && !scope.can("accounting.online")) {
       next.onlineSubscriptions = s.onlineSubscriptions?.map((sub) => ({
         ...sub,
@@ -197,7 +203,7 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
     admins: state.admins.map((a) =>
       scope.can("compensation.all") || a.id === scope.adminId
         ? a
-        : { ...a, compensationPercent: undefined },
+        : { ...a, compensationFees: undefined },
     ),
   };
 }
@@ -272,6 +278,19 @@ export function restrictUpdate(
     )
   )
     deny("i programmi guidati");
+  // Compensation follows the coach of the program: who does not manage the
+  // packages cannot take programs or give them away.
+  if (!scope.can("coaching"))
+    for (const a of proposed.assignments ?? []) {
+      const old = current.assignments?.find((x) => x.id === a.id);
+      const student = current.students.find((s) => s.id === a.studentId);
+      const expected = old
+        ? old.coachId
+        : student &&
+          defaultPlanCoachId(current, student, a.startsOn ?? a.month);
+      if (a.coachId !== expected && (old || a.coachId))
+        deny("il coach dei programmi");
+    }
   let lessons = proposed.lessons,
     bookings = proposed.bookings;
   if (!scope.can("lessons")) {
@@ -304,8 +323,8 @@ export function restrictUpdate(
     // Hidden compensation values come back from the saved state.
     admins: proposed.admins.map((a) => ({
       ...a,
-      compensationPercent: current.admins.find((x) => x.id === a.id)
-        ?.compensationPercent,
+      compensationFees: current.admins.find((x) => x.id === a.id)
+        ?.compensationFees,
     })),
   };
 }

@@ -1,4 +1,10 @@
 "use client";
+import {
+  coachingDurations,
+  feesLabel,
+  programFees,
+  type ProgramFees,
+} from "./online-coaching";
 import { renameCoach } from "./student-coach";
 import { InviteButton } from "./invite-button";
 import { useState, type ReactNode } from "react";
@@ -60,7 +66,7 @@ export function UsersManager() {
           <SettingsRow
             key={a.id}
             title={a.name}
-            description={`${roleLabel(a)}${a.role !== "owner" && a.permissions ? " (permessi personalizzati)" : ""} · ${a.email} · ${a.role === "owner" ? "Proprietario" : accessLabel(a.access)}${a.compensationPercent ? ` · compenso ${a.compensationPercent}%` : ""}`}
+            description={`${roleLabel(a)}${a.role !== "owner" && a.permissions ? " (permessi personalizzati)" : ""} · ${a.email} · ${a.role === "owner" ? "Proprietario" : accessLabel(a.access)}${a.compensationFees ? ` · a programma ${feesLabel(a.compensationFees)}` : ""}`}
           >
             {a.role !== "owner" && (
               <InviteButton
@@ -178,6 +184,9 @@ function AdminEditor({
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          const feeText = coachingDurations.map((d) =>
+            String(f.get(`fee-${d}`) ?? "").trim(),
+          );
           const next: AdminMember = {
             id: member?.id || crypto.randomUUID(),
             name: String(f.get("name")).trim(),
@@ -198,11 +207,16 @@ function AdminEditor({
                   ),
                 }
               : {}),
-            ...(String(f.get("compensationPercent") ?? "").trim()
+            ...(feeText.some(Boolean)
               ? {
-                  compensationPercent: Number(
-                    String(f.get("compensationPercent")).replace(",", "."),
-                  ),
+                  compensationFees: Object.fromEntries(
+                    coachingDurations.map((d, i) => [
+                      d,
+                      feeText[i]
+                        ? Math.round(Number(feeText[i].replace(",", ".")) * 100)
+                        : NaN,
+                    ]),
+                  ) as ProgramFees,
                 }
               : {}),
           };
@@ -219,13 +233,12 @@ function AdminEditor({
               if (!next.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email))
                 throw new Error("Inserisci nome ed email validi.");
               if (
-                next.compensationPercent !== undefined &&
-                !(
-                  next.compensationPercent >= 0 &&
-                  next.compensationPercent <= 100
-                )
+                next.compensationFees &&
+                !programFees.safeParse(next.compensationFees).success
               )
-                throw new Error("Il compenso deve essere tra 0 e 100%.");
+                throw new Error(
+                  "Inserisci i tre compensi a programma in euro, o lasciali tutti vuoti.",
+                );
               if (
                 s.admins.some(
                   (a) =>
@@ -352,18 +365,35 @@ function AdminEditor({
             </fieldset>
           </>
         )}
-        <Field
-          label="Compenso sui piani seguiti (%)"
-          hint="Quota del valore di ogni piano mensile che segue come coach (prezzo dell’abbonamento diviso i mesi). Lascia vuoto se non riceve compensi."
-        >
-          <input
-            className={control}
-            name="compensationPercent"
-            inputMode="decimal"
-            placeholder="Es. 40"
-            defaultValue={member?.compensationPercent ?? ""}
-          />
-        </Field>
+        <fieldset className="space-y-2 rounded-xl border p-3">
+          <legend className="px-1 text-sm font-medium">
+            Compenso per ogni programma (€)
+          </legend>
+          <p className="text-xs text-muted-foreground">
+            Cifra fissa per ogni programma personalizzato che segue, secondo la
+            durata del pacchetto del cliente. Lascia vuoto se non riceve
+            compensi.
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {coachingDurations.map((d) => (
+              <Field key={d} label={`${d} mesi`}>
+                <input
+                  className={control}
+                  name={`fee-${d}`}
+                  inputMode="decimal"
+                  defaultValue={
+                    member?.compensationFees
+                      ? String(member.compensationFees[d] / 100).replace(
+                          ".",
+                          ",",
+                        )
+                      : ""
+                  }
+                />
+              </Field>
+            ))}
+          </div>
+        </fieldset>
         <FormError message={error} />
         <div className="crm-form-actions">
           <EditorCancel />

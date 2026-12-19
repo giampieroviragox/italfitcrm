@@ -14,6 +14,7 @@ import { isCrmState } from "../src/modules/crm/schema.ts";
 import {
   applyCoachingCommand,
   coachingPrices,
+  defaultPlanCoachId,
 } from "../src/modules/crm/online-coaching.ts";
 import {
   compensations,
@@ -105,7 +106,7 @@ const state = () => ({
       role: "admin",
       status: "active",
       teamRole: "coach",
-      compensationPercent: 40,
+      compensationFees: { 3: 3000, 6: 2500, 12: 1500 },
     },
   ],
   students: [
@@ -217,8 +218,8 @@ test("il coach vede solo i propri studenti, senza wallet né incassi", () => {
   assert.deepEqual(view.students[0].onlineSubscriptions[0].payments, []);
   assert.equal(view.students[0].onlineSubscriptions[0].price, 39000);
   assert.equal(
-    view.admins.find((a) => a.id === "marta").compensationPercent,
-    40,
+    view.admins.find((a) => a.id === "marta").compensationFees[3],
+    3000,
   );
   // L'admin vede tutto, compresi i pagamenti delle lezioni.
   const admin = projectState(s, staffScope(s, "annalisa"));
@@ -257,9 +258,9 @@ test("la contabile vede gli incassi online di tutti, non salute, chat, lezioni e
   assert.equal(anna.onlineSubscriptions[0].payments.length, 1);
   for (const key of ["intake", "maxes", "notes", "lessonWallet"])
     assert.equal(anna[key], undefined, key);
-  // La percentuale di Marta non le arriva, quindi nemmeno il compenso.
+  // Le cifre di Marta non le arrivano, quindi nemmeno il compenso.
   assert.equal(
-    view.admins.find((a) => a.id === "marta").compensationPercent,
+    view.admins.find((a) => a.id === "marta").compensationFees,
     undefined,
   );
   assert.equal(seesPrivate(scope, "anna"), false);
@@ -363,8 +364,8 @@ test("contabilità: valore piani, compensi, online e lezioni del mese", () => {
   assert.deepEqual(
     rows.map((r) => [r.studentId, r.coachId, r.value, r.compensation]),
     [
-      ["anna", "marta", 13000, 5200],
-      ["luca", "marta", 11500, 4600],
+      ["anna", "marta", 13000, 3000],
+      ["luca", "marta", 11500, 2500],
       ["sara", "giorgio", 0, 0],
     ],
   );
@@ -372,7 +373,7 @@ test("contabilità: valore piani, compensi, online e lezioni del mese", () => {
     (c) => c.coachId === "marta",
   );
   assert.equal(marta.plans, 2);
-  assert.equal(marta.compensation, 9800);
+  assert.equal(marta.compensation, 5500);
   const online = onlineMonth(s, "2026-11");
   assert.equal(online.activeSubscriptions, 2);
   assert.equal(online.sold, 39000 + 69000);
@@ -488,4 +489,74 @@ test("ricevute del Coaching online: invio, approvazione sugli abbonamenti più v
       .students[0].onlineReceipts.length,
     1,
   );
+});
+
+test("il coach appartiene al singolo programma: lo decide l'admin, il compenso lo segue", () => {
+  const s = state();
+  // Sara non è seguita da Marta; riceve un pacchetto da 3 con Giorgio.
+  s.students[2].onlineSubscriptions = [
+    sub("ss", "giorgio", { startsOn: "2026-11-02", endsOn: "2027-01-24" }),
+  ];
+  s.assignments = s.assignments.filter((a) => a.id !== "p-sara");
+  assert.equal(coachedStudentIds(s, "marta").has("sara"), false);
+  const give = (state, number, coachId) =>
+    applyCoachingCommand(state, {
+      action: "programCoach",
+      studentId: "sara",
+      subscriptionId: "ss",
+      number,
+      coachId,
+    });
+  const next = give(s, 2, "marta");
+  assert.ok(isCrmState(next));
+  // Marta vede la cliente prima ancora che il programma esista.
+  assert.ok(coachedStudentIds(next, "marta").has("sara"));
+  const plan = (id, startsOn, extra) =>
+    assignment(id, "sara", { month: startsOn.slice(0, 7), startsOn, ...extra });
+  const sara = next.students[2];
+  assert.equal(defaultPlanCoachId(next, sara, "2026-11-02"), "giorgio");
+  next.assignments.push(
+    plan("c1", "2026-11-02", {
+      endsOn: "2026-11-29",
+      coachId: "giorgio",
+    }),
+  );
+  assert.equal(defaultPlanCoachId(next, sara, "2026-11-30"), "marta");
+  next.assignments.push(plan("c2", "2026-11-30", { endsOn: "2026-12-27" }));
+  assert.equal(defaultPlanCoachId(next, sara, "2026-12-28"), "giorgio");
+  const row = planRows(next, "2026-11").find((r) => r.assignmentId === "c2");
+  assert.deepEqual(
+    [row.coachId, row.compensation, row.package],
+    ["marta", 3000, { months: 3, number: 2 }],
+  );
+  // Cambiare il coach di un programma già dato cambia anche il piano.
+  const back = give(next, 2, "giorgio");
+  assert.equal(back.assignments.find((a) => a.id === "c2").coachId, "giorgio");
+  assert.throws(() => give(next, 4, "marta"), /non esiste più/);
+  // Marta non può prendersi un programma né darsene uno nuovo.
+  const scope = staffScope(next, "marta");
+  const view = projectState(next, scope);
+  assert.doesNotThrow(() => restrictUpdate(next, view, scope));
+  const taken = {
+    ...view,
+    assignments: view.assignments.map((a) =>
+      a.id === "c1" ? { ...a, coachId: "marta" } : a,
+    ),
+  };
+  assert.throws(
+    () => restrictUpdate(next, taken, scope),
+    /coach dei programmi/,
+  );
+  const third = (coachId) => ({
+    ...view,
+    assignments: [
+      ...view.assignments,
+      plan("c3", "2026-12-28", { endsOn: "2027-01-24", coachId }),
+    ],
+  });
+  assert.throws(
+    () => restrictUpdate(next, third("marta"), scope),
+    /coach dei programmi/,
+  );
+  assert.doesNotThrow(() => restrictUpdate(next, third("giorgio"), scope));
 });

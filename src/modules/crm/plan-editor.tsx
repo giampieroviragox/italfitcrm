@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ChevronDown, Dumbbell, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Editor, EditorCancel, Field, control, FormError } from "./ui";
-import { useCrm, updateCrm } from "./store";
+import { useCan, useCrm, updateCrm } from "./store";
 import { ExerciseNameSuggestions } from "./exercise-media-view";
 import type {
   WorkoutPlan,
@@ -813,6 +813,7 @@ export function AssignmentEditor({
   close: () => void;
 }) {
   const state = useCrm();
+  const can = useCan();
   const today = todayRome();
   const [student, setStudent] = useState(studentId ?? ""),
     [plan, setPlan] = useState(planId ?? ""),
@@ -979,27 +980,29 @@ export function AssignmentEditor({
             }}
           />
         </Field>
-        <Field
-          label="Coach del piano"
-          hint={
-            coachChoice === null && suggestedCoach
-              ? "Predefinito dall’abbonamento Coaching online attivo all’inizio del ciclo."
-              : "Il coach che segue questo piano."
-          }
-        >
-          <SelectControl
-            className={control}
-            value={coach}
-            onChange={(e) => setCoachChoice(e.target.value)}
+        {can("coaching") && (
+          <Field
+            label="Coach del piano"
+            hint={
+              coachChoice === null && suggestedCoach
+                ? "Quello scelto per questo programma del pacchetto."
+                : "Il coach che segue questo piano."
+            }
           >
-            <option value="">Nessun coach</option>
-            {state.admins.map((admin) => (
-              <option key={admin.id} value={admin.id}>
-                {admin.name}
-              </option>
-            ))}
-          </SelectControl>
-        </Field>
+            <SelectControl
+              className={control}
+              value={coach}
+              onChange={(e) => setCoachChoice(e.target.value)}
+            >
+              <option value="">Nessun coach</option>
+              {state.admins.map((admin) => (
+                <option key={admin.id} value={admin.id}>
+                  {admin.name}
+                </option>
+              ))}
+            </SelectControl>
+          </Field>
+        )}
         {clash && (
           <p className="rounded-xl bg-muted p-4 text-xs" role="status">
             Si sovrappone a <strong>{clash.snapshot.title}</strong> (

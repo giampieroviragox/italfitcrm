@@ -32,10 +32,10 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold">Dati trattati</h2>
           <p>
-            Anagrafica e contatti degli studenti, piani e registri di
-            allenamento, prenotazioni, pagamenti e ricevute caricate. I dati
-            servono solo all’erogazione dei servizi di Team Italfit e non sono
-            venduti né ceduti a terzi.
+            Anagrafica e contatti degli studenti, dati di fatturazione (codice
+            fiscale e indirizzo), piani e registri di allenamento, prenotazioni,
+            pagamenti e ricevute caricate. I dati servono solo all’erogazione
+            dei servizi di Team Italfit e non sono venduti né ceduti a terzi.
           </p>
         </section>
         <section>

@@ -175,7 +175,9 @@ test("la cronologia registra creazione, modifica e archiviazione", () => {
   const created = prepareTransition(base, create(base));
   const history = created.students[0].history;
   assert.equal(history.at(-1).text, "Abbonamento Coaching online creato");
-  assert.ok(history.at(-1).details.some((d) => d.includes("Coach: Marta")));
+  assert.ok(
+    history.at(-1).details.some((d) => d.includes("Coach predefinito: Marta")),
+  );
   const id = created.students[0].onlineSubscriptions[0].id;
   const updated = prepareTransition(
     created,
@@ -187,7 +189,7 @@ test("la cronologia registra creazione, modifica e archiviazione", () => {
     }),
   );
   assert.deepEqual(updated.students[0].history.at(-1).details, [
-    "Coach: Marta → Giorgio Galbiati",
+    "Coach predefinito: Marta → Giorgio Galbiati",
   ]);
   const removed = prepareTransition(
     updated,

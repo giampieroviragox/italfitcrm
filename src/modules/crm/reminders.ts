@@ -3,6 +3,7 @@ import { coachingRows, coachingTodo } from "./coaching-todo.ts";
 import {
   includedPlans,
   plansDelivered,
+  programCoachId,
   renewedUntil,
 } from "./online-coaching.ts";
 import {
@@ -96,16 +97,20 @@ export function upcomingReminders(
       rows,
       today,
     ))
-      if (due.dueOn <= until)
+      if (due.dueOn <= until) {
+        const number = plansDelivered(assigned, subscription) + 1;
+        const coachId = programCoachId(subscription, number);
+        const coach = state.admins.find((a) => a.id === coachId);
         reminders.push({
           id: `plan:${student.id}`,
           kind: "plan",
           date: due.dueOn,
           student,
           title: "Nuovo programma da preparare",
-          detail: `Programma ${plansDelivered(assigned, subscription) + 1} di ${includedPlans(subscription)}`,
+          detail: `Programma ${number} di ${includedPlans(subscription)}${coach ? ` · ${coach.name}` : ""}`,
           href: client(student),
         });
+      }
   // Guided programs: the next block to publish, or to assign once it is out.
   if (plans)
     for (const student of students)

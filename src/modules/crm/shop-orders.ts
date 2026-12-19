@@ -1,4 +1,9 @@
 import { archivedOf } from "./archived-records.ts";
+import {
+  latestBilling,
+  orderBilling,
+  type BillingDetails,
+} from "./billing-details.ts";
 import { z } from "zod";
 import { validDate, type CrmState, type CrmStudent } from "./model.ts";
 import {
@@ -17,17 +22,17 @@ import {
 import { studentTierIds } from "./student-tiers.ts";
 
 /**
- * Purchases on the website (WooCommerce). A paid order creates or updates the
- * client's record with the tier of what was bought: an online coaching package
- * or the enrollment in a guided program, both already paid.
+ * Purchases on the website (WooCommerce). Every paid order creates or updates
+ * the client's record with the tier of what was bought: an online coaching
+ * package, the enrollment in a guided program or merchandise, already paid.
  * The automatic invite that follows is paused until SHOP_AUTO_INVITE=true
  * (decided by the user on 14/12/2026).
  */
 
 /**
  * What a client bought on the website, one entry per order: it keeps the same
- * order from being applied twice and holds the payments of guided programs
- * (those of coaching packages are on the subscription).
+ * order from being applied twice and holds the payments of guided programs and
+ * merchandise (those of coaching packages are on the subscription).
  */
 export const shopPurchases = z
   .array(
@@ -48,9 +53,11 @@ export const shopPurchases = z
                 ],
               )
               .optional(),
+            /** Set for merchandise and its shipping. */
+            merchandise: z.literal(true).optional(),
           }),
         )
-        .max(50),
+        .max(200),
     }),
   )
   .max(500);
@@ -74,6 +81,24 @@ export const guidedPayments = (student: Pick<CrmStudent, "shopPurchases">) =>
     ),
   );
 
+/** Payments of merchandise, one per order: kept apart from the programs. */
+export const merchandisePayments = (
+  student: Pick<CrmStudent, "shopPurchases">,
+) =>
+  (student.shopPurchases ?? []).flatMap((p) => {
+    const items = p.items.filter((i) => i.merchandise);
+    const amount = items.reduce((sum, i) => sum + i.amount, 0);
+    return amount
+      ? [
+          {
+            date: shopPaymentDate(p.paidOn),
+            amount,
+            item: items.map((i) => i.name).join(", "),
+          },
+        ]
+      : [];
+  });
+
 export interface ShopOrder {
   id: string;
   status: string;
@@ -83,7 +108,17 @@ export interface ShopOrder {
   firstName: string;
   lastName: string;
   phone: string;
-  items: { productId: string; name: string; sku: string; total: number }[];
+  /** Tax code and address for the invoice. */
+  billing?: BillingDetails;
+  /** Shipping paid, VAT included. */
+  shipping: number;
+  items: {
+    productId: string;
+    name: string;
+    sku: string;
+    quantity: number;
+    total: number;
+  }[];
 }
 
 const romeDay = (iso: string) =>
@@ -110,6 +145,7 @@ export function parseShopOrder(body: unknown): ShopOrder | null {
   )
     return null;
   const paid = text(o.date_paid_gmt) || text(o.date_paid);
+  const details = orderBilling(o);
   const paidAt = paid ? `${paid.replace(/Z$/, "")}Z` : "";
   return {
     id: String(id).slice(0, 40),
@@ -121,12 +157,15 @@ export function parseShopOrder(body: unknown): ShopOrder | null {
     firstName: text(billing.first_name, 80),
     lastName: text(billing.last_name, 80),
     phone: text(billing.phone, 40),
+    ...(details ? { billing: details } : {}),
+    shipping: money(o.shipping_total) + money(o.shipping_tax),
     items: (Array.isArray(o.line_items) ? o.line_items : []).map((raw) => {
       const item = (raw ?? {}) as Record<string, unknown>;
       return {
         productId: String(item.product_id ?? ""),
         name: text(item.name),
         sku: text(item.sku, 80),
+        quantity: Math.max(1, Math.trunc(Number(item.quantity)) || 1),
         total: money(item.total) + money(item.total_tax),
       };
     }),
@@ -196,8 +235,11 @@ const isProgram = (item: ShopItem) =>
   coachingLabel.test(itemLabel(item)) ||
   isGuided(item);
 
-/** An order of merchandise only never reaches the CRM. */
-export const hasPrograms = (order: ShopOrder) => order.items.some(isProgram);
+/**
+ * Tier of who bought merchandise: it gives no service, so whoever has only this
+ * one never needs an account.
+ */
+export const merchandiseTierId = "merchandising";
 
 /** First Monday on or after a day: new cycles start on Mondays. */
 export function nextMonday(day: string) {
@@ -209,7 +251,7 @@ export interface ShopOrderResult {
   state: CrmState;
   studentId: string;
   created: boolean;
-  /** The order was applied before: nothing changes. */
+  /** The order was applied before: at most the billing data is corrected. */
   already: boolean;
   /** Packages recorded now. */
   subscriptions: OnlineSubscription[];
@@ -217,6 +259,30 @@ export interface ShopOrderResult {
   guided: GuidedEnrollment[];
   /** Programs the CRM cannot record by itself: the staff completes the record. */
   unknown: string[];
+  /** Merchandise bought now. */
+  merchandise: string[];
+}
+
+/** An order already applied, changed on the website: only the latest counts. */
+function withCorrectedBilling(
+  state: CrmState,
+  student: CrmStudent,
+  order: ShopOrder,
+): CrmState {
+  const newer = student.shopPurchases?.some((p) => p.paidOn > order.paidOn!);
+  const billing = latestBilling(student.billingDetails, order.billing);
+  if (
+    newer ||
+    !billing ||
+    JSON.stringify(billing) === JSON.stringify(student.billingDetails)
+  )
+    return state;
+  return {
+    ...state,
+    students: state.students.map((s) =>
+      s.id === student.id ? { ...s, billingDetails: billing } : s,
+    ),
+  };
 }
 
 /**
@@ -224,8 +290,9 @@ export interface ShopOrderResult {
  * gives the tiers of what was bought. A coaching package is recorded as paid on
  * the order day and starts on the next Monday, after the end of any package
  * already running. A guided program enrolls the client from the order day, at
- * the Base level; who already follows it keeps their enrollment. Merchandise in
- * the order is ignored. Applying the same order twice changes nothing.
+ * the Base level; who already follows it keeps their enrollment. Merchandise,
+ * with its shipping, is only recorded as a purchase. Applying the same order twice changes nothing but the
+ * billing data, when the team corrected it on the website.
  */
 export function applyShopOrder(
   state: CrmState,
@@ -234,8 +301,9 @@ export function applyShopOrder(
 ): ShopOrderResult {
   if (!isPaidOrder(order)) throw new Error("Ordine non pagato.");
   const paidOn = order.paidOn!;
+  if (!order.items.length) throw new Error("Ordine senza prodotti.");
   const items = order.items.filter(isProgram);
-  if (!items.length) throw new Error("Ordine senza programmi.");
+  const goods = order.items.filter((i) => !isProgram(i));
   const old = state.students.find((s) => s.email.toLowerCase() === order.email);
   if (
     old?.shopPurchases?.some((p) => p.orderId === order.id) ||
@@ -247,13 +315,14 @@ export function applyShopOrder(
       ))
   )
     return {
-      state,
+      state: withCorrectedBilling(state, old, order),
       studentId: old.id,
       created: false,
       already: true,
       subscriptions: [],
       guided: [],
       unknown: [],
+      merchandise: [],
     };
 
   const bought: string[] = [];
@@ -271,6 +340,13 @@ export function applyShopOrder(
       tiers.find((t) => !t.entitlements!.plans && !t.entitlements!.lessons) ??
       tiers[0];
     if (!tier) throw new Error("Tier Programma guidato non disponibile.");
+    bought.push(tier.id);
+  }
+  if (goods.length) {
+    const tier = state.tiers.find(
+      (t) => t.id === merchandiseTierId && !t.archived,
+    );
+    if (!tier) throw new Error("Tier Merchandising non disponibile.");
     bought.push(tier.id);
   }
   const tierIds = [
@@ -291,6 +367,8 @@ export function applyShopOrder(
         properties: {},
       };
   if (!student.phone && order.phone) student.phone = order.phone;
+  const billing = latestBilling(student.billingDetails, order.billing);
+  if (billing) student.billingDetails = billing;
 
   const existing = student.onlineSubscriptions ?? [];
   const added: OnlineSubscription[] = [];
@@ -349,6 +427,22 @@ export function applyShopOrder(
         : {}),
     });
   }
+  const merchandise = goods.map((item) => {
+    const name = item.name || item.sku || item.productId;
+    const label = item.quantity > 1 ? `${name} × ${item.quantity}` : name;
+    purchase.items.push({
+      name: label.slice(0, 200),
+      amount: item.total,
+      merchandise: true,
+    });
+    return label;
+  });
+  if (goods.length && order.shipping)
+    purchase.items.push({
+      name: "Spedizione",
+      amount: order.shipping,
+      merchandise: true,
+    });
   const next: CrmStudent = {
     ...student,
     ...(added.length
@@ -374,5 +468,6 @@ export function applyShopOrder(
     subscriptions: added,
     guided,
     unknown,
+    merchandise,
   };
 }

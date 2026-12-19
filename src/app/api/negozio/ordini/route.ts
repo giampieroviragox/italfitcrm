@@ -1,8 +1,4 @@
-import {
-  hasPrograms,
-  isPaidOrder,
-  parseShopOrder,
-} from "@/modules/crm/shop-orders";
+import { isPaidOrder, parseShopOrder } from "@/modules/crm/shop-orders";
 import { validShopSignature } from "@/modules/crm/shop-signature";
 import { applyPaidShopOrder } from "@/modules/crm/server/shop-webhook";
 
@@ -11,7 +7,7 @@ const maxBody = 200_000;
 
 /**
  * WooCommerce webhook «Ordine aggiornato» (topic order.updated): a paid
- * order for a program creates the client in the CRM; merchandise is ignored.
+ * order creates or updates the client in the CRM, merchandise included.
  * Every call must carry the signature made with WOOCOMMERCE_WEBHOOK_SECRET.
  *
  * WooCommerce disables a webhook after repeated failures, so only temporary
@@ -41,14 +37,8 @@ export async function POST(request: Request) {
   if (!order) return Response.json({ ignored: "invalid" }, { headers });
   if (!isPaidOrder(order))
     return Response.json({ ignored: "not-paid" }, { headers });
-  if (!hasPrograms(order)) {
-    // Logged, so a new service missing from the product list can be found.
-    console.info("Ordine dal sito senza programmi", {
-      order: order.id,
-      products: order.items.map((i) => i.productId),
-    });
-    return Response.json({ ignored: "no-programs" }, { headers });
-  }
+  if (!order.items.length)
+    return Response.json({ ignored: "no-items" }, { headers });
   try {
     const outcome = await applyPaidShopOrder(order);
     console.info("Ordine dal sito registrato", {
@@ -57,6 +47,8 @@ export async function POST(request: Request) {
       subscriptions: outcome.subscriptions,
       guided: outcome.guided,
       unknown: outcome.unknown.length,
+      // Logged, so a new service missing from the product list can be found.
+      merchandise: outcome.merchandise,
       invite: outcome.invite,
     });
     return Response.json(outcome, { headers });
