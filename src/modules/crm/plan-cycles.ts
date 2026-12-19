@@ -259,5 +259,14 @@ export function guidedState(
   }
   const blockNumber = nextBlockNumber(track);
   const plan = guidedBlock(plans, category, blockNumber);
-  return { ...due, blockNumber, ...(plan ? { plan } : {}) };
+  // Who left and came back starts again on the new day, not on the old rhythm.
+  const back =
+    enrolledOn !== undefined &&
+    activePlans(track).every((a) => assignmentPeriod(a).endsOn < enrolledOn);
+  return {
+    ...due,
+    ...(back ? { dueOn: nextCycleStart([], today, enrolledOn) } : {}),
+    blockNumber,
+    ...(plan ? { plan } : {}),
+  };
 }

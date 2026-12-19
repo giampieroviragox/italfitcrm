@@ -34,14 +34,15 @@ import { updateCrm, updateOnlineCoaching, useCan, useCrm } from "./store";
 import { ArchivedRecords } from "./archived-records-view";
 import { ReceiptList } from "./receipts-view";
 import type { PlanAssignment } from "./fitness-model";
+import { StatusPill, type PillTone } from "./status-pill";
 import { coachName } from "./student-coach";
 import { Field, FormError, control } from "./ui";
 
-const statusTone: Record<SubscriptionStatus, string> = {
-  upcoming: "bg-sky-500/10 text-sky-800 dark:text-sky-300",
-  active: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-  expiring: "bg-amber-500/10 text-amber-900 dark:text-amber-200",
-  expired: "bg-muted text-muted-foreground",
+const statusTone: Record<SubscriptionStatus, PillTone> = {
+  upcoming: "sky",
+  active: "green",
+  expiring: "amber",
+  expired: "muted",
 };
 export function SubscriptionStatusBadge({
   status,
@@ -49,14 +50,9 @@ export function SubscriptionStatusBadge({
   status: SubscriptionStatus;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        statusTone[status],
-      )}
-    >
+    <StatusPill tone={statusTone[status]}>
       {subscriptionStatusLabels[status]}
-    </span>
+    </StatusPill>
   );
 }
 

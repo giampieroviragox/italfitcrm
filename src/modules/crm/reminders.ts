@@ -133,7 +133,7 @@ export function upcomingReminders(
             ? `Assegna il Blocco ${next.blockNumber}`
             : `Blocco ${next.blockNumber} da pubblicare`,
           detail: `${guidedLabel(category)}${next.plan ? "" : " · finché non è pubblicato resta in attesa"}`,
-          href: `/admin/programmi-guidati/${encodeURIComponent(category)}`,
+          href: `/admin/programmi-guidati/${encodeURIComponent(category)}${next.plan ? `/${encodeURIComponent(student.id)}` : ""}`,
         });
       }
   // Lessons of past days that the evening count could not close by itself.

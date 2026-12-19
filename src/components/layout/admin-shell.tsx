@@ -215,6 +215,15 @@ function breadcrumbs(pathname: string, state: CrmState) {
     .filter(Boolean);
   if (!rest.length) return [{ label: section.label }];
   const id = rest[0];
+  // A student of a guided program sits under the program.
+  if (section.icon === "plans" && rest[1]) {
+    const s = state.students.find((x) => x.id === rest[1]);
+    return [
+      { label: section.label, href: section.href },
+      { label: guidedLabel(id), href: `${section.href}/${id}` },
+      { label: s ? `${s.firstName} ${s.lastName}` : "Studente" },
+    ];
+  }
   const detail =
     id === "nuovo"
       ? "Nuovo studente"

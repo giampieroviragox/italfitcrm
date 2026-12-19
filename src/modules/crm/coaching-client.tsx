@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
@@ -24,7 +24,6 @@ import {
   activePlans,
   assignmentPeriod,
   formatDay,
-  guidedLabel,
   periodLabel,
   runningAssignments,
   trackDue,
@@ -32,11 +31,13 @@ import {
 } from "./plan-cycles";
 import { PlanEditor } from "./plan-editor";
 import { PlanStudentPreview } from "./plan-student-preview";
+import { GuidedProgramLinks } from "./guided-program-links";
 import { IntakeStatusCard } from "./intake-view";
 import { CoachingBriefing } from "./coaching-briefing";
 import {
   AssignedPlan,
   ArchiveAssignmentDialog,
+  ClosedCycle,
   StatusChip,
 } from "./plans-workspace";
 import { updateCrm, useCan, useCrm, useHydrated } from "./store";
@@ -150,43 +151,15 @@ export function CoachingClient({ id }: { id: string }) {
       coachControl={canPlans ? <PlanCoachSelect assignment={a} /> : undefined}
     />
   );
-  /** A cycle shown closed: its title and period, the content on request. */
   const closedCycle = (a: PlanAssignment) => (
-    <li key={a.id}>
-      <details className="group rounded-xl border bg-card">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0">
-            <span className="block truncate font-medium">
-              {a.snapshot.title}
-            </span>
-            <span className="text-muted-foreground">
-              {placeLabel(a) ? `${placeLabel(a)} · ` : ""}
-              {formatDay(assignmentPeriod(a).startsOn)} →{" "}
-              {formatDay(assignmentPeriod(a).endsOn)}
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            {a.archivedAt && canPlans && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setArchiving(a);
-                }}
-              >
-                Ripristina
-              </Button>
-            )}
-            <ChevronDown
-              className="size-4 transition-transform group-open:rotate-180"
-              aria-hidden
-            />
-          </span>
-        </summary>
-        <div className="border-t p-3">{cycle(a)}</div>
-      </details>
-    </li>
+    <ClosedCycle
+      key={a.id}
+      assignment={a}
+      place={placeLabel(a)}
+      onRestore={canPlans ? () => setArchiving(a) : undefined}
+    >
+      {cycle(a)}
+    </ClosedCycle>
   );
   return (
     <>
@@ -467,23 +440,7 @@ export function CoachingClient({ id }: { id: string }) {
               </p>
             )}
           </section>
-          {Boolean(student.guidedPrograms?.length) && (
-            <section className="rounded-2xl border bg-card p-4">
-              <h2 className="text-sm font-semibold">Programmi guidati</h2>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {student.guidedPrograms!.map((g) => (
-                  <li key={g.category}>
-                    <Link
-                      href={`/admin/programmi-guidati/${g.category}`}
-                      className="inline-flex min-h-10 items-center rounded-full border px-3 text-sm hover:bg-subtle"
-                    >
-                      {guidedLabel(g.category)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <GuidedProgramLinks student={student} />
         </aside>
       </div>
       {editing && (

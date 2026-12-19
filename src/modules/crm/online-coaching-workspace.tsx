@@ -192,13 +192,13 @@ export function OnlineCoachingWorkspace() {
                   <li key={student.id}>
                     <Link
                       href={`/admin/coaching-online/${encodeURIComponent(student.id)}`}
-                      className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_auto] sm:items-center"
+                      className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_12rem] sm:items-center"
                     >
                       <StudentIdentity student={student} index={i} />
                       <p className="text-muted-foreground">
                         {dueText(due, today)}
                       </p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
+                      <p className="text-xs text-muted-foreground tabular-nums sm:text-right">
                         {due.dueOn <= today
                           ? "Da fare subito"
                           : `Entro il ${formatDay(due.dueOn)}`}{" "}
@@ -273,7 +273,7 @@ export function OnlineCoachingWorkspace() {
                   <li key={student.id}>
                     <Link
                       href={`/admin/coaching-online/${encodeURIComponent(student.id)}`}
-                      className="grid gap-x-4 gap-y-2 px-4 py-3.5 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
+                      className="grid gap-x-4 gap-y-2 px-4 py-3.5 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_8.5rem] sm:items-center"
                     >
                       <StudentIdentity student={student} index={i} />
                       <div className="min-w-0">

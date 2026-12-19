@@ -25,11 +25,13 @@ export function CoachingBriefing({
   student,
   cycles,
   today,
+  title = "Per il prossimo piano",
 }: {
   student: CrmStudent;
-  /** Personal cycles of the client, newest first. */
+  /** Cycles of one track (personal or guided), newest first. */
   cycles: PlanAssignment[];
   today: string;
+  title?: string;
 }) {
   const { loading, failed, retry } = useStudentDetail(student.id);
   const cycle = cycles.find((a) => assignmentPeriod(a).startsOn <= today);
@@ -63,7 +65,7 @@ export function CoachingBriefing({
       className="rounded-2xl border bg-card p-4"
     >
       <h2 id="briefing-heading" className="text-sm font-semibold">
-        Per il prossimo piano
+        {title}
       </h2>
       {loading ? (
         <p role="status" className="mt-2 text-sm text-muted-foreground">

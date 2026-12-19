@@ -37,6 +37,7 @@ import { ChevronRight } from "lucide-react";
 import { PageTabs } from "@/components/ui/page-tabs";
 import { StudentProfileHeader } from "./student-profile-header";
 import { ArchivedRecords } from "./archived-records-view";
+import { GuidedProgramLinks } from "./guided-program-links";
 import { ReceiptList } from "./receipts-view";
 import { coachingOutstanding } from "./online-coaching";
 /**
@@ -434,7 +435,11 @@ export function StudentProfile({
                       onArchive={
                         can("plans") ? () => setArchivingPlan(a) : undefined
                       }
-                      coachControl={<PlanCoachSelect assignment={a} />}
+                      coachControl={
+                        a.guidedCategory ? undefined : (
+                          <PlanCoachSelect assignment={a} />
+                        )
+                      }
                     />
                   ))}
                 <ArchiveAssignmentDialog
@@ -448,7 +453,12 @@ export function StudentProfile({
                 )}
               </>
             )}
-            {tab === "coaching" && <OnlineCoachingPanel student={student} />}
+            {tab === "coaching" && (
+              <>
+                <OnlineCoachingPanel student={student} />
+                {can("plans") && <GuidedProgramLinks student={student} />}
+              </>
+            )}
             {tab === "intake" && <StaffIntake student={student} />}
             {tab === "training" && (
               <div className="space-y-8">

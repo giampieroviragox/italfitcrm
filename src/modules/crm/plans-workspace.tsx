@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/page-heading";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -16,6 +16,7 @@ import { PlanStudentPreview } from "./plan-student-preview";
 import { warmupExercises } from "./warmup";
 import {
   assignmentPeriod,
+  formatDay,
   guidedLabel,
   levelLabel,
   periodLabel,
@@ -404,7 +405,7 @@ export function ArchiveAssignmentDialog({
         assignment
           ? restoring
             ? `${name} rivedrà “${assignment.snapshot.title}” (${periodLabel(assignment)}) con gli allenamenti e le note che aveva registrato.`
-            : `${name} non vedrà più “${assignment.snapshot.title}” (${periodLabel(assignment)}) e il piano non conterà nel pacchetto. Allenamenti e note restano salvati: puoi ripristinarlo quando vuoi.`
+            : `${name} non vedrà più “${assignment.snapshot.title}” (${periodLabel(assignment)})${assignment.guidedCategory ? "" : " e il piano non conterà nel pacchetto"}. Allenamenti e note restano salvati: puoi ripristinarlo quando vuoi.`
           : ""
       }
       confirmLabel={restoring ? "Ripristina" : "Archivia"}
@@ -477,6 +478,57 @@ export function AssignedPlan({
       )}
       <WorkoutContent plan={assignment.snapshot} />
     </section>
+  );
+}
+/** A cycle shown closed: its title and period, the content on request. */
+export function ClosedCycle({
+  assignment,
+  place,
+  onRestore,
+  children,
+}: {
+  assignment: PlanAssignment;
+  place?: string;
+  /** Shown only when the plan is archived. */
+  onRestore?: () => void;
+  children: React.ReactNode;
+}) {
+  const period = assignmentPeriod(assignment);
+  return (
+    <li>
+      <details className="group rounded-xl border bg-card">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block truncate font-medium">
+              {assignment.snapshot.title}
+            </span>
+            <span className="text-muted-foreground">
+              {place ? `${place} · ` : ""}
+              {formatDay(period.startsOn)} → {formatDay(period.endsOn)}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {assignment.archivedAt && onRestore && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onRestore();
+                }}
+              >
+                Ripristina
+              </Button>
+            )}
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </span>
+        </summary>
+        <div className="border-t p-3">{children}</div>
+      </details>
+    </li>
   );
 }
 const chipDots = {
