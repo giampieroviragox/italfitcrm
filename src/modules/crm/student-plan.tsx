@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { CoachNote, ProgramDetails, RecoveryNote } from "./plan-notes";
+import { PlanHero } from "./plan-hero";
 import type { StudentCoach } from "./student-coach";
 import {
   ArrowRight,
@@ -607,7 +608,6 @@ export function StudentPlan({
     ownEntries.filter((e) => e.completed).map((e) => e.sessionId),
   );
   // Optional sessions do not count toward progress or the next session.
-  const completed = required.filter((s) => completedIds.has(s.id)).length;
   const nextWeek = weeks.find((week) =>
     required.some((s) => (s.week ?? 1) === week && !completedIds.has(s.id)),
   );
@@ -620,9 +620,14 @@ export function StudentPlan({
   const sessions = plan.sessions.filter((s) => (s.week ?? 1) === selectedWeek);
   const session = sessions.find((s) => s.id === selectedId) ?? sessions[0];
   const entry = ownEntries.find((e) => e.sessionId === session?.id);
-  const percent = required.length
-    ? Math.round((completed / required.length) * 100)
-    : 0;
+  const heroWeeks = weeks.map((week) => {
+    const own = required.filter((s) => (s.week ?? 1) === week);
+    return {
+      week,
+      completed: own.filter((s) => completedIds.has(s.id)).length,
+      total: own.length,
+    };
+  });
   const weekInfo = plan.weeks?.find((w) => w.week === selectedWeek);
   const period = (date: string) =>
     new Intl.DateTimeFormat("it-IT", {
@@ -636,60 +641,28 @@ export function StudentPlan({
       aria-label="Il tuo piano"
       className="min-w-0 space-y-6 sm:space-y-8"
     >
-      <div className="grid gap-4 overflow-hidden rounded-3xl border bg-card px-5 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(13rem,26%)] sm:items-end sm:gap-10 sm:p-8 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
-        <div>
-          <p className="mb-2 text-sm font-medium text-muted-foreground first-letter:uppercase">
-            {preview === "plan" && !plan.program
-              ? "Date del ciclo da assegnare"
-              : assignment.startsOn || !plan.program
-                ? periodLabel(assignment)
-                : `${period(plan.program.startsOn)} – ${period(plan.program.endsOn)}`}
-            {place ? ` · ${place}` : ""}
-          </p>
-          <h2 className="text-pretty text-[1.75rem] leading-[1.1] font-bold tracking-[-0.045em] break-words sm:text-[2.65rem]">
-            {plan.title}
-          </h2>
-          {assignment.guidedCategory && (
-            <p className="mt-2 text-sm font-medium text-muted-foreground">
-              {guidedLabel(assignment.guidedCategory)}
-              {assignment.blockNumber
-                ? ` · Blocco ${assignment.blockNumber}`
-                : ""}{" "}
-              · Livello {levelLabel(assignment.level)}
-            </p>
-          )}
-          {plan.program?.goal && (
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              {plan.program.goal}
-            </p>
-          )}
-        </div>
-        {interactive && (
-          <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="text-xs text-muted-foreground">
-                {completed} di {required.length} completati
-              </span>
-              <span className="text-[1.65rem] leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
-                {percent}%
-              </span>
-            </div>
-            <div
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15"
-              role="progressbar"
-              aria-label="Avanzamento del programma"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      <PlanHero
+        title={plan.title}
+        period={`${
+          preview === "plan" && !plan.program
+            ? "Date del ciclo da assegnare"
+            : assignment.startsOn || !plan.program
+              ? periodLabel(assignment)
+              : `${period(plan.program.startsOn)} – ${period(plan.program.endsOn)}`
+        }${place ? ` · ${place}` : ""}`}
+        program={
+          assignment.guidedCategory &&
+          [
+            guidedLabel(assignment.guidedCategory),
+            assignment.blockNumber && `Blocco ${assignment.blockNumber}`,
+            `Livello ${levelLabel(assignment.level)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        }
+        goal={plan.program?.goal}
+        weeks={interactive ? heroWeeks : undefined}
+      />
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,29%)] lg:gap-8">
         {/* On the phone: coach message and details come before the weeks. */}
         {(plan.description || plan.program || plan.intro) && (
