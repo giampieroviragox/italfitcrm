@@ -21,6 +21,12 @@ const actions = [
   },
   { label: "Calendario", hint: "Navigazione", href: "/admin/lezioni" },
   {
+    label: "Iscrizioni e priorità",
+    hint: "Calendario",
+    href: "/admin/lezioni/iscrizioni",
+  },
+  { label: "Listini", hint: "Navigazione", href: "/admin/listini" },
+  {
     label: "Proprietà",
     hint: "Impostazioni",
     href: "/admin/impostazioni/proprieta",

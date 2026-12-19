@@ -20,6 +20,7 @@ import {
   CalendarClock,
   Receipt,
   Settings2,
+  Tag,
   Users,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -54,6 +55,7 @@ const icons = {
   coaching: Laptop,
   calendar: CalendarDays,
   payments: Receipt,
+  prices: Tag,
   accounting: Calculator,
   agenda: CalendarClock,
   chat: MessageCircle,
@@ -225,21 +227,23 @@ function breadcrumbs(pathname: string, state: CrmState) {
     ];
   }
   const detail =
-    id === "nuovo"
-      ? "Nuovo studente"
-      : section.icon === "students"
-        ? (() => {
-            const s = state.students.find((x) => x.id === id);
-            return s ? `${s.firstName} ${s.lastName}` : "Scheda";
-          })()
-        : section.icon === "coaching" || section.icon === "chat"
+    id === "iscrizioni" && section.icon === "calendar"
+      ? "Iscrizioni"
+      : id === "nuovo"
+        ? "Nuovo studente"
+        : section.icon === "students"
           ? (() => {
               const s = state.students.find((x) => x.id === id);
-              return s ? `${s.firstName} ${s.lastName}` : "Cliente";
+              return s ? `${s.firstName} ${s.lastName}` : "Scheda";
             })()
-          : section.icon === "plans"
-            ? guidedLabel(id)
-            : (state.lessons?.find((l) => l.id === id)?.title ?? "Lezione");
+          : section.icon === "coaching" || section.icon === "chat"
+            ? (() => {
+                const s = state.students.find((x) => x.id === id);
+                return s ? `${s.firstName} ${s.lastName}` : "Cliente";
+              })()
+            : section.icon === "plans"
+              ? guidedLabel(id)
+              : (state.lessons?.find((l) => l.id === id)?.title ?? "Lezione");
   return [{ label: section.label, href: section.href }, { label: detail }];
 }
 function initials(name?: string) {

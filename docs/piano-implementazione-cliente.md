@@ -67,7 +67,11 @@ Accanto a ogni studente si vedono le ore o le lezioni rimaste; chiuso il consunt
 
 **Ricevute e acconti** (18 dicembre 2026). Nell’area studente la sezione «Pagamenti» mostra quanto resta da saldare e carica una ricevuta (foto, screenshot o PDF fino a 4 MB) con che cosa si è pagato, importo, metodo e data, anche senza importi aperti. Il team la trova in Pagamenti → «Da approvare»: finché non è approvata non viene segnato niente. L’approvazione salda le voci aperte, dalla più vecchia; quello che avanza è un acconto (`lessonWallet.advances`) che paga da solo le voci successive. Un acconto per un pacchetto aspetta che il pacchetto sia assegnato. Per il rinnovo del Coaching online si crea prima l’abbonamento e poi si approva. Tutte le ricevute restano in Pagamenti → «Ricevute».
 
-Da confermare con Giorgio: assenze senza disdetta (oggi contano come presenza, salvo correzione).
+Confermato il 19 dicembre 2026: chi non disdice entro 12 ore paga la lezione (il team può sempre correggere). I pacchetti non scadono: nella data del promemoria la Home ricorda le ore rimaste.
+
+**Iscrizioni settimanali** (19 dicembre 2026, Calendario → Iscrizioni). Spenta finché l’admin non la attiva. `/cron/iscrizioni` gira ogni ora la domenica: nelle due ore prima dell’orario scelto apre la settimana successiva per ogni sede con fasce pubblicate e consegna a Resend le email, ognuna programmata per il turno dello studente (`scheduled_at`). Ricevono l’email solo gli studenti con accesso attivo, lezioni nel tier e sede principale corrispondente. Se le fasce arrivano dopo, il calendario mostra la settimana chiusa e il pulsante «Apri ora».
+
+**Listini** (19 dicembre 2026, `/admin/listini`, permesso «Impostazioni»). Gli admin cambiano le tariffe a persona per sede, durata e numero di presenti, e i pacchetti proposti in «Assegna pacchetto». Una durata senza colonna propria usa «Ogni durata», se c'è; una casella vuota lascia il prezzo da scrivere sulla lezione. Le lezioni già contate e i pacchetti già assegnati non cambiano; ogni lezione usa il listino in vigore quando si svolge. Prima di salvare si conferma l’elenco delle differenze. Coaching online e programmi guidati restano fuori: il loro prezzo è quello del sito.
 
 La prima versione del wallet e del consuntivo è implementata e verificata in locale. Il rilascio in produzione è ancora da fare.
 

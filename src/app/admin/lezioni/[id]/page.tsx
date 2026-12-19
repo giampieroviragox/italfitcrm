@@ -5,7 +5,8 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  // The id of a bookable period has «:», which arrives encoded.
+  const id = decodeURIComponent((await params).id);
   return (
     <PermissionGate permission="lessons">
       <LessonDetail id={id} />

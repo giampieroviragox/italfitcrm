@@ -32,6 +32,12 @@ export interface CrmTier {
   description: string;
   archived: boolean;
   entitlements?: TierAccess;
+  /** The team's prices, kept on one tier only: read them with `priceListOf`. */
+  priceList?: import("./price-list.ts").PriceList;
+  /** Earlier lists, each valid until the moment it was replaced. */
+  priceHistory?: import("./price-list.ts").PastPriceList[];
+  /** Weekly opening of the group lessons: read it with `lessonOpeningsOf`. */
+  lessonOpenings?: import("./lesson-openings.ts").LessonOpenings;
 }
 export interface TierAccess {
   /**
@@ -52,6 +58,8 @@ export interface AccountAccess {
   invitedAt: string;
 }
 export interface CrmStudent extends Omit<Student, "tierId"> {
+  /** Turn in the weekly opening of the group lessons; none is the last. */
+  bookingPriority?: import("./lesson-openings.ts").BookingPriority;
   lessonWallet?: import("./lesson-wallet.ts").LessonWallet;
   onlineSubscriptions?: import("./online-coaching.ts").OnlineSubscription[];
   /** Receipts uploaded by the student for online coaching payments. */

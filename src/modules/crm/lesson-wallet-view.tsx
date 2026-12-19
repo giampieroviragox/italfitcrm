@@ -1,16 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   advanceAmount,
-  creditExpired,
   creditTotal,
-  defaultExpiry,
   isIndividualLesson,
   emptyWallet,
-  milanoPrivateCredit,
   lessonVenues,
   paidAmount,
   remainingCredit,
@@ -18,11 +15,10 @@ import {
   type WalletCommand,
 } from "./lesson-wallet";
 import { updateLessonWallet } from "./store";
+import { AssignPack } from "./assign-pack";
 import { ReceiptList } from "./receipts-view";
 import { outstandingAmount } from "./lesson-wallet";
 import { DatePicker } from "@/components/ui/date-time-picker";
-import { todayRome } from "./fitness-logic";
-import { formatDate } from "@/lib/format";
 import { Field, FormError, control } from "./ui";
 
 export { euro, hours, units } from "./money";
@@ -54,10 +50,6 @@ export function LessonWalletView({
   const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [purchase, setPurchase] = useState("");
-  const [expiry, setExpiry] = useState(() => defaultExpiry(new Date()));
-  const [unit, setUnit] = useState<"minutes" | "lessons">("minutes");
-  const [purchasedOn, setPurchasedOn] = useState(todayRome);
   const lock = useRef(false);
   const entries = [...wallet.credits, ...wallet.lessons];
   const advance = advanceAmount(wallet);
@@ -94,45 +86,6 @@ export function LessonWalletView({
       lock.current = false;
       setPending(false);
     }
-  };
-  const addCredit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!staff) return;
-    const data = new FormData(event.currentTarget);
-    const credit =
-      purchase === "milano"
-        ? milanoPrivateCredit
-        : {
-            name: String(data.get("name")),
-            kind: "package" as const,
-            quantity:
-              Number(data.get("quantity")) * (unit === "minutes" ? 60 : 1),
-            unit,
-            price: Math.round(Number(data.get("price")) * 100),
-            individual: true,
-          };
-    void asyncSubmit(
-      {
-        action: "credit",
-        studentId: staff.studentId,
-        credit: {
-          ...credit,
-          expiresAt: expiry,
-          purchasedOn,
-          paid: data.get("paid") === "on",
-          usedBefore: Math.round(
-            Number(data.get("usedBefore") || 0) *
-              (credit.unit === "minutes" ? 60 : 1),
-          ),
-        },
-      },
-      () => {
-        setAssigning(false);
-        setPurchase("");
-        setExpiry(defaultExpiry(new Date()));
-        setPurchasedOn(todayRome());
-      },
-    );
   };
   return (
     <section id="wallet-lezioni" className="space-y-6">
@@ -204,7 +157,7 @@ export function LessonWalletView({
           <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold">Pacchetti</h2>
-              {(booked?.minutes || booked?.lessons) && (
+              {booked && booked.minutes + booked.lessons > 0 && (
                 <p className="text-sm text-muted-foreground">
                   Già prenotate:{" "}
                   {(["minutes", "lessons"] as const)
@@ -293,16 +246,10 @@ export function LessonWalletView({
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       {staff && !staff.archived ? (
                         <label className="flex items-center gap-2 text-muted-foreground">
-                          {creditExpired(credit) ? (
-                            <span className="font-medium text-destructive">
-                              Scaduto il
-                            </span>
-                          ) : (
-                            "Scade il"
-                          )}
+                          Promemoria il
                           <span className="w-40">
                             <DatePicker
-                              aria-label={`Scadenza di ${credit.name}`}
+                              aria-label={`Promemoria di ${credit.name}`}
                               value={credit.expiresAt ?? ""}
                               disabled={pending}
                               onChange={(next) =>
@@ -321,20 +268,7 @@ export function LessonWalletView({
                             />
                           </span>
                         </label>
-                      ) : (
-                        credit.expiresAt && (
-                          <p
-                            className={
-                              creditExpired(credit)
-                                ? "font-medium text-destructive"
-                                : "text-muted-foreground"
-                            }
-                          >
-                            {creditExpired(credit) ? "Scaduto il" : "Scade il"}{" "}
-                            {formatDate(credit.expiresAt)}
-                          </p>
-                        )
-                      )}
+                      ) : null}
                       {staff && !staff.archived && (
                         <CreditAdjuster
                           wallet={wallet}
@@ -357,165 +291,12 @@ export function LessonWalletView({
             )
           )}
           {staff && !staff.archived && assigning && (
-            <form
-              className="rounded-2xl border bg-card p-4 sm:p-5"
-              onSubmit={addCredit}
-            >
-              <fieldset disabled={pending} className="space-y-3">
-                <Field
-                  label="Quale pacchetto"
-                  hint="Copre le lezioni individuali; quelle di gruppo si pagano a parte."
-                >
-                  <select
-                    className={control}
-                    value={purchase}
-                    onChange={(e) => setPurchase(e.target.value)}
-                  >
-                    <option value="">Seleziona il pacchetto</option>
-                    <option value="milano">
-                      Milano 1:1 · 10 ore + 1 in regalo · 750 €
-                    </option>
-                    <option value="package">Pacchetto personalizzato</option>
-                  </select>
-                </Field>
-                {purchase && purchase !== "milano" && (
-                  <>
-                    <Field label="Nome">
-                      <input
-                        required
-                        name="name"
-                        maxLength={100}
-                        className={control}
-                      />
-                    </Field>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <Field label="Unità">
-                        <select
-                          className={control}
-                          value={unit}
-                          onChange={(e) =>
-                            setUnit(
-                              e.target.value === "minutes"
-                                ? "minutes"
-                                : "lessons",
-                            )
-                          }
-                        >
-                          <option value="minutes">Ore</option>
-                          <option value="lessons">Lezioni</option>
-                        </select>
-                      </Field>
-                      <Field
-                        label={
-                          unit === "minutes"
-                            ? "Ore acquistate"
-                            : "Lezioni acquistate"
-                        }
-                      >
-                        <input
-                          key={unit}
-                          required
-                          name="quantity"
-                          type="number"
-                          min={unit === "minutes" ? 0.25 : 1}
-                          step={unit === "minutes" ? 0.25 : 1}
-                          max={unit === "minutes" ? 1000 : 60000}
-                          className={control}
-                        />
-                      </Field>
-                      <Field label="Prezzo totale (€)">
-                        <input
-                          required
-                          name="price"
-                          type="number"
-                          min="0"
-                          max="100000"
-                          step="0.01"
-                          className={control}
-                        />
-                      </Field>
-                    </div>
-                  </>
-                )}
-                {purchase && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field
-                      label="Acquistato il"
-                      hint="Per un pacchetto già in corso, la data in cui è stato comprato."
-                    >
-                      <DatePicker
-                        required
-                        value={purchasedOn}
-                        max={todayRome()}
-                        onChange={(next) => {
-                          setPurchasedOn(next);
-                          const suggested = next && defaultExpiry(next);
-                          if (suggested)
-                            setExpiry(
-                              suggested < todayRome() ? todayRome() : suggested,
-                            );
-                        }}
-                      />
-                    </Field>
-                    <Field
-                      label={
-                        purchase === "milano" || unit === "minutes"
-                          ? "Ore già usate"
-                          : "Lezioni già usate"
-                      }
-                      hint="Fatte prima di registrare il pacchetto nel CRM."
-                    >
-                      <input
-                        name="usedBefore"
-                        type="number"
-                        min="0"
-                        max="1000"
-                        step={
-                          purchase === "milano" || unit === "minutes" ? 0.25 : 1
-                        }
-                        defaultValue={0}
-                        className={control}
-                      />
-                    </Field>
-                  </div>
-                )}
-                {purchase && (
-                  <label className="flex min-h-9 items-center gap-2 text-sm">
-                    <input type="checkbox" name="paid" /> Già incassato per
-                    intero, alla data di acquisto
-                  </label>
-                )}
-                {purchase && (
-                  <Field
-                    label="Scade il"
-                    hint="Di default un anno dall’acquisto: puoi cambiarla. Il pacchetto resta usabile, la data serve a ricordare la scadenza."
-                  >
-                    <DatePicker
-                      required
-                      value={expiry}
-                      min={todayRome()}
-                      onChange={setExpiry}
-                    />
-                  </Field>
-                )}
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={!purchase}>
-                    Assegna
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setAssigning(false);
-                      setPurchase("");
-                    }}
-                  >
-                    Annulla
-                  </Button>
-                </div>
-              </fieldset>
-            </form>
+            <AssignPack
+              studentId={staff.studentId}
+              pending={pending}
+              submit={asyncSubmit}
+              close={() => setAssigning(false)}
+            />
           )}
         </div>
       )}

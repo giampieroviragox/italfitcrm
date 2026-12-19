@@ -35,6 +35,8 @@ import {
   StudentPackBalance,
   billingLabel,
 } from "./lesson-billing";
+import { ClosedWeeksNotice } from "./lesson-openings-view";
+import { WaitlistView } from "./waitlist-view";
 import { LessonWalletSettlement } from "./lesson-wallet-settlement";
 import { bookableStudents, staffBooking } from "./lesson-booking";
 import { NewStudentButton, StudentPicker } from "./lesson-students";
@@ -313,6 +315,7 @@ function LessonEditor({
               (id) => state.students.find((s) => s.id === id) ?? [],
             )}
             location={location}
+            startsAt={startsAt}
             minutes={duration}
             value={billing}
             onChange={setBilling}
@@ -371,6 +374,14 @@ export function LessonsWorkspace() {
         action={
           <>
             <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full"
+            >
+              <Link href="/admin/lezioni/iscrizioni">Iscrizioni</Link>
+            </Button>
+            <Button
               size="lg"
               variant="outline"
               className="rounded-full"
@@ -399,6 +410,7 @@ export function LessonsWorkspace() {
         }
       />
       <LocalNotice />
+      <ClosedWeeksNotice />
       <AvailabilityCalendar
         editing={availability}
         setEditing={setAvailability}
@@ -621,6 +633,11 @@ export function LessonDetail({ id }: { id: string }) {
             Nessuno studente iscritto.
           </p>
         )}
+        <WaitlistView
+          lessonId={id}
+          full={bookings.length >= lesson.capacity}
+          closed={lesson.cancelled || !!lesson.settlement || !future}
+        />
         {managesPayments &&
           lesson.billing &&
           !lesson.availability &&

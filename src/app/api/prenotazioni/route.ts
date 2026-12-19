@@ -12,6 +12,7 @@ import {
 import { studentProjection } from "@/modules/crm/student-portal-model";
 import { prepareStudentBooking } from "@/modules/crm/student-booking";
 import { scheduleCalendarSync } from "@/modules/crm/server/calendar-sync";
+import { scheduleWaitlist } from "@/modules/crm/server/lesson-emails";
 import { adjustOccupancy } from "@/modules/crm/sync";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
           input.cancelled,
           Date.now(),
           current.occupancy,
+          input.waitlist === true,
         );
       } catch (e) {
         throw new HttpError(400, (e as Error).message);
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
       try {
         const saved = await writeCrm(user.id, current, next);
         scheduleCalendarSync();
+        if (input.cancelled) scheduleWaitlist();
         return Response.json(
           studentProjection(
             saved.state,

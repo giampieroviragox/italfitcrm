@@ -2,6 +2,7 @@ import type { WalletCommand } from "./lesson-wallet.ts";
 import type { ProgressCommand } from "./progress-records.ts";
 import type { CoachingCommand } from "./online-coaching.ts";
 import type { MaxCommand } from "./workout-log.ts";
+import type { OpeningsCommand } from "./lesson-openings.ts";
 import type { RaceCommand } from "./cycle-feedback.ts";
 import type { CrmState, CrmStudent } from "./model.ts";
 import type { CrmEnvelope } from "./envelope.ts";
@@ -44,6 +45,7 @@ export interface RemoteStore {
   progress: (studentId: string, command: ProgressCommand) => Promise<void>;
   races: (studentId: string, command: RaceCommand) => Promise<void>;
   restore: (studentId: string, id: string) => Promise<void>;
+  openings: (command: OpeningsCommand) => Promise<void>;
   detailStatus: (studentId: string) => DetailStatus;
   loadDetail: (studentId: string) => Promise<void>;
   pending: () => boolean;
@@ -306,6 +308,8 @@ export function createRemoteStore(
       write(() => send("/api/crm/gare", { studentId, command })),
     restore: (studentId, id) =>
       write(() => send("/api/crm/archivio", { studentId, id })),
+    openings: (command) =>
+      write(() => send("/api/iscrizioni-lezioni", { command })),
     comment: (studentId, text) =>
       write(() => send("/api/commenti", { studentId, text })),
   };

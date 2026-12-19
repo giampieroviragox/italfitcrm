@@ -1,5 +1,5 @@
 "use client";
-import { bookingWindowClosed } from "./student-booking";
+import { bookingWindowClosed } from "./booking-window";
 import { useRef, useState } from "react";
 import {
   CalendarDays,
@@ -25,6 +25,7 @@ import { FormError } from "./ui";
 import { StudentChargeNote } from "./lesson-billing";
 import { addDays, romeLocal, todayRome, weekStart } from "./fitness-logic";
 import { useClock } from "./use-clock";
+import { openingRestriction } from "./lesson-openings";
 import { WeekNavigation } from "./week-navigation";
 import type { StudentPortalData } from "./student-portal-model";
 
@@ -58,7 +59,11 @@ export function StudentCalendar({
   refreshing?: boolean;
   error?: string;
   refresh?: () => void;
-  onChange: (lessonId: string, cancelled: boolean) => Promise<boolean>;
+  onChange: (
+    lessonId: string,
+    cancelled: boolean,
+    waitlist?: boolean,
+  ) => Promise<boolean>;
 }) {
   const now = useClock();
   const today = todayRome();
@@ -94,23 +99,35 @@ export function StudentCalendar({
   );
   const nextLesson = mine[0];
   const selected = data.lessons.find((lesson) => lesson.id === selectedId);
+  // The turn to book starts by itself, without reloading the page.
+  const restriction = (lesson: StudentLesson) =>
+    lesson.restriction || openingRestriction(lesson.opensAt, now);
+  const full = (lesson: StudentLesson) => lesson.occupied >= lesson.capacity;
   const blocked = (lesson: StudentLesson) =>
     lesson.cancelled ||
     (lesson.enrolled && Boolean(lesson.cancelRestriction)) ||
-    (!lesson.enrolled &&
-      (lesson.occupied >= lesson.capacity || Boolean(lesson.restriction)));
+    (!lesson.enrolled && !lesson.waiting && Boolean(restriction(lesson)));
   const status = (lesson: StudentLesson) =>
     lesson.cancelled
       ? "Annullata"
       : lesson.enrolled
         ? "Prenotata"
-        : lesson.occupied >= lesson.capacity
-          ? "Completa"
-          : lesson.restriction
-            ? "Non prenotabile"
-            : `${lesson.capacity - lesson.occupied} ${lesson.capacity - lesson.occupied === 1 ? "posto libero" : "posti liberi"}`;
+        : lesson.waiting
+          ? "In lista d’attesa"
+          : lesson.opensAt !== undefined && restriction(lesson)
+            ? lesson.opensAt
+              ? `Dalle ${timeLabel(lesson.opensAt)}`
+              : "Non ancora aperta"
+            : full(lesson)
+              ? "Completa"
+              : lesson.restriction
+                ? "Non prenotabile"
+                : `${lesson.capacity - lesson.occupied} ${lesson.capacity - lesson.occupied === 1 ? "posto libero" : "posti liberi"}`;
   const act = async (cancelled: boolean) => {
-    if (selected && (await onChange(selected.id, cancelled))) {
+    if (
+      selected &&
+      (await onChange(selected.id, cancelled, !cancelled && full(selected)))
+    ) {
       setCancelling(false);
       setSelectedId(null);
     }
@@ -393,7 +410,10 @@ export function StudentCalendar({
                   <p className="mt-1.5 text-sm leading-5 font-medium">
                     <StudentChargeNote
                       charge={selected.charge}
-                      people={selected.occupied + (selected.enrolled ? 0 : 1)}
+                      people={Math.min(
+                        selected.capacity,
+                        selected.occupied + (selected.enrolled ? 0 : 1),
+                      )}
                       hasPack={Boolean(data.lessonWallet?.credits.length)}
                     />
                   </p>
@@ -401,20 +421,34 @@ export function StudentCalendar({
               )}
               {(selected.enrolled
                 ? selected.cancelRestriction
-                : selected.restriction) && (
+                : !selected.waiting && restriction(selected)) && (
                 <p className="rounded-[10px] bg-muted px-3 py-2.5 text-[13px] leading-5">
                   {selected.enrolled
                     ? selected.cancelRestriction
-                    : selected.restriction}
+                    : restriction(selected)}
                 </p>
               )}
+              {!selected.enrolled &&
+                !selected.cancelled &&
+                (selected.waiting ||
+                  (full(selected) && !blocked(selected))) && (
+                  <p className="rounded-[10px] bg-muted px-3 py-2.5 text-[13px] leading-5">
+                    {selected.waiting
+                      ? "Sei in lista d’attesa. Se si libera un posto entri da solo, in ordine di arrivo, e ti arriva un’email di conferma."
+                      : "I posti sono finiti. In lista d’attesa entri da solo se qualcuno rinuncia, e ti arriva un’email di conferma."}
+                  </p>
+                )}
               <FormError message={error} />
               <Button
-                variant={selected.enrolled ? "outline" : "default"}
+                variant={
+                  selected.enrolled || selected.waiting ? "outline" : "default"
+                }
                 className="min-h-11 w-full rounded-full"
                 disabled={Boolean(pending) || refreshing || blocked(selected)}
                 onClick={() =>
-                  selected.enrolled ? setCancelling(true) : void act(false)
+                  selected.enrolled
+                    ? setCancelling(true)
+                    : void act(Boolean(selected.waiting))
                 }
               >
                 {pending === selected.id
@@ -425,15 +459,19 @@ export function StudentCalendar({
                       ? selected.cancelRestriction
                         ? "Non più annullabile"
                         : "Annulla prenotazione"
-                      : selected.occupied >= selected.capacity
-                        ? "Lezione completa"
-                        : selected.restriction
+                      : selected.waiting
+                        ? "Esci dalla lista d’attesa"
+                        : restriction(selected)
                           ? bookingWindowClosed(selected.startsAt)
                             ? "Prenotazioni chiuse"
-                            : "Non disponibile per il percorso"
-                          : selected.availability
-                            ? `Prenota ${lessonTimeLabel(selected)}`
-                            : "Conferma prenotazione"}
+                            : selected.restriction
+                              ? "Non disponibile per il percorso"
+                              : "Iscrizioni non ancora aperte"
+                          : full(selected)
+                            ? "Mettimi in lista d’attesa"
+                            : selected.availability
+                              ? `Prenota ${lessonTimeLabel(selected)}`
+                              : "Conferma prenotazione"}
               </Button>
             </div>
           </SheetContent>
@@ -443,7 +481,7 @@ export function StudentCalendar({
         className="student-area"
         open={cancelling}
         title="Annullare la prenotazione?"
-        description="Il tuo posto sarà di nuovo disponibile. Potrai prenotare ancora se resteranno posti liberi."
+        description="Il tuo posto passa al primo in lista d’attesa, se c’è. Potrai prenotare ancora se resteranno posti liberi."
         confirmLabel="Annulla prenotazione"
         busy={Boolean(pending)}
         error={error}

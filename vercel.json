@@ -1,9 +1,72 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["dub1"],
+  "regions": [
+    "dub1"
+  ],
   "crons": [
-    { "path": "/cron/supabase", "schedule": "0 5 * * *" },
-    { "path": "/cron/messaggi-coaching", "schedule": "0 8 * * *" },
-    { "path": "/cron/lezioni", "schedule": "0 22 * * *" }
+    {
+      "path": "/cron/supabase",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/cron/messaggi-coaching",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/cron/lezioni",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=7",
+      "schedule": "0 7 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=8",
+      "schedule": "0 8 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=9",
+      "schedule": "0 9 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=10",
+      "schedule": "0 10 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=11",
+      "schedule": "0 11 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=12",
+      "schedule": "0 12 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=13",
+      "schedule": "0 13 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=14",
+      "schedule": "0 14 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=15",
+      "schedule": "0 15 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=16",
+      "schedule": "0 16 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=17",
+      "schedule": "0 17 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=18",
+      "schedule": "0 18 * * 0"
+    },
+    {
+      "path": "/cron/iscrizioni?ora=19",
+      "schedule": "0 19 * * 0"
+    }
   ]
 }

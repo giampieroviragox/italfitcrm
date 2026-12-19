@@ -254,7 +254,9 @@ export function isFitnessData(v: Record<string, unknown>): boolean {
             ["id", "studentId", "lessonId", "createdAt"].every((k) =>
               string(b[k]),
             ) &&
-            typeof b.cancelled === "boolean",
+            typeof b.cancelled === "boolean" &&
+            (b.waitingSince === undefined ||
+              (b.cancelled && string(b.waitingSince))),
         )))
   );
 }

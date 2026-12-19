@@ -1,6 +1,6 @@
 "use client";
 import { AlertDialog } from "radix-ui";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useSaving } from "./store";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export function ConfirmDialog({
   error = "",
   fallbackFocus,
   className,
+  children,
 }: {
   open: boolean;
   title: string;
@@ -27,6 +28,8 @@ export function ConfirmDialog({
   error?: string;
   fallbackFocus?: () => HTMLElement | null;
   className?: string;
+  /** Details to read before confirming. */
+  children?: ReactNode;
 }) {
   const storeSaving = useSaving();
   const saving = storeSaving || busy;
@@ -67,6 +70,7 @@ export function ConfirmDialog({
           <AlertDialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
             {description}
           </AlertDialog.Description>
+          {children}
           <div className="mt-4">
             <SyncNotice />
           </div>

@@ -4,6 +4,7 @@ import { tiers } from "@/modules/students/config";
 import type { CrmState } from "./model";
 import { applyWalletCommand, type WalletCommand } from "./lesson-wallet";
 import { applyCoachingCommand, type CoachingCommand } from "./online-coaching";
+import { applyOpeningsCommand, type OpeningsCommand } from "./lesson-openings";
 import { applyMaxCommand, type MaxCommand } from "./workout-log";
 import { applyProgressCommand, type ProgressCommand } from "./progress-records";
 import { restoreRecord } from "./archive-restore";
@@ -280,6 +281,16 @@ export async function updateStudentRaces(
       "Amministratore demo",
     ),
   );
+}
+
+/** Weekly opening of the group lessons and priorities. */
+export async function updateLessonOpenings(command: OpeningsCommand) {
+  if (supabaseConfigured) {
+    if (!activeRemoteStore)
+      throw new Error("Il CRM si sta caricando. Riprova tra un istante.");
+    return activeRemoteStore.openings(command);
+  }
+  return updateCrm((state) => applyOpeningsCommand(state, command));
 }
 
 /** Brings back something archived from a student's record. */

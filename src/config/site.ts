@@ -38,6 +38,12 @@ export const navigation = [
     permission: "payments",
   },
   {
+    href: "/admin/listini",
+    label: "Listini",
+    icon: "prices",
+    permission: "settings",
+  },
+  {
     href: "/admin/contabilita",
     label: "Contabilità",
     icon: "accounting",

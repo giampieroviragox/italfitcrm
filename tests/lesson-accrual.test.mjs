@@ -9,13 +9,15 @@ import {
 import {
   advanceAmount,
   applyWalletCommand,
-  milanoPrivateCredit,
   outstandingAmount,
   remainingCredit,
 } from "../src/modules/crm/lesson-wallet.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import { upcomingReminders } from "../src/modules/crm/reminders.ts";
+import { defaultPriceList, packCredit } from "../src/modules/crm/price-list.ts";
+
+const milanoPrivateCredit = packCredit(defaultPriceList.packs[0]);
 
 const now = new Date("2026-12-18T22:00:00Z");
 const pack = (quantity = 660) => ({
@@ -126,12 +128,12 @@ test("una fascia è di gruppo finché altri possono iscriversi, poi con uno solo
   const w = pack();
   const slot = lesson("g", "2026-12-18T09:00:00Z", period);
   // Prima della lezione: di gruppo, nessuna ora impegnata nel pacchetto.
-  assert.deepEqual(expectedCharge(slot, w, 1), {
+  assert.deepEqual(expectedCharge(defaultPriceList, slot, w, 1), {
     from: "price",
     group: true,
     price: 7000,
   });
-  assert.equal(expectedCharge(slot, w, 1, true).from, "pack");
+  assert.equal(expectedCharge(defaultPriceList, slot, w, 1, true).from, "pack");
   const run = countFinishedLessons(state([slot], { g: ["a"] }, { a: w }), now);
   assert.equal(remainingCredit(wallet(run.state, "a"), w.credits[0]), 600);
   // Senza pacchetto resta da pagare al prezzo individuale.
@@ -142,13 +144,18 @@ test("una fascia è di gruppo finché altri possono iscriversi, poi con uno solo
 test("con l’amica, con prezzo scelto o a pacchetto finito la lezione si paga", () => {
   const w = pack();
   const own = lesson("x", "2026-12-18T09:00:00Z");
-  assert.deepEqual(expectedCharge(own, w, 2), {
+  assert.deepEqual(expectedCharge(defaultPriceList, own, w, 2), {
     from: "price",
     group: true,
     price: 5000,
   });
   assert.deepEqual(
-    expectedCharge({ ...own, billing: { from: "price", price: 5500 } }, w, 1),
+    expectedCharge(
+      defaultPriceList,
+      { ...own, billing: { from: "price", price: 5500 } },
+      w,
+      1,
+    ),
     { from: "price", group: false, price: 5500 },
   );
   // Un’ora nel pacchetto e due lezioni lo stesso giorno: la seconda è in più.

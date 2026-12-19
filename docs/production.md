@@ -23,6 +23,10 @@ Le regole sono nel campo `entitlements` del tier, salvato nel payload Postgres. 
 
 Il limite delle lezioni è facoltativo e segue il mese della lezione in Europe/Rome. Prenotazioni e lezioni annullate non consumano disponibilità. Il controllo usa la stessa transazione versionata delle prenotazioni, anche in concorrenza. Ridurre i servizi o il limite non elimina lo storico; lo studente può annullare posti già prenotati.
 
+## Lavori automatici
+
+`vercel.json` pianifica i controlli giornalieri e `/cron/iscrizioni`, una voce per ogni ora della domenica (7–19 UTC): il piano Vercel può limitare ogni voce a un’esecuzione al giorno, in un minuto qualsiasi dell’ora. Le email della domenica dipendono dalla quota giornaliera di Resend: con un piano gratuito controllarla prima di attivare l’apertura settimanale.
+
 ## Ruoli e permessi del team
 
 Il proprietario è il super admin: vede tutto ed è l’unico che gestisce team, ruoli, permessi e compensi (Impostazioni → Team). Gli altri membri hanno un ruolo, **Admin** o **Coach**, che fissa i permessi predefiniti; il super admin può personalizzarli persona per persona. Ruolo, permessi e percentuale di compenso sono salvati nella scheda del membro e modificabili solo dal proprietario.

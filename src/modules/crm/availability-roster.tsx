@@ -20,6 +20,7 @@ import { bookableStudents, staffBooking } from "./lesson-booking";
 import { NewStudentButton } from "./lesson-students";
 import { normalize } from "./model";
 import type { LessonVenue } from "./lesson-wallet";
+import { WaitlistView } from "./waitlist-view";
 import { trainingVenues } from "./training-venues";
 
 /**
@@ -153,6 +154,18 @@ export function SlotRoster({
           Nessuno studente iscritto.
         </p>
       )}
+      <div className="mb-4">
+        <WaitlistView
+          lessonId={id}
+          full={free === 0}
+          closed={
+            !lesson ||
+            lesson.cancelled ||
+            Boolean(lesson.settlement) ||
+            Date.parse(lesson.startsAt) <= now
+          }
+        />
+      </div>
       {!lesson && (
         <p className="text-xs text-muted-foreground">
           Questa fascia si sovrappone a un’altra lezione: non si può iscrivere

@@ -22,11 +22,13 @@ import {
   expectedCharge,
   type ExpectedCharge,
 } from "./lesson-accrual.ts";
+import { bookingWindowClosed } from "./booking-window.ts";
+import { bookingOpensAt } from "./lesson-openings.ts";
+import { priceListOf } from "./price-list.ts";
 import type { PlanAssignment, Lesson } from "./fitness-model.ts";
 import { validDate, type CrmState, type TierAccess } from "./model.ts";
 import {
   bookingClosedMessage,
-  bookingWindowClosed,
   cancelClosedMessage,
 } from "./student-booking.ts";
 import { isFitnessData, todayRome } from "./fitness-logic.ts";
@@ -88,6 +90,10 @@ export interface StudentPortalData {
     restriction: string;
     /** What the lesson costs: part of the pack or an extra amount. */
     charge?: ExpectedCharge;
+    /** The student's turn to book; null while the week is not open. */
+    opensAt?: string | null;
+    /** On the waiting list of this full lesson. */
+    waiting?: true;
     /** Why an existing booking can no longer be cancelled. */
     cancelRestriction?: string;
   })[];
@@ -316,10 +322,21 @@ export function studentProjection(
         const charge =
           booked.charges.get(l.id) ??
           (l.availability && !l.settlement && !enrolled
-            ? expectedCharge(l, booked.wallet, occupied + 1)
+            ? expectedCharge(
+                priceListOf(state, l.startsAt),
+                l,
+                booked.wallet,
+                Math.min(l.capacity, occupied + 1),
+              )
             : undefined);
         const visible = { ...l };
         delete visible.billing;
+        const opensAt = enrolled
+          ? undefined
+          : bookingOpensAt(state, l, student);
+        const waiting = own.some(
+          (b) => b.lessonId === l.id && b.cancelled && b.waitingSince,
+        );
         return {
           ...visible,
           ...(charge ? { charge } : {}),
@@ -334,6 +351,8 @@ export function studentProjection(
           ...(closed && enrolled
             ? { cancelRestriction: cancelClosedMessage }
             : {}),
+          ...(opensAt === undefined ? {} : { opensAt }),
+          ...(waiting ? { waiting } : {}),
           enrolled,
           occupied,
         };

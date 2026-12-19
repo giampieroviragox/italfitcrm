@@ -99,7 +99,7 @@ test("otto persone prenotano lo stesso orario, la nona resta fuori e un annullam
   }
   assert.throws(
     () => prepareStudentBooking(booked, "9", lesson.id, false),
-    /capienza/,
+    /al completo/,
   );
   const cancelled = prepareStudentBooking(booked, "1", lesson.id, true);
   const rebooked = prepareStudentBooking(cancelled, "9", lesson.id, false);
@@ -207,7 +207,7 @@ test("una prenotazione precedente mantiene il suo orario e il suo ID", () => {
   assert.equal(studentProjection(initial, "b").lessons.length, 0);
   assert.throws(
     () => prepareStudentBooking(initial, "b", id, false),
-    /fascia|capienza/,
+    /fascia|al completo/,
   );
   const cancelled = prepareStudentBooking(initial, "a", id, true);
   assert.equal(cancelled.bookings[0].id, "vecchia-prenotazione");

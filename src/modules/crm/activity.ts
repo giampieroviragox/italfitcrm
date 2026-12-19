@@ -46,6 +46,13 @@ const guidedText = (list: GuidedEnrollment[] | undefined) =>
 /** Cycle dates when known; older plans keep their month. */
 const planWhen = (a: PlanAssignment) =>
   a.startsOn ? periodLabel(a) : `mese ${a.month}`;
+/** A tier without the prices and openings it carries: not about a student. */
+const tierSetup = (tier: CrmState["tiers"][number]) => ({
+  ...tier,
+  priceList: undefined,
+  priceHistory: undefined,
+  lessonOpenings: undefined,
+});
 const different = (a: unknown, b: unknown) =>
   JSON.stringify(a) !== JSON.stringify(b);
 const change = (
@@ -161,7 +168,7 @@ export function studentChanges(
         studentTierIds(old).includes(tierId) &&
         oldTier &&
         tier &&
-        different(oldTier, tier)
+        different(tierSetup(oldTier), tierSetup(tier))
       )
         changes.push({
           text: "Configurazione del tier aggiornata",
@@ -356,10 +363,16 @@ export function studentChanges(
     if (different(before, booking))
       changes.push({
         text: booking.cancelled
-          ? "Prenotazione annullata"
-          : before?.cancelled
-            ? "Prenotazione ripristinata"
-            : "Lezione prenotata",
+          ? booking.waitingSince
+            ? "In lista d’attesa"
+            : before?.waitingSince
+              ? "Uscita dalla lista d’attesa"
+              : "Prenotazione annullata"
+          : before?.waitingSince
+            ? "Iscritto dalla lista d’attesa"
+            : before?.cancelled
+              ? "Prenotazione ripristinata"
+              : "Lezione prenotata",
         details: [
           lessonLabel(lesson),
           `Coach: ${lesson.coach} · Sede: ${lesson.location}`,

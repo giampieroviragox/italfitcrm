@@ -1,12 +1,12 @@
 import type { CrmState, CrmStudent } from "./model.ts";
 import type { Lesson } from "./fitness-model.ts";
+import { lessonPrice, priceListOf, type PriceList } from "./price-list.ts";
 import { withPublishedAvailability } from "./availability-lessons.ts";
 import {
   applyWalletCommand,
   emptyWallet,
   isGroupPeriod,
   lessonHasEnded,
-  lessonPrice,
   usableCredits,
   venueOfLocation,
   type LessonWallet,
@@ -34,6 +34,7 @@ export type ExpectedCharge =
  * the team chose to have it paid on its own.
  */
 export function expectedCharge(
+  list: PriceList,
   lesson: Lesson,
   wallet: LessonWallet | undefined,
   people: number,
@@ -44,12 +45,7 @@ export function expectedCharge(
   const group = people > 1 || (isGroupPeriod(lesson) && !over);
   const billing = isGroupPeriod(lesson) ? undefined : lesson.billing;
   if (!group && venue && billing?.from !== "price") {
-    const credit = usableCredits(
-      wallet,
-      venue,
-      lesson.durationMinutes,
-      lesson.startsAt,
-    )[0];
+    const credit = usableCredits(wallet, venue, lesson.durationMinutes)[0];
     if (credit)
       return {
         from: "pack",
@@ -60,7 +56,8 @@ export function expectedCharge(
   }
   const price =
     (billing?.from === "price" ? billing.price : undefined) ??
-    (venue && lessonPrice(venue, Math.max(1, people), lesson.durationMinutes));
+    (venue &&
+      lessonPrice(list, venue, Math.max(1, people), lesson.durationMinutes));
   return { from: "price", group, ...(price === undefined ? {} : { price }) };
 }
 
@@ -96,7 +93,7 @@ const withUse = (
  * wallet returned is what stays free for further lessons.
  */
 export function bookedCharges(
-  state: Pick<CrmState, "lessons" | "bookings" | "admins">,
+  state: Pick<CrmState, "lessons" | "bookings" | "admins" | "tiers">,
   student: Pick<CrmStudent, "id" | "lessonWallet">,
   /** Places taken per lesson, when the state holds only this student's bookings. */
   occupancy?: Record<string, number>,
@@ -119,6 +116,7 @@ export function bookedCharges(
         (b) => b.lessonId === lesson.id && !b.cancelled,
       ).length;
     const charge = expectedCharge(
+      priceListOf(state, lesson.startsAt),
       lesson,
       wallet,
       Math.max(1, people),
@@ -179,6 +177,7 @@ export function countFinishedLessons(
     );
     const only = next.students.find((s) => s.id === bookings[0]?.studentId);
     const charge = expectedCharge(
+      priceListOf(state, lesson.startsAt),
       lesson,
       only?.lessonWallet ?? emptyWallet,
       bookings.length,

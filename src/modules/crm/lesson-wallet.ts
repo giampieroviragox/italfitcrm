@@ -2,6 +2,7 @@ import { putAside } from "./archived-records.ts";
 import { z } from "zod";
 import { validDate, type CrmState } from "./model.ts";
 import type { Lesson } from "./fitness-model.ts";
+import { lessonPrice, priceListOf } from "./price-list.ts";
 
 const cents = z.number().int().min(0).max(10_000_000);
 const positiveCents = cents.min(1);
@@ -84,7 +85,7 @@ const lessonCredit = z.object({
   ...planFields,
   id: identifier,
   purchasedAt: timestamp,
-  /** Last day of validity (Rome). Informational: older packs have none. */
+  /** Day of the reminder for the team (Rome): packs never expire. */
   expiresAt: day.optional(),
   /** Minutes or lessons already used before the pack entered the CRM. */
   usedBefore: z.number().int().min(0).max(60_000).optional(),
@@ -154,30 +155,6 @@ export const lessonBilling = z.discriminatedUnion("from", [
   z.object({ from: z.literal("price"), price: cents.optional() }),
 ]);
 export type LessonBilling = z.infer<typeof lessonBilling>;
-export const milanoPrivateCredit = {
-  name: "Milano 1:1 · 10 ore + 1 in regalo",
-  kind: "package",
-  unit: "minutes",
-  quantity: 660,
-  price: 75_000,
-  individual: true,
-  venue: "milano",
-} as const;
-
-const tariffs: Record<LessonVenue, readonly number[]> = {
-  milano: [7000, 5000, 4000, 3500, 3000, 2500, 2500, 2500],
-  monza: [4000, 2500, 2000, 1500, 1500, 1500, 1500],
-};
-
-export function lessonPrice(
-  venue: LessonVenue,
-  participants: number,
-  minutes: number,
-) {
-  if (venue === "milano" && minutes !== 60) return undefined;
-  return tariffs[venue][participants - 1];
-}
-
 /** Venue of a lesson from its place, when it names one. */
 export const venueOfLocation = (location: string): LessonVenue | undefined =>
   /milano/i.test(location)
@@ -212,13 +189,6 @@ export function defaultExpiry(purchasedAt: Date | string) {
   const [year, month, dayOfMonth] = romeDay(purchasedAt).split("-");
   const leap = month === "02" && dayOfMonth === "29";
   return `${Number(year) + 1}-${month}-${leap ? "28" : dayOfMonth}`;
-}
-/** True once the pack's last valid day has passed on the given day. */
-export function creditExpired(
-  credit: Pick<LessonCredit, "expiresAt">,
-  on: Date | string = new Date(),
-) {
-  return Boolean(credit.expiresAt && romeDay(on) > credit.expiresAt);
 }
 export function paidAmount(item: LessonCredit | LessonCharge) {
   return item.payments.reduce((total, p) => total + p.amount, 0);
@@ -257,21 +227,16 @@ export function canUseLessonCredit(
   );
 }
 
-/** Packs that can cover a 1:1 lesson: valid ones first, then the oldest. */
+/** Packs that can cover a 1:1 lesson, the oldest first. */
 export function usableCredits(
   wallet: LessonWallet | undefined,
   venue: LessonVenue,
   minutes: number,
-  on: Date | string = new Date(),
 ) {
   if (!wallet) return [];
   return wallet.credits
     .filter((c) => canUseLessonCredit(wallet, c, venue, 1, minutes))
-    .toSorted(
-      (a, b) =>
-        Number(creditExpired(a, on)) - Number(creditExpired(b, on)) ||
-        a.purchasedAt.localeCompare(b.purchasedAt),
-    );
+    .toSorted((a, b) => a.purchasedAt.localeCompare(b.purchasedAt));
 }
 
 export const walletCommand = z.discriminatedUnion("action", [
@@ -468,17 +433,14 @@ function settleLesson(
     !creditId &&
     command.manualPrice === undefined &&
     lesson.billing?.from !== "price" &&
-    usableCredits(
-      solo.lessonWallet,
-      command.venue,
-      lesson.durationMinutes,
-      lesson.startsAt,
-    ).length
+    usableCredits(solo.lessonWallet, command.venue, lesson.durationMinutes)
+      .length
   )
     throw new Error(
       "Lo studente ha un pacchetto che copre questa lezione: chi gestisce i pagamenti sceglie se scalarla o farla pagare a parte.",
     );
   const listPrice = lessonPrice(
+    priceListOf(state, lesson.startsAt),
     command.venue,
     present.length,
     lesson.durationMinutes,
@@ -610,7 +572,12 @@ function recordLesson(
     throw new Error("Il credito scelto non copre questa lezione.");
   const tariff =
     command.manualPrice ??
-    lessonPrice(lesson.venue, lesson.participants, lesson.minutes);
+    lessonPrice(
+      priceListOf(state, lesson.startsAt),
+      lesson.venue,
+      lesson.participants,
+      lesson.minutes,
+    );
   if (!credit && tariff === undefined)
     throw new Error("Per questa durata o capienza inserisci il prezzo.");
   const entry: LessonCharge = {
@@ -801,7 +768,7 @@ function runWalletCommand(
     const { purchasedOn, paid, usedBefore, ...fields } = command.credit;
     const today = romeDay(now);
     if (fields.expiresAt && fields.expiresAt < today)
-      throw new Error("La scadenza non può essere nel passato.");
+      throw new Error("Il promemoria non può essere nel passato.");
     if (purchasedOn && purchasedOn > today)
       throw new Error("La data di acquisto non può essere nel futuro.");
     if (usedBefore && usedBefore > fields.quantity)

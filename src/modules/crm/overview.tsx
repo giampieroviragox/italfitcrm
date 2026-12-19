@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BellRing,
   Cake,
+  Package,
   CalendarDays,
   ChevronRight,
   ClipboardList,
@@ -58,6 +59,7 @@ const reminderIcons = {
   race: Flag,
   subscription: Receipt,
   birthday: Cake,
+  pack: Package,
 };
 const rowClass =
   "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle focus-visible:outline-offset-[-3px] sm:px-5";
@@ -82,6 +84,7 @@ export default function OverviewPage() {
     plans: can("plans"),
     coaching: can("coaching") || can("accounting.online"),
     lessons: can("lessons"),
+    payments: can("payments"),
   });
   // Former clients (package over, no new one) are not waiting for a plan.
   const unassigned = students.filter((s) => {

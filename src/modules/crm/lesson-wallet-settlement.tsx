@@ -5,9 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Lesson, LessonBooking } from "./fitness-model";
 import type { CrmStudent } from "./model";
 import {
-  creditExpired,
   isGroupPeriod,
-  lessonPrice,
   lessonVenues,
   paidAmount,
   remainingCredit,
@@ -18,7 +16,8 @@ import {
 } from "./lesson-wallet";
 import { LessonPriceField, StudentPackBalance } from "./lesson-billing";
 import { euro, units } from "./lesson-wallet-view";
-import { updateLessonWallet, useCan } from "./store";
+import { lessonPrice, priceListOf } from "./price-list";
+import { updateLessonWallet, useCan, useCrm } from "./store";
 import { Field, FormError, control } from "./ui";
 
 /** One wallet command at a time, with its error. */
@@ -63,6 +62,7 @@ export function LessonWalletSettlement({
   students: CrmStudent[];
 }) {
   const managesPayments = useCan()("payments");
+  const list = priceListOf(useCrm(), lesson.startsAt);
   const [venue, setVenue] = useState<LessonVenue | "">(
     venueOfLocation(lesson.location) ?? "",
   );
@@ -129,7 +129,7 @@ export function LessonWalletSettlement({
   const attending = roster.filter((r) => r.present);
   const count = attending.length;
   const tariff = venue
-    ? lessonPrice(venue, count, lesson.durationMinutes)
+    ? lessonPrice(list, venue, count, lesson.durationMinutes)
     : undefined;
   // Bookable periods with more people are at list price; with one person they
   // are individual, like the lessons added by the team.
@@ -142,7 +142,7 @@ export function LessonWalletSettlement({
   };
   const credits =
     own && count === 1 && venue
-      ? usableCredits(wallet, venue, lesson.durationMinutes, lesson.startsAt)
+      ? usableCredits(wallet, venue, lesson.durationMinutes)
       : [];
   const usesPack = credits.length > 0 && from !== "price";
   const credit = usesPack
@@ -242,7 +242,6 @@ export function LessonWalletSettlement({
                 <option key={c.id} value={c.id}>
                   Dal pacchetto {c.name} · residuo{" "}
                   {units(remainingCredit(wallet!, c), c.unit)}
-                  {creditExpired(c, lesson.startsAt) ? " · scaduto" : ""}
                 </option>
               ))}
               <option value="">A parte, con un prezzo</option>

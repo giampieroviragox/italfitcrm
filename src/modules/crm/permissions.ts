@@ -55,7 +55,7 @@ export const permissionCatalog = {
   },
   settings: {
     label: "Impostazioni",
-    hint: "Tier e proprietà delle schede.",
+    hint: "Listini, tier e proprietà delle schede.",
   },
 } as const;
 export type Permission = keyof typeof permissionCatalog;
@@ -313,7 +313,7 @@ export function restrictUpdate(
     (json(proposed.tiers) !== json(current.tiers) ||
       json(proposed.properties) !== json(current.properties))
   )
-    deny("tier e proprietà");
+    deny("listini, tier e proprietà");
   return {
     ...proposed,
     students,

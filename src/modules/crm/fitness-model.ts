@@ -127,4 +127,6 @@ export interface LessonBooking {
   lessonId: string;
   createdAt: string;
   cancelled: boolean;
+  /** On the waiting list since then; the booking is not active meanwhile. */
+  waitingSince?: string;
 }

@@ -2,17 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createAvailability } from "../src/modules/crm/availability.ts";
 import { availabilityLessons } from "../src/modules/crm/availability-lessons.ts";
-import {
-  bookingWindowClosed,
-  prepareStudentBooking,
-} from "../src/modules/crm/student-booking.ts";
+import { prepareStudentBooking } from "../src/modules/crm/student-booking.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import {
   isIndividualLesson,
   advanceAmount,
   applyWalletCommand,
   lessonWallet,
-  milanoPrivateCredit,
   outstandingAmount,
   paidAmount,
   remainingCredit,
@@ -20,6 +16,10 @@ import {
 } from "../src/modules/crm/lesson-wallet.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
 import { isCrmState } from "../src/modules/crm/schema.ts";
+import { defaultPriceList, packCredit } from "../src/modules/crm/price-list.ts";
+import { bookingWindowClosed } from "../src/modules/crm/booking-window.ts";
+
+const milanoPrivateCredit = packCredit(defaultPriceList.packs[0]);
 
 const hour = 3_600_000;
 const start = "2090-11-06T06:00:00.000Z";

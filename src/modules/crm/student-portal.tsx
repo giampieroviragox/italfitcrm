@@ -126,7 +126,11 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [refresh]);
-  const changeBooking = async (lessonId: string, cancelled: boolean) => {
+  const changeBooking = async (
+    lessonId: string,
+    cancelled: boolean,
+    waitlist = false,
+  ) => {
     if (pendingRef.current || refreshRef.current) return false;
     pendingRef.current = true;
     setPending(lessonId);
@@ -136,14 +140,25 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       const next = await requestJson("/api/prenotazioni", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lessonId, cancelled }),
+        body: JSON.stringify({
+          lessonId,
+          cancelled,
+          ...(waitlist ? { waitlist } : {}),
+        }),
       });
-      setData(parseStudentPortalData(next));
+      const before = data.lessons.find((l) => l.id === lessonId);
+      const fresh = parseStudentPortalData(next);
+      const after = fresh.lessons.find((l) => l.id === lessonId);
+      setData(fresh);
       setAuthRequired(false);
       setMessage(
-        cancelled
-          ? "Prenotazione annullata. Il posto è di nuovo disponibile."
-          : "Prenotazione confermata. Trovi la lezione in Le mie prenotazioni.",
+        cancelled && before?.waiting
+          ? "Non sei più in lista d’attesa."
+          : after?.waiting
+            ? "Sei in lista d’attesa. Se si libera un posto entri da solo e ti arriva un’email."
+            : cancelled
+              ? "Prenotazione annullata. Il posto è di nuovo disponibile."
+              : "Prenotazione confermata. Trovi la lezione in Le mie prenotazioni.",
       );
       return true;
     } catch (e) {

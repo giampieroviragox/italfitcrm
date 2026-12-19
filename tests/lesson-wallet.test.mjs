@@ -4,15 +4,20 @@ import {
   advanceAmount,
   applyWalletCommand,
   isIndividualLesson,
-  lessonPrice,
   lessonWallet,
-  milanoPrivateCredit,
   paidAmount,
   remainingCredit,
 } from "../src/modules/crm/lesson-wallet.ts";
 import { studentChanges } from "../src/modules/crm/activity.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import { validateStaffUpdate } from "../src/modules/crm/server/validation.ts";
+import {
+  defaultPriceList,
+  packCredit,
+  lessonPrice,
+} from "../src/modules/crm/price-list.ts";
+
+const milanoPrivateCredit = packCredit(defaultPriceList.packs[0]);
 
 const end = new Date("2026-11-02T18:00:00Z");
 const owner = { role: "owner", record_id: "owner" };
@@ -88,11 +93,15 @@ const purchase = () =>
 
 test("tariffe per sede e presenti, con prezzo manuale solo dove manca il listino", () => {
   assert.deepEqual(
-    Array.from({ length: 8 }, (_, n) => lessonPrice("milano", n + 1, 60)),
+    Array.from({ length: 8 }, (_, n) =>
+      lessonPrice(defaultPriceList, "milano", n + 1, 60),
+    ),
     [7000, 5000, 4000, 3500, 3000, 2500, 2500, 2500],
   );
   assert.deepEqual(
-    Array.from({ length: 8 }, (_, n) => lessonPrice("monza", n + 1, 60)),
+    Array.from({ length: 8 }, (_, n) =>
+      lessonPrice(defaultPriceList, "monza", n + 1, 60),
+    ),
     [4000, 2500, 2000, 1500, 1500, 1500, 1500, undefined],
   );
   const input = state();
@@ -368,13 +377,9 @@ test("il wallet è privato e scrivere la scheda attraverso il CRM non lo modific
   assert.throws(() => validateStaffUpdate(saved, payload, owner), /già chiusa/);
 });
 
-test("il pacchetto scade di default dopo un anno, modificabile alla vendita e dopo", async () => {
-  const {
-    applyWalletCommand,
-    defaultExpiry,
-    creditExpired,
-    milanoPrivateCredit,
-  } = await import("../src/modules/crm/lesson-wallet.ts");
+test("il pacchetto non scade: il promemoria è dopo un anno e si può spostare", async () => {
+  const { applyWalletCommand, defaultExpiry } =
+    await import("../src/modules/crm/lesson-wallet.ts");
   assert.equal(defaultExpiry("2026-11-18T10:00:00.000Z"), "2027-11-18");
   assert.equal(defaultExpiry("2028-02-29T10:00:00.000Z"), "2029-02-28");
   // Mezzanotte italiana: vale il giorno di Roma, non quello UTC.
@@ -433,7 +438,6 @@ test("il pacchetto scade di default dopo un anno, modificabile alla vendita e do
       ),
     /passato/,
   );
-  // Si cambia dopo; il pacchetto scaduto resta usabile ma risulta scaduto.
   const moved = applyWalletCommand(
     sold,
     {
@@ -462,7 +466,4 @@ test("il pacchetto scade di default dopo un anno, modificabile alla vendita e do
       ),
     /non trovato/,
   );
-  assert.equal(creditExpired({ expiresAt: "2027-11-18" }, "2027-11-18"), false);
-  assert.equal(creditExpired({ expiresAt: "2027-11-18" }, "2027-11-19"), true);
-  assert.equal(creditExpired({}, "2090-01-01"), false);
 });

@@ -6,7 +6,6 @@ import { onlineMonth } from "../src/modules/crm/accounting.ts";
 import { applyRaceCommand } from "../src/modules/crm/cycle-feedback.ts";
 import {
   applyWalletCommand,
-  milanoPrivateCredit,
   remainingCredit,
 } from "../src/modules/crm/lesson-wallet.ts";
 import {
@@ -21,6 +20,9 @@ import { validateStaffUpdate } from "../src/modules/crm/server/validation.ts";
 import { studentProjection } from "../src/modules/crm/student-portal-model.ts";
 import { prepareTransition } from "../src/modules/crm/transition.ts";
 import { applyMaxCommand } from "../src/modules/crm/workout-log.ts";
+import { defaultPriceList, packCredit } from "../src/modules/crm/price-list.ts";
+
+const milanoPrivateCredit = packCredit(defaultPriceList.packs[0]);
 
 const now = new Date("2026-11-17T10:00:00Z");
 const today = "2026-11-17";

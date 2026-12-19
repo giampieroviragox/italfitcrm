@@ -13,6 +13,8 @@ import {
   shiftDay,
 } from "./plan-cycles.ts";
 import { lessonsToCount } from "./lesson-accrual.ts";
+import { remainingCredit } from "./lesson-wallet.ts";
+import { units } from "./money.ts";
 import { coachingNotices } from "./coaching-notices.ts";
 import { studentAccessEnabled } from "./student-access.ts";
 import { ageOn, birthDatePropertyId } from "./student-age.ts";
@@ -21,6 +23,7 @@ export type ReminderKind =
   | "plan"
   | "guided"
   | "lesson"
+  | "pack"
   | "message"
   | "race"
   | "birthday"
@@ -42,10 +45,11 @@ const kindOrder: Record<ReminderKind, number> = {
   plan: 0,
   guided: 1,
   lesson: 2,
-  message: 3,
-  race: 4,
-  subscription: 5,
-  birthday: 6,
+  pack: 3,
+  message: 4,
+  race: 5,
+  subscription: 6,
+  birthday: 7,
 };
 
 const romeDay = (iso: string) =>
@@ -76,11 +80,13 @@ export function upcomingReminders(
     plans = true,
     coaching = true,
     lessons = true,
+    payments = true,
   }: {
     days?: number;
     plans?: boolean;
     coaching?: boolean;
     lessons?: boolean;
+    payments?: boolean;
   } = {},
 ): Reminder[] {
   const until = shiftDay(today, days);
@@ -160,6 +166,24 @@ export function upcomingReminders(
         href: `/admin/lezioni/${encodeURIComponent(lesson.id)}`,
       });
     }
+  // Packs never expire: on their day the team is reminded of the hours left.
+  // It stays until the date is moved or the hours are used.
+  if (payments)
+    for (const student of students)
+      for (const credit of student.lessonWallet?.credits ?? []) {
+        const left = remainingCredit(student.lessonWallet!, credit);
+        if (!credit.expiresAt || credit.expiresAt > until || left <= 0)
+          continue;
+        reminders.push({
+          id: `pack:${student.id}:${credit.id}`,
+          kind: "pack",
+          date: credit.expiresAt,
+          student,
+          title: "Pacchetto ancora aperto",
+          detail: `${credit.name} · restano ${units(left, credit.unit)}`,
+          href: `${profile(student)}?tab=lessons`,
+        });
+      }
   // Automatic chat messages that cannot leave: who has no account yet.
   if (coaching)
     for (const notice of coachingNotices(state, today)) {

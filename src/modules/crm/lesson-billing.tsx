@@ -2,8 +2,6 @@
 import { SelectControl } from "@/components/ui/select-control";
 import type { CrmStudent } from "./model";
 import {
-  creditExpired,
-  lessonPrice,
   remainingCredit,
   usableCredits,
   venueOfLocation,
@@ -15,6 +13,7 @@ import {
   bookedFromPacks,
   type ExpectedCharge,
 } from "./lesson-accrual";
+import { lessonPrice, priceListOf } from "./price-list";
 import { useCrm } from "./store";
 import { units } from "./lesson-wallet-view";
 import { euro } from "./money";
@@ -49,7 +48,7 @@ export function PackBalance({
   );
   return `Pacchetto: restano ${parts.join(" e ")}${
     taken.length ? ` · ${taken.join(" e ")} già prenotate` : ""
-  }${open.every((o) => creditExpired(o.credit)) ? " · scaduto" : ""}`;
+  }`;
 }
 
 /** The pack balance of a student, with the bookings read from the CRM. */
@@ -147,16 +146,19 @@ export function LessonPriceField({
 export function LessonBillingFields({
   students,
   location,
+  startsAt,
   minutes,
   value,
   onChange,
 }: {
   students: CrmStudent[];
   location: string;
+  startsAt: string;
   minutes: number;
   value: LessonBilling | undefined;
   onChange: (billing: LessonBilling | undefined) => void;
 }) {
+  const list = priceListOf(useCrm(), startsAt || undefined);
   const venue = venueOfLocation(location);
   const only = students.length === 1 ? students[0] : undefined;
   const covered = Boolean(
@@ -215,7 +217,8 @@ export function LessonBillingFields({
       {from === "price" && (
         <LessonPriceField
           listPrice={
-            venue && lessonPrice(venue, Math.max(1, students.length), minutes)
+            venue &&
+            lessonPrice(list, venue, Math.max(1, students.length), minutes)
           }
           value={value?.from === "price" ? value.price : undefined}
           onChange={(price) =>

@@ -13,7 +13,10 @@ import { isPatch, stageStaffPatch } from "@/modules/crm/server/staff-patch";
 import { projectState, staffScope } from "@/modules/crm/permissions";
 import { deltaResponse, visibleEnvelope } from "@/modules/crm/server/commands";
 import { scheduleCalendarSync } from "@/modules/crm/server/calendar-sync";
-import { scheduleLessonEmails } from "@/modules/crm/server/lesson-emails";
+import {
+  scheduleLessonEmails,
+  scheduleWaitlist,
+} from "@/modules/crm/server/lesson-emails";
 import { projectDelta } from "@/modules/crm/sync-projection";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
@@ -81,6 +84,8 @@ export async function POST(request: Request) {
         const saved = await applyChanges(user.id, current, changes, next);
         scheduleCalendarSync(saved.state);
         scheduleLessonEmails(current.state, saved.state);
+        if (saved.state.bookings?.some((b) => b.waitingSince))
+          scheduleWaitlist();
         return deltaResponse(current, saved, scope);
       } catch (e) {
         if (e instanceof HttpError && e.status === 409 && attempt < 1) {

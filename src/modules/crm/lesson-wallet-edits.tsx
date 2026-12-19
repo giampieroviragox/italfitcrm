@@ -8,8 +8,6 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { romeToIso, todayRome } from "./fitness-logic";
 import {
   canUseLessonCredit,
-  creditExpired,
-  lessonPrice,
   lessonVenues,
   paidAmount,
   remainingCredit,
@@ -20,6 +18,8 @@ import {
   type WalletCommand,
 } from "./lesson-wallet";
 import { euro, hours, units } from "./money";
+import { lessonPrice, priceListOf } from "./price-list";
+import { useCrm } from "./store";
 import { Field, FormError, control } from "./ui";
 
 type Submit = (command: WalletCommand, onSuccess: () => void) => Promise<void>;
@@ -44,6 +44,7 @@ export function AddLesson({
   const today = todayRome();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(today);
+  const list = priceListOf(useCrm(), `${date}T12:00:00Z`);
   const [time, setTime] = useState("");
   const [minutes, setMinutes] = useState(60);
   const [venue, setVenue] = useState<LessonVenue>("milano");
@@ -57,16 +58,14 @@ export function AddLesson({
         Aggiungi lezione
       </Button>
     );
-  const credits = wallet.credits
-    .filter((c) => canUseLessonCredit(wallet, c, venue, people, minutes))
-    .toSorted(
-      (a, b) => Number(creditExpired(a, date)) - Number(creditExpired(b, date)),
-    );
+  const credits = wallet.credits.filter((c) =>
+    canUseLessonCredit(wallet, c, venue, people, minutes),
+  );
   const credit =
     chosen === ownPrice
       ? undefined
       : (credits.find((c) => c.id === chosen) ?? credits[0]);
-  const listPrice = lessonPrice(venue, people, minutes);
+  const listPrice = lessonPrice(list, venue, people, minutes);
   const close = () => {
     setOpen(false);
     setDate(today);
@@ -145,7 +144,6 @@ export function AddLesson({
                 <option key={c.id} value={c.id}>
                   Dal pacchetto · restano{" "}
                   {units(remainingCredit(wallet, c), c.unit)}
-                  {creditExpired(c, date) ? " · scaduto" : ""}
                 </option>
               ))}
               <option value={ownPrice}>A parte, con un prezzo</option>
@@ -230,6 +228,7 @@ export function LessonChargeEditor({
   pending: boolean;
   submit: Submit;
 }) {
+  const list = priceListOf(useCrm(), lesson.startsAt);
   const [mode, setMode] = useState<"edit" | "remove" | null>(null);
   const [creditId, setCreditId] = useState(lesson.creditId ?? "");
   const collected = paidAmount(lesson);
@@ -298,7 +297,7 @@ export function LessonChargeEditor({
       remainingCredit(free, c) >= (c.unit === "minutes" ? lesson.minutes : 1),
   );
   const price = lesson.creditId
-    ? lessonPrice(lesson.venue, lesson.participants, lesson.minutes)
+    ? lessonPrice(list, lesson.venue, lesson.participants, lesson.minutes)
     : lesson.price;
   return (
     <form
@@ -327,7 +326,6 @@ export function LessonChargeEditor({
                 <option key={c.id} value={c.id}>
                   Dal pacchetto · restano{" "}
                   {units(remainingCredit(free, c), c.unit)}
-                  {creditExpired(c, lesson.startsAt) ? " · scaduto" : ""}
                 </option>
               ))}
             </SelectControl>

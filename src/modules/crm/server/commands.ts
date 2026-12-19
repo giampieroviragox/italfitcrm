@@ -165,7 +165,13 @@ export async function staffCommand(
   {
     maxLength = 20_000,
     permission,
-  }: { maxLength?: number; permission?: Permission } = {},
+    onSaved,
+  }: {
+    maxLength?: number;
+    permission?: Permission;
+    /** What follows a successful write, e.g. the emails. */
+    onSaved?: (before: CrmState, saved: CrmState) => void;
+  } = {},
 ) {
   try {
     checkOrigin(request);
@@ -200,6 +206,7 @@ export async function staffCommand(
       try {
         const saved = await writeCrm(user.id, current, next);
         scheduleCalendarSync(saved.state);
+        onSaved?.(current.state, saved.state);
         return deltaResponse(current, saved, scope);
       } catch (e) {
         if (e instanceof HttpError && e.status === 409 && attempt < 2) {

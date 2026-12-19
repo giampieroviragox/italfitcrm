@@ -5,6 +5,8 @@ import {
   onlineSubscriptions,
   programFees,
 } from "./online-coaching.ts";
+import { isBookingPriority, lessonOpenings } from "./lesson-openings.ts";
+import { priceHistory, priceList } from "./price-list.ts";
 import { shopPurchases } from "./shop-orders.ts";
 import { billingDetails } from "./billing-details.ts";
 import { maxRecords } from "./workout-log.ts";
@@ -121,7 +123,13 @@ export function isCrmState(v: unknown): v is CrmState {
         isObject(t) &&
         ["id", "name", "description"].every((k) => typeof t[k] === "string") &&
         typeof t.archived === "boolean" &&
-        (t.entitlements === undefined || isTierAccess(t.entitlements)),
+        (t.entitlements === undefined || isTierAccess(t.entitlements)) &&
+        (t.priceList === undefined ||
+          priceList.safeParse(t.priceList).success) &&
+        (t.lessonOpenings === undefined ||
+          lessonOpenings.safeParse(t.lessonOpenings).success) &&
+        (t.priceHistory === undefined ||
+          priceHistory.safeParse(t.priceHistory).success),
     ) &&
     v.properties.every(
       (p) =>
@@ -157,6 +165,8 @@ export function isCrmState(v: unknown): v is CrmState {
               (v.tiers as Record<string, unknown>[]).some((t) => t.id === id),
             ))) &&
         ["active", "invited", "paused"].includes(String(s.status)) &&
+        (s.bookingPriority === undefined ||
+          isBookingPriority(s.bookingPriority)) &&
         (s.photo === undefined || isStudentPhoto(s.photo, s.id)) &&
         (s.lessonWallet === undefined ||
           lessonWallet.safeParse(s.lessonWallet).success) &&
