@@ -29,7 +29,7 @@ const copy = {
   },
 } as const;
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(
     /[&<>"']/g,
     (char) =>
@@ -38,7 +38,7 @@ const escapeHtml = (text: string) =>
       ]!,
   );
 const expiry = "Il link è personale, scade e si può usare una sola volta.";
-const logoPath = "/brand/team-italfit-email.png";
+export const logoPath = "/brand/team-italfit-email.png";
 
 function buildEmail(
   kind: keyof typeof copy,

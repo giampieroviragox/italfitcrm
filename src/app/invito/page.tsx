@@ -28,8 +28,10 @@ export default async function InvitePage({
     if (!invite) redirect("/login?link=scaduto");
     return (
       <AuthLayout
-        title="Imposta la password"
-        description="Il tuo account è pronto. Scegli una password di almeno 8 caratteri per accedere."
+        title="Scegli la tua password"
+        photo="password"
+        caption="Ci siamo quasi."
+        description="Il tuo account è pronto: bastano almeno 8 caratteri e sei dentro."
       >
         <PasswordForm ready email={invite.email} invite={params.access} />
       </AuthLayout>
@@ -48,6 +50,8 @@ export default async function InvitePage({
           ? "Recupera la password"
           : "Il tuo accesso a Team Italfit"
       }
+      photo="password"
+      caption="Ci siamo quasi."
       description="Conferma per continuare e scegliere la tua password. Il link è personale e utilizzabile una sola volta."
     >
       <form method="POST" action="/auth/confirm" className="mt-8">

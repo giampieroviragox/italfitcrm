@@ -6,6 +6,7 @@ export default function Page() {
   return (
     <AuthLayout
       title="Recupera la password"
+      photo="password"
       footer={
         <Link href="/login" className="hover:text-foreground hover:underline">
           Torna all’accesso

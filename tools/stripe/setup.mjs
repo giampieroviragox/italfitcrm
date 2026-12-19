@@ -5,7 +5,7 @@
  * Running it again changes nothing that is already there.
  *
  *   node --env-file=.env.local tools/stripe/setup.mjs
- *   node --env-file=.env.stripe-live tools/stripe/setup.mjs --live --webhook https://<dominio>/api/stripe/webhook
+ *   node --env-file=.env.stripe-live tools/stripe/setup.mjs --live --site https://<dominio> --webhook https://<dominio>/api/stripe/webhook
  */
 import Stripe from "stripe";
 
@@ -60,6 +60,21 @@ for (const [category, name] of Object.entries(programs)) {
     metadata,
   });
   console.log(`${name}: creato, ${amount / 100} € ogni 4 settimane`);
+}
+
+// The photo shown on the Stripe page: it needs the public address of the CRM.
+const site = process.argv[process.argv.indexOf("--site") + 1];
+if (process.argv.includes("--site")) {
+  for (const category of Object.keys(programs)) {
+    const { data } = await stripe.prices.list({
+      lookup_keys: [`guided-${category}`],
+    });
+    if (data[0])
+      await stripe.products.update(data[0].product, {
+        images: [`${site.replace(/\/$/, "")}/brand/email/${category}.jpg`],
+      });
+  }
+  console.log("Foto dei programmi: aggiornate");
 }
 
 const portals = await stripe.billingPortal.configurations.list({

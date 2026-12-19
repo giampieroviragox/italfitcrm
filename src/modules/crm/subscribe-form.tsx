@@ -132,7 +132,7 @@ export function SubscribeForm({
       <Button type="submit" size="lg" disabled={pending} className="w-full">
         {pending ? "Apro il pagamento…" : "Vai al pagamento"}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-xs text-balance text-muted-foreground">
         Pagamento con carta su Stripe. Disdici quando vuoi dalla tua area.
       </p>
     </form>

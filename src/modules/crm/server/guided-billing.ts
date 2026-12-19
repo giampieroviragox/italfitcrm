@@ -21,11 +21,14 @@ import {
   guidedCategories,
   guidedLabel,
   nextBlockNumber,
+  periodLabel,
   type GuidedCategory,
 } from "../plan-cycles";
 import { defaultCoachName } from "../student-coach";
 import { prepareTransition } from "../transition";
-import { sendAccessEmail } from "./access-email";
+import { welcomeEmail } from "@/modules/auth/welcome-email";
+import { euro } from "../money";
+import { sendLinkEmail } from "./access-email";
 import { prepareAccessLink } from "./access-link";
 import { emailConfiguration, emailStatus } from "./email-config";
 import { HttpError } from "./errors";
@@ -118,28 +121,56 @@ async function saveSubscription(data: StripeSubscriptionData) {
 }
 
 /**
- * Who subscribes is invited at once, by email (decided by the user on
- * 19/12/2026 only for these subscriptions: the other purchases wait).
+ * Who subscribes is welcomed at once by email, with the link to choose the
+ * password if they never entered (decided by the user on 19/12/2026 only for
+ * these subscriptions: who buys something else is invited by the team).
  */
-async function invite(state: CrmState, studentId: string, ownerUserId: string) {
+async function welcome(
+  state: CrmState,
+  studentId: string,
+  subscription: GuidedSubscription,
+  ownerUserId: string,
+) {
   const student = state.students.find((s) => s.id === studentId)!;
-  if (student.access) return "already";
   if (student.accessDisabled) return "disabled";
   if (!emailStatus().enabled) return "email-off";
+  const firstAccess = student.access?.status !== "active";
+  const config = emailConfiguration();
+  const paid = subscription.payments.at(-1)?.assignmentId;
+  const block = state.assignments?.find((a) => a.id === paid);
   try {
-    const { link } = await prepareAccessLink(ownerUserId, "student", student);
-    await sendAccessEmail(
-      emailConfiguration(),
+    const link = firstAccess
+      ? (await prepareAccessLink(ownerUserId, "student", student)).link
+      : `${config.appUrl}/area-studente/programma-guidato`;
+    await sendLinkEmail(
+      config,
       student.email,
-      student.firstName,
       link,
+      () =>
+        welcomeEmail({
+          firstName: student.firstName,
+          program: guidedLabel(subscription.category),
+          photo: subscription.category,
+          link,
+          firstAccess,
+          ...(block
+            ? {
+                block: {
+                  number: block.blockNumber ?? 1,
+                  period: periodLabel(block),
+                },
+              }
+            : {}),
+          price: euro(subscription.price),
+          renewsOn: formatDay(romeDay(subscription.periodEnd)),
+          siteUrl: config.appUrl,
+        }),
+      fetch,
+      firstAccess ? link : subscription.id,
     );
     return "sent";
   } catch (e) {
-    console.error(
-      "Invito dopo l’abbonamento non inviato",
-      (e as Error).message,
-    );
+    console.error("Email di benvenuto non inviata", (e as Error).message);
     return "failed";
   }
 }
@@ -163,16 +194,24 @@ export async function syncSubscription(
   if (options.paid && subscription.payments.length === 1) await keepCard(id);
   const shift = renewalShift(state, studentId, subscription);
   if (shift) await moveRenewal(id, shift.to);
-  const invited =
-    options.paid && isLive(subscription)
-      ? await invite(state, studentId, owner.userId)
+  const entered = state.students.find((s) => s.id === studentId)!.access;
+  const email =
+    options.paid &&
+    isLive(subscription) &&
+    (subscription.payments.length === 1 || !entered)
+      ? await welcome(
+          state,
+          studentId,
+          shift ? { ...subscription, periodEnd: shift.to } : subscription,
+          owner.userId,
+        )
       : undefined;
   return {
     studentId,
     status: subscription.status,
     newPayments,
     ...(shift ? { renewalMoved: shift.reason } : {}),
-    ...(invited ? { invite: invited } : {}),
+    ...(email ? { email } : {}),
   };
 }
 

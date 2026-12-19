@@ -57,7 +57,7 @@ Il servizio segnala conferma o mancata conferma dell’invio; in caso di errore 
 Decisione del 19 dicembre 2026: 47 € ogni 4 settimane, un blocco a ogni pagamento.
 
 - **Pagine pubbliche:** `/abbonamento/hyrox`, `/abbonamento/hybrid`, `/abbonamento/old-school`, `/abbonamento/home-edition`. Sono i link da mettere sul sito. Un programma è in vendita solo se il Blocco 1 è pubblicato e la chiave Stripe è configurata; altrimenti la pagina dice che non è ancora disponibile.
-- **Cosa fa:** al primo pagamento crea o aggiorna la scheda (per email), con tier, iscrizione, Blocco 1, incasso, dati di fatturazione (codice fiscale e indirizzo chiesti da Stripe) e invito via email. A ogni rinnovo pagato assegna il blocco successivo. Pagamento fallito: il programma si chiude finché non riesce. Disdetta: aperto fino alla fine delle settimane pagate.
+- **Cosa fa:** al primo pagamento crea o aggiorna la scheda (per email), con tier, iscrizione, Blocco 1, incasso, dati di fatturazione (codice fiscale e indirizzo chiesti da Stripe) ed email di benvenuto (`welcome-email.ts`), con il link per la password a chi non è mai entrato. A ogni rinnovo pagato assegna il blocco successivo. Pagamento fallito: il programma si chiude finché non riesce. Disdetta: aperto fino alla fine delle settimane pagate.
 - **Rinnovi spostati:** se un blocco parte in ritardo (pagamento tardivo o pubblicazione in ritardo) il rinnovo si sposta, così le settimane sono sempre quattro. Se il prossimo blocco non è pubblicato il rinnovo slitta di un giorno alla volta. Per Stripe un rinnovo spostato risulta «in prova».
 - **Webhook:** `/api/stripe/webhook`, firmato con `STRIPE_WEBHOOK_SECRET`. Gli avvisi dicono solo che qualcosa è cambiato: il CRM rilegge l’abbonamento da Stripe, quindi ordine e ripetizioni non contano. Ogni mattina `/cron/abbonamenti` ricontrolla tutti gli abbonamenti vivi.
 - **Area studente:** stato, cambio carta, disdetta, pagamento arretrato e ricevute, sulle pagine di Stripe. Rimborsi e disdette del team si fanno su Stripe e arrivano da soli nel CRM.
@@ -67,7 +67,7 @@ Decisione del 19 dicembre 2026: 47 € ogni 4 settimane, un blocco a ogni pagame
 Messa in linea, una volta sola:
 
 1. `STRIPE_SECRET_KEY` (account vero) e `STRIPE_WEBHOOK_SECRET` su Vercel, solo Production. Facoltativo `GUIDED_TERMS_URL`, la pagina con le condizioni di vendita.
-2. Prodotti, portale e webhook: `node --env-file=<file ignorato con la chiave vera> tools/stripe/setup.mjs --live --webhook https://<dominio>/api/stripe/webhook`. Lo script non cambia ciò che esiste già.
+2. Prodotti, portale e webhook: `node --env-file=<file ignorato con la chiave vera> tools/stripe/setup.mjs --live --site https://<dominio> --webhook https://<dominio>/api/stripe/webhook`. Lo script non cambia ciò che esiste già.
 3. Su Stripe, Impostazioni → Fatturazione → Abbonamenti ed email: nuovi tentativi per una settimana e poi annullamento dell’abbonamento; email al cliente per pagamenti non riusciti e carte in scadenza. Queste impostazioni non si possono fare dallo script.
 4. Pubblicare almeno i Blocchi 1 e 2 di ogni programma in vendita.
 

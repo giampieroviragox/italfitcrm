@@ -8,6 +8,7 @@ export default async function Page() {
   return (
     <AuthLayout
       title="Imposta la password"
+      photo="password"
       description="Scegli una password di almeno 8 caratteri per il tuo account."
       footer={
         <Link href="/login" className="hover:text-foreground hover:underline">

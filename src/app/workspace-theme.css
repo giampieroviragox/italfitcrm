@@ -16,6 +16,16 @@ html:has(.admin-area) {
   --workspace-accent: var(--primary);
 }
 
+/* Sign-in, password and sale pages: white, with the brand red on the actions. */
+.access-area {
+  --primary: #c5262d;
+  --primary-foreground: #fff;
+}
+html.dark .access-area {
+  --primary: var(--color-brand);
+  --primary-foreground: #000;
+}
+
 /* Student area: light by default, dark with the chosen (or system) theme. */
 .student-area {
   color-scheme: light;

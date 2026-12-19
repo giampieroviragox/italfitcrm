@@ -59,6 +59,22 @@ export async function createCheckout(category: GuidedCategory, buyer: Buyer) {
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
     locale: "it",
+    branding_settings: {
+      display_name: "Team Italfit",
+      font_family: "inter",
+      border_style: "rounded",
+      button_color: "#c5262d",
+      background_color: "#ffffff",
+      // Stripe downloads the logo: it needs the public address.
+      ...(appUrl().startsWith("https://")
+        ? {
+            icon: {
+              type: "url" as const,
+              url: `${appUrl()}/icons/icon-512.png`,
+            },
+          }
+        : {}),
+    },
     line_items: [{ price: price.id, quantity: 1 }],
     allowed_payment_method_types: ["card"],
     ...(buyer.customerId

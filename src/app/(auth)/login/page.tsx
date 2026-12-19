@@ -29,7 +29,8 @@ export default async function LoginPage({
   return (
     <AuthLayout
       title="Accedi a Team Italfit"
-      description="Usa le credenziali del tuo account. Gli accessi sono gestiti dal team."
+      caption="Si torna a lavorare."
+      description="Entra con la tua email e la tua password."
       footer={
         supabaseConfigured ? (
           <Link

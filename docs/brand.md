@@ -9,3 +9,7 @@ Fonte: [sito ufficiale Team Italfit](https://www.teamitalfit.com/), consultato i
 - Stack tipografico di sistema, con fallback Segoe UI, Roboto, Helvetica Neue e Arial. Nessun download di font richiesto dalla build.
 
 Questi sono riferimenti osservati sul sito, non un manuale ufficiale del brand. Sidebar, layout, testi del workspace e spaziature sono adattamenti per il gestionale. I percorsi dimostrativi non definiscono il listino commerciale del cliente.
+
+## Foto
+
+Pagine di accesso, acquisto ed email usano le foto del team consegnate dal cliente il 19 dicembre 2026 (cartella «FOTO PROGRAMMI APP»), convertite in bianco e nero. Pagine: WebP in `public/photos`, una per programma più accesso, password e benvenuto (`photo-layout.tsx`). Email e pagina Stripe: JPG in `public/brand/email`, perché Outlook non mostra le WebP. Il rosso delle azioni è `#c5262d`.

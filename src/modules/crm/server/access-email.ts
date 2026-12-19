@@ -24,7 +24,7 @@ export function emailReadiness(config: EmailConfiguration) {
   return "";
 }
 export { accessEmail };
-export async function sendAccessEmail(
+export function sendAccessEmail(
   config: EmailConfiguration,
   to: string,
   name: string,
@@ -32,17 +32,34 @@ export async function sendAccessEmail(
   fetcher: typeof fetch = fetch,
   kind: "invite" | "reinvite" = "invite",
 ) {
+  return sendLinkEmail(
+    config,
+    to,
+    link,
+    () => accessEmail(name, link, kind),
+    fetcher,
+  );
+}
+/** One email with a link to the platform, never sent twice for the same key. */
+export async function sendLinkEmail(
+  config: EmailConfiguration,
+  to: string,
+  link: string,
+  build: () => { subject: string; text: string; html: string },
+  fetcher: typeof fetch = fetch,
+  key = link,
+) {
   const problem = emailReadiness(config);
   if (problem) throw new Error(problem);
   if (!email.test(to) || new URL(link).origin !== new URL(config.appUrl).origin)
     throw new Error("Destinatario o link di accesso non valido.");
-  const message = accessEmail(name, link, kind);
+  const message = build();
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": `italfit-access/${createHash("sha256").update(link).digest("hex")}`,
+      "Idempotency-Key": `italfit-access/${createHash("sha256").update(key).digest("hex")}`,
     },
     body: JSON.stringify({
       from: `Team Italfit <${config.from}>`,
