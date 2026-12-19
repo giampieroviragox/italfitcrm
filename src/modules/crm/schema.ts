@@ -8,6 +8,7 @@ import {
 import { isBookingPriority, lessonOpenings } from "./lesson-openings.ts";
 import { priceHistory, priceList } from "./price-list.ts";
 import { shopPurchases } from "./shop-orders.ts";
+import { guidedSubscriptions } from "./guided-subscriptions.ts";
 import { billingDetails } from "./billing-details.ts";
 import { maxRecords } from "./workout-log.ts";
 import { bodyMeasurements, testResults } from "./progress-records.ts";
@@ -201,6 +202,8 @@ export function isCrmState(v: unknown): v is CrmState {
           onlineReceipts.safeParse(s.onlineReceipts).success) &&
         (s.shopPurchases === undefined ||
           shopPurchases.safeParse(s.shopPurchases).success) &&
+        (s.guidedSubscriptions === undefined ||
+          guidedSubscriptions.safeParse(s.guidedSubscriptions).success) &&
         (s.billingDetails === undefined ||
           billingDetails.safeParse(s.billingDetails).success) &&
         (s.onlineSubscriptions === undefined ||

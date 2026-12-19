@@ -17,6 +17,7 @@ import {
   scheduleLessonEmails,
   scheduleWaitlist,
 } from "@/modules/crm/server/lesson-emails";
+import { scheduleOwedBlocks } from "@/modules/crm/server/guided-billing";
 import { projectDelta } from "@/modules/crm/sync-projection";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
         const saved = await applyChanges(user.id, current, changes, next);
         scheduleCalendarSync(saved.state);
         scheduleLessonEmails(current.state, saved.state);
+        if (changes.plans?.length) scheduleOwedBlocks(saved.state);
         if (saved.state.bookings?.some((b) => b.waitingSince))
           scheduleWaitlist();
         return deltaResponse(current, saved, scope);

@@ -106,6 +106,42 @@ export async function readStudentScope(
   return { ...body, occupancy: body.occupancy ?? {} };
 }
 
+/**
+ * One student (or none yet) with every block of a guided program: enough to
+ * record a subscription. Stripe sends its notifications in groups, and whole
+ * reads of the CRM side by side would time out.
+ */
+export async function readGuidedScope(
+  studentId: string | undefined,
+  category: string,
+): Promise<CrmEnvelope> {
+  const [scope, blocks] = await Promise.all([
+    readStudentScope(studentId ?? ""),
+    createAdminClient()
+      .from("crm_plans")
+      .select("id, version, payload")
+      .eq("payload->>guidedCategory", category),
+  ]);
+  if (blocks.error)
+    throw new HttpError(503, "Impossibile caricare i programmi. Riprova.");
+  const own = scope.state.plans ?? [];
+  const rows = blocks.data.filter((b) => !own.some((p) => p.id === b.id));
+  const envelope = {
+    revision: scope.revision,
+    versions: {
+      ...scope.versions,
+      plans: {
+        ...scope.versions.plans,
+        ...Object.fromEntries(rows.map((b) => [b.id, b.version])),
+      },
+    },
+    state: { ...scope.state, plans: [...own, ...rows.map((b) => b.payload)] },
+  };
+  if (!isCrmEnvelope(envelope))
+    throw new HttpError(503, "Impossibile caricare i programmi. Riprova.");
+  return envelope;
+}
+
 /** The scope of the student behind a login, or null for anyone else. */
 export async function readStudentScopeForUser(
   userId: string,

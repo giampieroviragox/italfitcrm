@@ -5,6 +5,12 @@ import {
   type BodyMeasurement,
   type TestResult,
 } from "./progress-records.ts";
+import {
+  closedAssignments,
+  studentSubscription,
+  studentSubscriptionView,
+  type StudentSubscription,
+} from "./guided-subscriptions.ts";
 import { intake as intakeSchema, type Intake } from "./intake.ts";
 import {
   publicStudentCoach,
@@ -81,6 +87,8 @@ export interface StudentPortalData {
   packagePlaces?: Record<string, { number: number; total: number }>;
   lessonWallet?: LessonWallet;
   coaching?: StudentCoaching;
+  /** Guided program paid through Stripe. */
+  guidedSubscription?: StudentSubscription;
   /** Still to pay for online coaching and the receipts sent for it. */
   coachingOutstanding?: number;
   onlineReceipts?: import("./lesson-wallet.ts").Receipt[];
@@ -176,6 +184,9 @@ export function parseStudentPortalData(value: unknown): StudentPortalData {
         Number.isInteger(value.coachingOutstanding) &&
         Number(value.coachingOutstanding) >= 0
       )) ||
+    ("guidedSubscription" in value &&
+      value.guidedSubscription !== undefined &&
+      !studentSubscription.safeParse(value.guidedSubscription).success) ||
     ("coaching" in value &&
       value.coaching !== undefined &&
       !isStudentCoaching(value.coaching)) ||
@@ -214,18 +225,21 @@ export function studentProjection(
   const own = (state.bookings ?? []).filter(
     (booking) => booking.studentId === id,
   );
+  // Guided blocks not paid never leave the server.
+  const closed = closedAssignments(student, state.assignments);
   const assignments = services.plans
     ? activePlans(state.assignments)
-        .filter((a) => a.studentId === id)
+        .filter((a) => a.studentId === id && !closed.has(a.id))
         .map((a) => {
           const visible = { ...a };
           delete visible.coachId;
           return visible;
         })
     : [];
-  const archived = new Set(
-    (state.assignments ?? []).filter((a) => a.archivedAt).map((a) => a.id),
-  );
+  const archived = new Set([
+    ...closed,
+    ...(state.assignments ?? []).filter((a) => a.archivedAt).map((a) => a.id),
+  ]);
   const booked = bookedCharges(
     { ...state, lessons: projectedState.lessons },
     student,
@@ -248,8 +262,13 @@ export function studentProjection(
     student.onlineSubscriptions,
     todayRome(),
   );
+  const guidedSubscription = studentSubscriptionView(
+    student,
+    state.assignments,
+  );
   return {
     services,
+    ...(guidedSubscription ? { guidedSubscription } : {}),
     lessonWallet: student.lessonWallet,
     coachingOutstanding: coachingOutstanding(student),
     onlineReceipts: student.onlineReceipts ?? [],
@@ -272,7 +291,7 @@ export function studentProjection(
         }
       : {}),
     coach,
-    // Workouts of an archived plan come back with the plan.
+    // Workouts of an archived or unpaid plan come back with the plan.
     workoutEntries: services.plans
       ? (student.workoutEntries ?? []).filter(
           (e) => !archived.has(e.assignmentId),

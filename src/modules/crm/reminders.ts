@@ -6,12 +6,8 @@ import {
   programCoachId,
   renewedUntil,
 } from "./online-coaching.ts";
-import {
-  guidedCategories,
-  guidedLabel,
-  guidedState,
-  shiftDay,
-} from "./plan-cycles.ts";
+import { guidedCategories, guidedLabel, shiftDay } from "./plan-cycles.ts";
+import { guidedRow } from "./guided-todo.ts";
 import { lessonsToCount } from "./lesson-accrual.ts";
 import { remainingCredit } from "./lesson-wallet.ts";
 import { units } from "./money.ts";
@@ -124,17 +120,23 @@ export function upcomingReminders(
         const { id: category } =
           guidedCategories.find((c) => c.id === enrollment.category) ?? {};
         if (!category) continue;
-        const track = (state.assignments ?? []).filter(
-          (a) => a.studentId === student.id && a.guidedCategory === category,
-        );
-        const next = guidedState(
-          state.plans,
-          category,
-          track,
-          today,
-          enrollment.startsOn,
-        );
+        const row = guidedRow(state, student, category, today)!;
+        const next = row.state;
+        if (row.status === "unpaid") {
+          reminders.push({
+            id: `guided:${student.id}:${category}`,
+            kind: "guided",
+            date: today,
+            student,
+            title: "Rinnovo non pagato",
+            detail: `${guidedLabel(category)} · Stripe sta riprovando`,
+            href: `/admin/programmi-guidati/${encodeURIComponent(category)}/${encodeURIComponent(student.id)}`,
+          });
+          continue;
+        }
         if (next.state !== "due" || next.dueOn > until) continue;
+        // Paid by subscription: a published block opens by itself.
+        if (row.automatic && next.plan) continue;
         reminders.push({
           id: `guided:${student.id}:${category}`,
           kind: "guided",

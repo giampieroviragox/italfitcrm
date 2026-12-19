@@ -31,6 +31,12 @@ import {
 import { overallRatings, sessionLengths, type Race } from "./cycle-feedback.ts";
 import type { LessonCharge } from "./lesson-wallet.ts";
 import type { ShopPurchase } from "./shop-orders.ts";
+import {
+  romeDay,
+  subscriptionPhase,
+  subscriptionPhaseLabels,
+  type GuidedSubscription,
+} from "./guided-subscriptions.ts";
 import { intakeAnswerText, intakeField } from "./intake.ts";
 
 type Change = { text: string; details?: string[] };
@@ -229,6 +235,12 @@ export function studentChanges(
       changes.push({ text: "Proprietà CRM aggiornate", details: properties });
     changes.push(...subscriptionChanges(old, student, next));
     changes.push(...shopChanges(old.shopPurchases, student.shopPurchases));
+    changes.push(
+      ...guidedSubscriptionChanges(
+        old.guidedSubscriptions,
+        student.guidedSubscriptions,
+      ),
+    );
     // Without the values: the history is read by who may not see them.
     if (different(old.billingDetails, student.billingDetails))
       changes.push({ text: "Dati di fatturazione aggiornati", details: [] });
@@ -745,6 +757,47 @@ function shopChanges(
         (i) => `${i.name} · ${euros(i.amount)} · pagato il ${day(p.paidOn)}`,
       ),
     }));
+}
+
+/** Payments and status of the subscriptions to the guided programs. */
+function guidedSubscriptionChanges(
+  before: GuidedSubscription[] | undefined,
+  after: GuidedSubscription[] | undefined,
+): Change[] {
+  return (after ?? []).flatMap((s) => {
+    const prev = before?.find((x) => x.id === s.id);
+    const name = `Abbonamento ${guidedLabel(s.category)}`;
+    const phase = subscriptionPhase(s);
+    const paid = s.payments.filter(
+      (p) => !prev?.payments.some((x) => x.id === p.id),
+    );
+    const refunds = s.payments.flatMap((p) =>
+      (p.refunds ?? []).filter(
+        (r) =>
+          !prev?.payments.some((x) => x.refunds?.some((y) => y.id === r.id)),
+      ),
+    );
+    return [
+      ...(!prev || subscriptionPhase(prev) !== phase
+        ? [
+            {
+              text: `${name}: ${subscriptionPhaseLabels[phase].toLowerCase()}`,
+              details: s.endsAt
+                ? [`Accesso fino al ${day(romeDay(s.endsAt))}`]
+                : [],
+            },
+          ]
+        : []),
+      ...paid.map((p) => ({
+        text: `${name}: pagamento ricevuto`,
+        details: [`${euros(p.amount)} · ${day(romeDay(p.date))}`],
+      })),
+      ...refunds.map((r) => ({
+        text: `${name}: rimborso`,
+        details: [`${euros(r.amount)} · ${day(romeDay(r.date))}`],
+      })),
+    ];
+  });
 }
 
 type ReceiptLike = NonNullable<CrmStudent["onlineReceipts"]>[number];

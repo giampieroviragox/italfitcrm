@@ -1,5 +1,6 @@
 import type { WorkoutEntry } from "./fitness-model.ts";
 import type { CrmState } from "./model.ts";
+import { closedAssignments } from "./guided-subscriptions.ts";
 import { studentAccess } from "./tier-access.ts";
 import { prepareTransition } from "./transition.ts";
 import { todayRome } from "./fitness-logic.ts";
@@ -92,6 +93,10 @@ export function prepareWorkoutEntry(
     assignment.createdAt !== input.assignmentCreatedAt
   )
     throw new Error("Il piano è cambiato. Aggiornalo prima di salvare.");
+  if (closedAssignments(student, state.assignments).has(assignment.id))
+    throw new Error(
+      "Il programma è chiuso: controlla il pagamento dell’abbonamento.",
+    );
   const details = workoutDetails.safeParse({
     performedOn: input.performedOn,
     rpe: input.rpe,

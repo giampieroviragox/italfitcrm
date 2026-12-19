@@ -13,6 +13,10 @@
       "schedule": "0 8 * * *"
     },
     {
+      "path": "/cron/abbonamenti",
+      "schedule": "0 4 * * *"
+    },
+    {
       "path": "/cron/lezioni",
       "schedule": "0 22 * * *"
     },

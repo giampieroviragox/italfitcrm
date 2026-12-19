@@ -15,7 +15,7 @@ import {
   guidedMissingBlocks,
   guidedReady,
   guidedRows,
-  guidedStateText,
+  guidedRowText,
   isAssignable,
   programBlocks,
   type GuidedRow,
@@ -35,11 +35,12 @@ import { LocalNotice, control } from "./ui";
 
 type Filter = "todo" | "all" | GuidedStatus;
 const order: Record<GuidedStatus, number> = {
-  ready: 0,
-  waiting: 1,
-  running: 2,
-  upcoming: 3,
-  left: 4,
+  unpaid: 0,
+  ready: 1,
+  waiting: 2,
+  running: 3,
+  upcoming: 4,
+  left: 5,
 };
 
 /** Days left in the cycle, or how long until it starts. */
@@ -91,6 +92,7 @@ export function GuidedWorkspace() {
   const ready = guidedReady(found);
   const assignable = ready.filter(isAssignable);
   const missing = guidedMissingBlocks(state, found);
+  const unpaid = found.filter((r) => r.status === "unpaid");
   const visible = found
     .filter((r) =>
       status === "all" ? r.status !== "left" : r.status === status,
@@ -169,7 +171,10 @@ export function GuidedWorkspace() {
               {
                 value: "todo",
                 label: "Da fare",
-                count: count("ready") + guidedMissingBlocks(state, rows).length,
+                count:
+                  count("ready") +
+                  count("unpaid") +
+                  guidedMissingBlocks(state, rows).length,
               },
               { value: "running", label: "In corso", count: count("running") },
               { value: "all", label: "Tutti", count: enrolled.length },
@@ -223,8 +228,38 @@ export function GuidedWorkspace() {
           text="Iscrivi uno studente a un programma: parte dal Blocco 1 e riceve il successivo ogni quattro settimane."
         />
       ) : status === "todo" ? (
-        ready.length + missing.length ? (
+        ready.length + missing.length + unpaid.length ? (
           <div className="space-y-4">
+            {unpaid.length > 0 && (
+              <section
+                aria-labelledby="unpaid-heading"
+                className="overflow-hidden rounded-2xl border bg-card"
+              >
+                <div className="flex min-h-12 items-center border-b bg-subtle px-4 py-2">
+                  <h2 id="unpaid-heading" className="text-sm font-semibold">
+                    Rinnovi non pagati
+                  </h2>
+                </div>
+                <ul className="divide-y">
+                  {unpaid.map((row, i) => (
+                    <li key={`${row.student.id}:${row.category}`}>
+                      <Link
+                        href={guidedStudentPath(row.category, row.student.id)}
+                        className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-subtle sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_12rem] sm:items-center"
+                      >
+                        <StudentIdentity student={row.student} index={i} />
+                        <p className="text-muted-foreground">
+                          Programma chiuso: Stripe riprova da solo
+                        </p>
+                        <p className="text-xs text-muted-foreground sm:text-right">
+                          {guidedLabel(row.category)}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {ready.length > 0 && (
               <section
                 aria-labelledby="ready-heading"
@@ -250,7 +285,7 @@ export function GuidedWorkspace() {
                         <StudentIdentity student={row.student} index={i} />
                         <p className="text-muted-foreground">
                           {row.enabled
-                            ? guidedStateText(row.state, today)
+                            ? guidedRowText(row, today)
                             : "Il suo tier non include i programmi guidati"}
                         </p>
                         <p className="text-xs text-muted-foreground sm:text-right">

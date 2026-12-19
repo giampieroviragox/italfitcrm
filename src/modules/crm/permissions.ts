@@ -185,6 +185,16 @@ export function projectState(state: CrmState, scope: StaffScope): CrmState {
       }));
       delete next.onlineReceipts;
       delete next.shopPurchases;
+      // Whether it is paid stays visible: it decides who gets the next block.
+      next.guidedSubscriptions = s.guidedSubscriptions?.map((sub) => ({
+        ...sub,
+        price: 0,
+        payments: sub.payments.map((p) => ({
+          ...p,
+          amount: 0,
+          refunds: undefined,
+        })),
+      }));
     }
     return next;
   });

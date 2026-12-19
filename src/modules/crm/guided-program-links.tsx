@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { todayRome } from "./fitness-logic";
-import { guidedRow, guidedStateText, guidedStatusLabels } from "./guided-todo";
+import { guidedRow, guidedRowText, guidedStatusLabels } from "./guided-todo";
 import type { CrmStudent } from "./model";
 import {
   guidedCategories,
@@ -16,6 +16,7 @@ import type { GuidedStatus } from "./guided-todo";
 const statusTone: Record<GuidedStatus, PillTone> = {
   ready: "amber",
   waiting: "amber",
+  unpaid: "amber",
   running: "green",
   upcoming: "sky",
   left: "muted",
@@ -63,7 +64,7 @@ export function GuidedProgramLinks({
                 </span>
                 {row.status !== "left" && (
                   <span className="block text-xs text-muted-foreground">
-                    {guidedStateText(row.state, today)}
+                    {guidedRowText(row, today)}
                   </span>
                 )}
               </span>

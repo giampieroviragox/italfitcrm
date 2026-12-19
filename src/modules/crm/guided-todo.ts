@@ -1,10 +1,15 @@
 import type { PlanAssignment, WorkoutPlan } from "./fitness-model.ts";
+import {
+  blockAssignment,
+  latestSubscription,
+  romeDay,
+  type GuidedSubscription,
+} from "./guided-subscriptions.ts";
 import type { CrmState, CrmStudent } from "./model.ts";
 import {
   activePlans,
   assignmentPeriod,
   byStart,
-  cycleEnd,
   dueWithinDays,
   formatDay,
   guidedCategories,
@@ -24,10 +29,11 @@ import { studentAccess } from "./tier-access.ts";
  * student who followed the program and left it.
  */
 export type GuidedStatus =
-  "ready" | "waiting" | "running" | "upcoming" | "left";
+  "ready" | "waiting" | "unpaid" | "running" | "upcoming" | "left";
 export const guidedStatusLabels: Record<GuidedStatus, string> = {
   ready: "Da assegnare",
   waiting: "In attesa",
+  unpaid: "Pagamento non riuscito",
   running: "In corso",
   upcoming: "Da iniziare",
   left: "Non più iscritto",
@@ -46,6 +52,10 @@ export interface GuidedRow {
   latest?: PlanAssignment;
   state: GuidedState;
   status: GuidedStatus;
+  /** Paid through Stripe: blocks open by themselves at each payment. */
+  subscription?: GuidedSubscription;
+  /** The next renewal opens the next block: nothing to assign by hand. */
+  automatic?: boolean;
   /** The tier includes guided programs: without it no block can be given. */
   enabled: boolean;
 }
@@ -73,17 +83,28 @@ export function guidedRow(
     today,
     enrollment?.startsOn,
   );
+  const subscription = latestSubscription(student, category);
+  // Archived by the team: its payment is used up, so giving it again is by hand.
+  const lastPaid = subscription?.payments.at(-1)?.assignmentId;
+  const withdrawn = track.find((a) => a.id === lastPaid)?.archivedAt;
+  const automatic =
+    subscription?.status === "active" &&
+    !(withdrawn && (!latest || latest.createdAt < withdrawn));
   const status: GuidedStatus = !enrollment
     ? "left"
-    : next.state === "due"
-      ? next.dueOn > shiftDay(today, dueWithinDays)
-        ? "upcoming"
-        : next.plan
-          ? "ready"
-          : "waiting"
-      : running
+    : subscription?.status === "past_due"
+      ? "unpaid"
+      : automatic && next.state === "due" && next.plan
         ? "running"
-        : "upcoming";
+        : next.state === "due"
+          ? next.dueOn > shiftDay(today, dueWithinDays)
+            ? "upcoming"
+            : next.plan
+              ? "ready"
+              : "waiting"
+          : running
+            ? "running"
+            : "upcoming";
   return {
     student,
     category,
@@ -94,6 +115,7 @@ export function guidedRow(
     latest,
     state: next,
     status,
+    ...(subscription ? { subscription, automatic } : {}),
     enabled: studentAccess(state, student).guided === true,
   };
 }
@@ -127,7 +149,9 @@ export type AssignableRow = GuidedRow & {
   state: Extract<GuidedState, { state: "due" }> & { plan: WorkoutPlan };
 };
 export const isAssignable = (row: GuidedRow): row is AssignableRow =>
-  Boolean(row.enrollment) &&
+  row.status !== "left" &&
+  row.status !== "unpaid" &&
+  !row.automatic &&
   row.enabled &&
   row.state.state === "due" &&
   Boolean(row.state.plan);
@@ -192,28 +216,11 @@ export function assignGuidedBlocks(
       from.blockNumber !== due.blockNumber
     )
       throw new Error("Un blocco è cambiato nel frattempo. Riprova.");
-    const item: PlanAssignment = {
-      id: crypto.randomUUID(),
-      studentId: student.id,
-      planId: from.id,
-      month: due.dueOn.slice(0, 7),
-      startsOn: due.dueOn,
-      endsOn: cycleEnd(due.dueOn),
-      guidedCategory: category,
-      blockNumber: from.blockNumber,
-      level,
-      createdAt: now.toISOString(),
-      snapshot: structuredClone({
-        title: from.title,
-        description: from.description,
-        sessions: from.sessions,
-        ...(from.program ? { program: from.program } : {}),
-        ...(from.intro ? { intro: from.intro } : {}),
-        ...(from.weeks ? { weeks: from.weeks } : {}),
-        ...(from.loadBasis ? { loadBasis: from.loadBasis } : {}),
-      }),
-    };
-    return item;
+    return blockAssignment(
+      from,
+      { studentId: student.id, category, level, startsOn: due.dueOn },
+      now,
+    );
   });
   return { ...state, assignments: [...(state.assignments ?? []), ...items] };
 }
@@ -255,6 +262,18 @@ export function guidedStateText(state: GuidedState, today: string) {
   return state.dueOn < today
     ? `Da assegnare: ${block} (il ciclo è iniziato il ${formatDay(state.dueOn)})`
     : `Da assegnare: ${block} dal ${formatDay(state.dueOn)}`;
+}
+
+/** The same, for who pays by subscription: blocks follow the payments. */
+export function guidedRowText(row: GuidedRow, today: string) {
+  const { subscription, state } = row;
+  if (row.status === "unpaid")
+    return "Rinnovo non pagato: il programma è chiuso finché il pagamento non riesce";
+  if (!row.automatic || !subscription || state.state !== "due" || !state.plan)
+    return guidedStateText(state, today);
+  return subscription.endsAt
+    ? `Disdetto: ha accesso fino al ${formatDay(romeDay(subscription.endsAt))}`
+    : `Il Blocco ${state.blockNumber} si apre con il rinnovo del ${formatDay(romeDay(subscription.periodEnd))}`;
 }
 
 /** Blocks of a program in order, archived ones apart. */

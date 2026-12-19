@@ -7,6 +7,7 @@ import {
   outstandingAmount,
   type LessonVenue,
 } from "./lesson-wallet.ts";
+import { stripeName, subscriptionPayments } from "./guided-subscriptions.ts";
 import type { CrmState, CrmStudent } from "./model.ts";
 import {
   assignmentCoachId,
@@ -172,7 +173,7 @@ export interface OnlineMonth {
   compensation: number;
   /** Coaching online packages. */
   payments: OnlinePayment[];
-  /** Guided programs bought on the website. */
+  /** Guided programs: bought on the website or by subscription. */
   guided: OnlinePayment[];
   /** Website merchandise: to invoice, but not part of the coaching figures. */
   merchandise: OnlinePayment[];
@@ -222,7 +223,10 @@ export function onlineMonth(state: CrmState, month: string): OnlineMonth {
     ...p,
     by: shopName,
   });
-  const guided = inMonth((s) => guidedPayments(s).map(fromShop));
+  const guided = inMonth((s) => [
+    ...guidedPayments(s).map(fromShop),
+    ...subscriptionPayments(s).map((p) => ({ ...p, by: stripeName })),
+  ]);
   const merchandise = inMonth((s) => merchandisePayments(s).map(fromShop));
   return {
     activeSubscriptions: subs.filter(
@@ -309,7 +313,11 @@ export function accountingMonths(state: CrmState, today: string) {
       months.add(sub.startsOn.slice(0, 7));
       for (const p of sub.payments ?? []) months.add(romeMonth(p.date));
     }
-    for (const p of [...guidedPayments(s), ...merchandisePayments(s)])
+    for (const p of [
+      ...guidedPayments(s),
+      ...subscriptionPayments(s),
+      ...merchandisePayments(s),
+    ])
       months.add(romeMonth(p.date));
     for (const { record } of archivedOf(s, "subscription"))
       for (const p of record.payments ?? []) months.add(romeMonth(p.date));

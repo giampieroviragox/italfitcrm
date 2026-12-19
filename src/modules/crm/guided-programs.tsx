@@ -16,7 +16,7 @@ import { GuidedStatusBadge, guidedStudentPath } from "./guided-program-links";
 import {
   guidedReady,
   guidedRows,
-  guidedStateText,
+  guidedRowText,
   isAssignable,
   programBlocks,
 } from "./guided-todo";
@@ -259,7 +259,7 @@ export function GuidedProgram({ category }: { category: GuidedCategory }) {
                         <GuidedStatusBadge status={row.status} />
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {guidedStateText(row.state, today)} · Livello{" "}
+                        {guidedRowText(row, today)} · Livello{" "}
                         {levelLabel(row.level)}
                       </span>
                     </Link>

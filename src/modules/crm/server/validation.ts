@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { CrmState } from "../model.ts";
 import { prepareTransition } from "../transition.ts";
 import type { Access } from "./auth";
+import { isLive } from "../guided-subscriptions.ts";
 import { HttpError } from "./errors.ts";
 import { staffBookingVenueRestriction } from "../lesson-booking.ts";
 export function validateStaffUpdate(
@@ -85,6 +86,23 @@ export function validateStaffUpdate(
           "L’email di un account già collegato non può essere modificata dalla scheda.",
         );
     }
+  // Stripe would keep charging who the CRM no longer follows.
+  for (const s of proposed.students) {
+    const old = current.students.find((x) => x.id === s.id);
+    const live = old?.guidedSubscriptions?.filter(isLive) ?? [];
+    if (
+      live.some(
+        (sub) =>
+          (s.archived && !old!.archived) ||
+          (old!.guidedPrograms?.some((g) => g.category === sub.category) &&
+            !s.guidedPrograms?.some((g) => g.category === sub.category)),
+      )
+    )
+      throw new HttpError(
+        400,
+        "Ha un abbonamento attivo su Stripe: disdici prima quello, altrimenti continua a pagare.",
+      );
+  }
   const actor = {
     id: access.record_id,
     name:
@@ -118,6 +136,7 @@ export function validateStaffUpdate(
         onlineSubscriptions: old?.onlineSubscriptions,
         onlineReceipts: old?.onlineReceipts,
         shopPurchases: old?.shopPurchases,
+        guidedSubscriptions: old?.guidedSubscriptions,
         billingDetails: old?.billingDetails,
         archivedRecords: old?.archivedRecords,
         maxes: old?.maxes,

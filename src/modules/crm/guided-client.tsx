@@ -12,10 +12,12 @@ import { todayRome } from "./fitness-logic";
 import type { PlanAssignment } from "./fitness-model";
 import { AssignBlocksDialog, EnrollDialog } from "./guided-dialogs";
 import { GuidedProgramLinks, GuidedStatusBadge } from "./guided-program-links";
+import { GuidedBilling } from "./guided-billing-view";
+import { isLive } from "./guided-subscriptions";
 import {
   blockSlots,
   guidedRow,
-  guidedStateText,
+  guidedRowText,
   isAssignable,
   setGuidedEnrollment,
 } from "./guided-todo";
@@ -80,7 +82,7 @@ export function GuidedClient({
       </>
     );
   const canPlans = can("plans") && !student.archived;
-  const { enrollment, running, level } = row;
+  const { enrollment, running, level, subscription } = row;
   const byStart = (a: PlanAssignment, b: PlanAssignment) =>
     assignmentPeriod(a).startsOn.localeCompare(assignmentPeriod(b).startsOn);
   const mine = activePlans(row.track);
@@ -177,9 +179,9 @@ export function GuidedClient({
               </h2>
               {enrollment && (
                 <p
-                  className={`text-sm ${row.status === "ready" || row.status === "waiting" ? "font-medium text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
+                  className={`text-sm ${["ready", "waiting", "unpaid"].includes(row.status) ? "font-medium text-[var(--workspace-accent)]" : "text-muted-foreground"}`}
                 >
-                  {guidedStateText(row.state, today)}
+                  {guidedRowText(row, today)}
                 </p>
               )}
             </div>
@@ -305,20 +307,23 @@ export function GuidedClient({
                 </li>
               ))}
             </ol>
-            {enrollment && canPlans && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={() => {
-                  setError("");
-                  setLeaving(true);
-                }}
-              >
-                Disiscrivi
-              </Button>
-            )}
+            {enrollment &&
+              canPlans &&
+              !(subscription && isLive(subscription)) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => {
+                    setError("");
+                    setLeaving(true);
+                  }}
+                >
+                  Disiscrivi
+                </Button>
+              )}
           </section>
+          {subscription && <GuidedBilling subscription={subscription} />}
           {can("students.private") && (
             <>
               <CoachingBriefing

@@ -34,6 +34,7 @@ import {
   type StudentPortalData,
 } from "./student-portal-model";
 import { bookedFromPacks } from "./lesson-accrual";
+import { GuidedSubscriptionCard } from "./guided-subscription-card";
 import { StudentPayments, paymentSubjects } from "./student-payments";
 import { LessonWalletView } from "./lesson-wallet-view";
 import { StudentProgress } from "./student-progress";
@@ -125,6 +126,20 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       window.removeEventListener("online", focus);
       document.removeEventListener("visibilitychange", visible);
     };
+  }, [refresh]);
+  // Coming back from Stripe: what was changed there shows at once.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("stripe")) return;
+    url.searchParams.delete("stripe");
+    window.history.replaceState(null, "", url);
+    void requestJson("/api/abbonamento/gestisci", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "refresh" }),
+    })
+      .catch(() => undefined)
+      .then(refresh);
   }, [refresh]);
   const changeBooking = async (
     lessonId: string,
@@ -286,6 +301,8 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
       pendingRef.current = false;
     }
   };
+  // All in order: the workouts come first, the subscription below them.
+  const subscribed = data.guidedSubscription?.phase === "active";
   const intakeDue =
     intakeExpected(data.services) && data.intake?.status !== "submitted";
   const today = todayRome();
@@ -356,7 +373,7 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
         data.services,
         Boolean(data.lessonWallet) ||
           data.lessons.some((lesson) => lesson.enrolled),
-        paymentSubjects(data).length > 0,
+        paymentSubjects(data).length > 0 || Boolean(data.guidedSubscription),
       )}
       actions={
         <div className="flex items-center gap-2">
@@ -487,6 +504,18 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
             />
           </div>
         )}
+      {data.guidedSubscription &&
+        (view === "pagamenti" || (view === "programma" && !subscribed)) && (
+          <GuidedSubscriptionCard
+            subscription={data.guidedSubscription}
+            payments={view === "pagamenti"}
+          />
+        )}
+      {view === "home" && data.guidedSubscription?.phase === "past_due" && (
+        <div className="mt-3">
+          <GuidedSubscriptionCard subscription={data.guidedSubscription} />
+        </div>
+      )}
       {view === "pagamenti" && paymentSubjects(data).length > 0 && (
         <StudentPayments data={data} onSubmit={sendReceipt} />
       )}
@@ -518,14 +547,24 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
               }
               onSave={saveWorkout}
             />
-          ) : (
+          ) : view === "programma" &&
+            data.guidedSubscription &&
+            (!data.guidedSubscription.open ||
+              data.guidedSubscription.phase === "ended") ? null : (
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              {view === "programma"
-                ? "Nessun programma guidato. Quando ti iscrivi a Hyrox, Old School, Hybrid o Home Edition, qui trovi il blocco in corso."
-                : "Nessun piano ancora. Il team ti assegnerà il piano del tuo percorso."}
+              {view === "programma" && data.guidedSubscription
+                ? "Il tuo blocco è in arrivo: lo trovi qui appena il team lo pubblica."
+                : view === "programma"
+                  ? "Nessun programma guidato. Quando ti iscrivi a Hyrox, Old School, Hybrid o Home Edition, qui trovi il blocco in corso."
+                  : "Nessun piano ancora. Il team ti assegnerà il piano del tuo percorso."}
             </p>
           )}
         </>
+      )}
+      {view === "programma" && subscribed && data.guidedSubscription && (
+        <div className="mt-8">
+          <GuidedSubscriptionCard subscription={data.guidedSubscription} />
+        </div>
       )}
       {view === "progressi" && data.services.plans && (
         <StudentProgress
@@ -586,7 +625,9 @@ function StudentPortalContent({ initial }: { initial: StudentPortalData }) {
             !(data.services.coaching ?? data.services.plans)) ||
           (view === "programma" &&
             !(data.services.guided ?? data.services.plans)) ||
-          (view === "pagamenti" && !paymentSubjects(data).length) ||
+          (view === "pagamenti" &&
+            !paymentSubjects(data).length &&
+            !data.guidedSubscription) ||
           (view === "prenotazioni" &&
             !data.services.lessons &&
             !data.lessons.length &&

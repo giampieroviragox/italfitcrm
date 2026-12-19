@@ -66,6 +66,8 @@ export interface CrmStudent extends Omit<Student, "tierId"> {
   onlineReceipts?: import("./lesson-wallet.ts").Receipt[];
   /** Orders from the website: what was bought and paid. */
   shopPurchases?: import("./shop-orders.ts").ShopPurchase[];
+  /** Guided programs paid through Stripe: copied from there, never edited. */
+  guidedSubscriptions?: import("./guided-subscriptions.ts").GuidedSubscription[];
   /** Invoice data from the website checkout; only for who keeps the accounts. */
   billingDetails?: import("./billing-details.ts").BillingDetails;
   /** Taken away from the record but never deleted: can be restored. */

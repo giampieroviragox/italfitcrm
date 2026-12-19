@@ -32,6 +32,7 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/area-studente/:path*",
+    "/abbonamento/:path*",
     "/api/:path*",
     "/login",
     "/auth/:path*",
