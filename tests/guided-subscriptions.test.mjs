@@ -6,6 +6,7 @@ import {
   guidedOpen,
   liveSubscription,
   renewalShift,
+  romeDay,
   studentSubscriptionView,
   syncGuidedSubscription,
 } from "../src/modules/crm/guided-subscriptions.ts";
@@ -434,4 +435,16 @@ test("amounts are hidden from who does not keep the accounts", () => {
   assert.equal(seen.guidedSubscriptions[0].price, 0);
   assert.equal(seen.guidedSubscriptions[0].payments[0].amount, 0);
   assert.equal(seen.guidedSubscriptions[0].status, "active");
+});
+
+test("a payment just after midnight is invoiced on its Italian day and month", () => {
+  const date = "2027-01-31T23:30:00.000Z";
+  const { state } = sync(
+    base(),
+    data({ payments: [{ ...first, date }], startedAt: date }),
+    date,
+  );
+  assert.equal(romeDay(date), "2027-02-01");
+  assert.equal(onlineMonth(state, "2027-01").guided.length, 0);
+  assert.equal(onlineMonth(state, "2027-02").guided[0].date, date);
 });

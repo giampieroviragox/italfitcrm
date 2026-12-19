@@ -16,6 +16,7 @@ import {
   planRows,
   type OnlinePayment,
 } from "./accounting";
+import { romeDay } from "./guided-subscriptions";
 import type { CrmStudent } from "./model";
 import { billingCells, billingColumns } from "./billing-details";
 import { BillingLines } from "./billing-details-view";
@@ -158,7 +159,7 @@ function PaymentsToInvoice({
                 ...payments.map((p) => {
                   const student = studentOf(p.studentId);
                   return [
-                    formatDate(p.date.slice(0, 10)),
+                    formatDate(romeDay(p.date)),
                     p.studentName,
                     student?.email ?? "",
                     p.item,
@@ -181,7 +182,7 @@ function PaymentsToInvoice({
             <BillingLines billing={studentOf(p.studentId)?.billingDetails} />
           </div>,
           p.item,
-          formatDate(p.date.slice(0, 10)),
+          formatDate(romeDay(p.date)),
           p.by ?? "—",
           euro(p.amount),
         ])}
